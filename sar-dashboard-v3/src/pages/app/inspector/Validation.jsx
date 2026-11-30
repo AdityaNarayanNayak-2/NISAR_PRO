@@ -5,6 +5,7 @@ import { useRunStore } from '../stores/useRunStore'
 import { loadReference, testsForRun, SERIES, loadDswx, dswxForRun } from '../lib/validation'
 import { formatArea, formatNumber } from '../lib/units'
 import Icon from '../ui/Icon'
+import Compare from './Compare'
 
 const BAND_DEFAULTS = { L: { seed: -5, growth: -2.5, minChange: -3, floor: -13 }, S: { seed: -4.8, growth: -2.2, minChange: -2.7, floor: -12.5 } }
 
@@ -13,7 +14,7 @@ function sameAsStudy(r) {
   const m = r.method
   if (!d) return false
   const eq = (a, b) => Number.isFinite(a) && Math.abs(a - b) < 1e-3
-  return r.cropPreset === 'full' && m.edgeErosionPx === 40 && eq(m.seedDb, d.seed) && eq(m.growthDb, d.growth) && eq(m.minChangeDb, d.minChange) && eq(m.permanentWaterDb, d.floor) && (r.polarization || 'HH') === 'HH'
+  return ['v1', 'v2'].includes(m.version) && r.cropPreset === 'full' && m.edgeErosionPx === 40 && eq(m.seedDb, d.seed) && eq(m.growthDb, d.growth) && eq(m.minChangeDb, d.minChange) && eq(m.permanentWaterDb, d.floor) && (r.polarization || 'HH') === 'HH'
 }
 
 function Score({ v }) {
@@ -92,11 +93,14 @@ export default function Validation({ run }) {
   const dswx = dswxForRun(dswxRef, r)
   if (!tests.length && !dswx) {
     return (
-      <div className="empty-state">
-        <Icon name="check" size={24} />
-        <h3>No Sentinel-2 comparison for these dates.</h3>
-        <p>Scores exist only for the study scenes (track 98, frame 14) on 31 Aug, 12 Sep and 18 Oct 2026.</p>
-      </div>
+      <>
+        <div className="empty-state">
+          <Icon name="check" size={24} />
+          <h3>No Sentinel-2 comparison for these dates.</h3>
+          <p>Scores exist only for the study scenes (track 98, frame 14) on 31 Aug, 12 Sep and 18 Oct 2026.</p>
+        </div>
+        <Compare run={run} />
+      </>
     )
   }
   const thresholds = tests.length ? Object.keys(tests[0].data.results || {}) : []
@@ -120,6 +124,7 @@ export default function Validation({ run }) {
       </div>
       </>}
       {dswx && <Dswx d={dswx} band={r.band} />}
+      <Compare run={run} />
     </>
   )
 }

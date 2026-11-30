@@ -62,6 +62,39 @@ pub struct FloodDetectionOptions {
     /// value). None (the default, method v1) keeps the v1 rule. See main.rs --method.
     #[serde(default)]
     pub active_water_max_db: Option<f32>,
+    /// How the seed threshold is chosen. Fixed (v1, the default) keeps the published method.
+    #[serde(default)]
+    pub seed_method: SeedMethod,
+}
+
+/// Seed-threshold algorithm for new water. Every option keeps the same stable-water rule,
+/// region growing, cleanup and classes; only the seed threshold (and for Vote, the decision) differs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SeedMethod {
+    /// v1: seed = min(band seed, Otsu, minimum change). Published method.
+    #[default]
+    Fixed,
+    /// Kittler-Illingworth minimum-error threshold on the change histogram, capped at the minimum change.
+    Ki,
+    /// Tile-based: Otsu on the tiles with the strongest darkening contrast only (after Martinis et al.
+    /// 2009 / Twele et al. 2016, simplified), capped at the minimum change.
+    Tiled,
+    /// Three detectors vote: Fixed (v1 change), Tiled (tile-based change) and single-date water
+    /// (dark on the later date, not on the earlier). New water if at least 2 of 3 agree;
+    /// 3 of 3 = high confidence (class 2), 2 of 3 = medium (class 3).
+    Vote,
+}
+
+impl SeedMethod {
+    pub fn name(self) -> &'static str {
+        match self {
+            SeedMethod::Fixed => "fixed",
+            SeedMethod::Ki => "ki",
+            SeedMethod::Tiled => "tiled",
+            SeedMethod::Vote => "vote",
+        }
+    }
 }
 
 impl FloodDetectionOptions {
@@ -79,6 +112,7 @@ impl FloodDetectionOptions {
                 swath_edge_erosion_pixels: 3,
                 radar_band: RadarBand::LBand,
                 active_water_max_db: None,
+                seed_method: SeedMethod::Fixed,
             },
             RadarBand::SBand => Self {
                 min_change_db: -2.7,
@@ -91,6 +125,7 @@ impl FloodDetectionOptions {
                 swath_edge_erosion_pixels: 3,
                 radar_band: RadarBand::SBand,
                 active_water_max_db: None,
+                seed_method: SeedMethod::Fixed,
             },
             RadarBand::CBand => Self {
                 min_change_db: -2.5,
@@ -103,6 +138,7 @@ impl FloodDetectionOptions {
                 swath_edge_erosion_pixels: 3,
                 radar_band: RadarBand::CBand,
                 active_water_max_db: None,
+                seed_method: SeedMethod::Fixed,
             },
             RadarBand::XBand => Self {
                 min_change_db: -2.0,
@@ -115,6 +151,7 @@ impl FloodDetectionOptions {
                 swath_edge_erosion_pixels: 3,
                 radar_band: RadarBand::XBand,
                 active_water_max_db: None,
+                seed_method: SeedMethod::Fixed,
             },
         }
     }
@@ -145,6 +182,17 @@ pub struct FloodAnalysisResult {
     pub flood_regions_count: usize,
     pub confidence_reasons: Vec<String>,
     pub warnings: Vec<String>,
+    /// Kittler-Illingworth threshold (dB) when the method computed one.
+    #[serde(default)]
+    pub ki_threshold_db: Option<f32>,
+    /// Tile-based threshold (dB) and the number of tiles it used, when computed.
+    #[serde(default)]
+    pub tiled_threshold_db: Option<f32>,
+    #[serde(default)]
+    pub tiles_used: Option<usize>,
+    /// Seed threshold really applied (for Vote: the Fixed one; each voter is listed in the report).
+    #[serde(default)]
+    pub seed_applied_db: f32,
 }
 
 /// Stage 1: Validate metadata pair compatibility
@@ -344,6 +392,138 @@ pub fn otsu_threshold(delta_db: &Array2<f32>, valid_mask: &Array2<bool>, n_bins:
     }
 
     min_val + (best_bin as f32 + 0.5) * bin_width
+}
+
+/// Kittler-Illingworth minimum-error threshold on the change image (same range and pixels as
+/// `otsu_threshold`: finite, valid, OSTSU_MIN_PHYSICAL_DB <= v <= 0). Models the histogram as two
+/// Gaussians and picks the split with the smallest classification error J(t) =
+/// 1 + 2 (P1 ln s1 + P2 ln s2) - 2 (P1 ln P1 + P2 ln P2) [Kittler & Illingworth 1986].
+pub fn kittler_illingworth_threshold(delta_db: &Array2<f32>, valid_mask: &Array2<bool>, n_bins: usize) -> f32 {
+    let vals: Vec<f32> = delta_db
+        .iter()
+        .zip(valid_mask.iter())
+        .filter(|(v, &m)| m && v.is_finite() && **v <= 0.0 && **v >= OSTSU_MIN_PHYSICAL_DB)
+        .map(|(v, _)| *v)
+        .collect();
+    if vals.len() < 16 {
+        return -3.0;
+    }
+    let (min_val, max_val) = vals.iter().fold((f32::MAX, f32::MIN), |(a, b), &v| (a.min(v), b.max(v)));
+    if (max_val - min_val).abs() < 1e-5 {
+        return -3.0;
+    }
+    let n_bins = n_bins.clamp(16, 1024);
+    let w = (max_val - min_val) / n_bins as f32;
+    let mut h = vec![0f64; n_bins];
+    for &v in &vals {
+        h[(((v - min_val) / w) as usize).min(n_bins - 1)] += 1.0;
+    }
+    let total: f64 = h.iter().sum();
+    let centre = |i: usize| min_val as f64 + (i as f64 + 0.5) * w as f64;
+    let (mut best_j, mut best_i) = (f64::MAX, None);
+    for t in 1..n_bins {
+        let (mut n1, mut s1, mut q1) = (0.0, 0.0, 0.0);
+        for (i, &c) in h[..t].iter().enumerate() {
+            n1 += c;
+            s1 += c * centre(i);
+            q1 += c * centre(i) * centre(i);
+        }
+        let n2 = total - n1;
+        if n1 < 2.0 || n2 < 2.0 {
+            continue;
+        }
+        let (mut s2, mut q2) = (0.0, 0.0);
+        for (i, &c) in h[t..].iter().enumerate() {
+            s2 += c * centre(i + t);
+            q2 += c * centre(i + t) * centre(i + t);
+        }
+        let (m1, m2) = (s1 / n1, s2 / n2);
+        let (v1, v2) = (q1 / n1 - m1 * m1, q2 / n2 - m2 * m2);
+        if v1 <= 1e-9 || v2 <= 1e-9 {
+            continue;
+        }
+        let (p1, p2) = (n1 / total, n2 / total);
+        let j = 1.0 + p1 * v1.ln() + p2 * v2.ln() - 2.0 * (p1 * p1.ln() + p2 * p2.ln());
+        if j < best_j {
+            best_j = j;
+            best_i = Some(t);
+        }
+    }
+    match best_i {
+        Some(t) => min_val + t as f32 * w,
+        None => -3.0,
+    }
+}
+
+/// Tile size (pixels) for the tile-based threshold: 64 px = 5.12 km at 80 m.
+pub const TILE_PX: usize = 64;
+
+/// Tile-based threshold (simplified split-based selection after Martinis et al. 2009 and Twele et
+/// al. 2016). The scene is cut into 64 x 64 px tiles. Tiles with at least 90% usable pixels whose
+/// mean change is below the scene mean are ranked by the spread (standard deviation) of the change;
+/// the top 5% (at least 5 tiles) are the tiles most likely to hold both new water and land. Otsu
+/// is then computed on the pixels of those tiles only. Returns (threshold, tiles used); None when
+/// fewer than 5 tiles qualify.
+pub fn tiled_threshold(delta_db: &Array2<f32>, valid_mask: &Array2<bool>, n_bins: usize) -> Option<(f32, usize)> {
+    let (rows, cols) = delta_db.dim();
+    let usable = |r: usize, c: usize| {
+        let v = delta_db[[r, c]];
+        valid_mask[[r, c]] && v.is_finite() && v >= OSTSU_MIN_PHYSICAL_DB
+    };
+    let (mut gs, mut gn) = (0f64, 0f64);
+    for r in 0..rows {
+        for c in 0..cols {
+            if usable(r, c) {
+                gs += delta_db[[r, c]] as f64;
+                gn += 1.0;
+            }
+        }
+    }
+    if gn < 16.0 {
+        return None;
+    }
+    let gmean = gs / gn;
+    let mut tiles: Vec<(f64, usize, usize)> = Vec::new();
+    for tr in (0..rows).step_by(TILE_PX) {
+        for tc in (0..cols).step_by(TILE_PX) {
+            let (r1, c1) = ((tr + TILE_PX).min(rows), (tc + TILE_PX).min(cols));
+            let size = ((r1 - tr) * (c1 - tc)) as f64;
+            let (mut s, mut q, mut n) = (0f64, 0f64, 0f64);
+            for r in tr..r1 {
+                for c in tc..c1 {
+                    if usable(r, c) {
+                        let v = delta_db[[r, c]] as f64;
+                        s += v;
+                        q += v * v;
+                        n += 1.0;
+                    }
+                }
+            }
+            if n < 0.9 * (TILE_PX * TILE_PX) as f64 || n < 0.9 * size {
+                continue;
+            }
+            let mean = s / n;
+            if mean >= gmean {
+                continue;
+            }
+            let sd = (q / n - mean * mean).max(0.0).sqrt();
+            tiles.push((sd, tr, tc));
+        }
+    }
+    if tiles.len() < 5 {
+        return None;
+    }
+    tiles.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let keep = ((tiles.len() as f64 * 0.05).ceil() as usize).max(5).min(tiles.len());
+    let mut sel = Array2::<bool>::from_elem((rows, cols), false);
+    for &(_, tr, tc) in &tiles[..keep] {
+        for r in tr..(tr + TILE_PX).min(rows) {
+            for c in tc..(tc + TILE_PX).min(cols) {
+                sel[[r, c]] = valid_mask[[r, c]];
+            }
+        }
+    }
+    Some((otsu_threshold(delta_db, &sel, n_bins), keep))
 }
 
 /// Stage 5: Permanent water identification
@@ -746,13 +926,65 @@ pub fn run_flood_detection_pipeline(
 
     let seed_thresh = opts.seed_threshold_db.min(effective_threshold);
     crate::timing::lap("detect: otsu");
-    let mut flood_mask = region_grow(
-        &delta_db,
-        seed_thresh,
-        opts.growth_threshold_db,
-        &valid_mask,
-        &perm_water_mask,
-    );
+
+    // Other seed algorithms (v1 = Fixed computes none of this, so its output is unchanged).
+    let mut warnings_extra: Vec<String> = Vec::new();
+    let ki_thresh = matches!(opts.seed_method, SeedMethod::Ki)
+        .then(|| kittler_illingworth_threshold(&delta_db, &otsu_valid, opts.otsu_bins));
+    let tiled = if matches!(opts.seed_method, SeedMethod::Tiled | SeedMethod::Vote) {
+        let t = tiled_threshold(&delta_db, &otsu_valid, opts.otsu_bins);
+        if t.is_none() {
+            warnings_extra.push("tiled_threshold_too_few_tiles_used_scene_otsu".to_string());
+        }
+        Some(t.unwrap_or((otsu_thresh, 0)))
+    } else {
+        None
+    };
+    let seed_ki = ki_thresh.map(|t| t.min(opts.min_change_db));
+    let seed_tiled = tiled.map(|(t, _)| t.min(opts.min_change_db));
+    let seed_applied = match opts.seed_method {
+        SeedMethod::Ki => seed_ki.unwrap(),
+        SeedMethod::Tiled => seed_tiled.unwrap(),
+        _ => seed_thresh,
+    };
+    if opts.seed_method != SeedMethod::Fixed {
+        info!(
+            "[FLOOD_PIPELINE] Seed method {}: KI {:?} dB, tiled {:?} dB ({:?} tiles), applied seed {:.2} dB",
+            opts.seed_method.name(),
+            ki_thresh,
+            tiled.map(|t| t.0),
+            tiled.map(|t| t.1),
+            seed_applied
+        );
+    }
+
+    let grow = |seed: f32| {
+        region_grow(&delta_db, seed, opts.growth_threshold_db, &valid_mask, &perm_water_mask)
+    };
+    let mut flood_mask = grow(seed_applied);
+    // Vote: the Fixed map is flood_mask; grow and clean the other two, then count.
+    let mut votes: Option<Array2<u8>> = None;
+    if opts.seed_method == SeedMethod::Vote {
+        let mut count = Array2::<u8>::zeros((rows, cols));
+        // Voter 2: tile-based change threshold.
+        let mut tiled_mask = grow(seed_tiled.unwrap());
+        morphological_cleanup(&mut tiled_mask, opts.min_area_pixels);
+        count.zip_mut_with(&tiled_mask, |c, &f| *c += f as u8);
+        // Voter 3: a different kind of test, single-date water: dark on the later date
+        // (below the band's water threshold) and not dark on the earlier date.
+        let mut later_dark = Array2::<bool>::from_elem((rows, cols), false);
+        for (((m, &a), &b), (&v, &p)) in later_dark
+            .iter_mut()
+            .zip(active_db_filtered.iter())
+            .zip(baseline_db.iter())
+            .zip(valid_mask.iter().zip(perm_water_mask.iter()))
+        {
+            *m = v && !p && a < opts.permanent_water_thresh_db && !(b < opts.permanent_water_thresh_db);
+        }
+        morphological_cleanup(&mut later_dark, opts.min_area_pixels);
+        count.zip_mut_with(&later_dark, |c, &f| *c += f as u8);
+        votes = Some(count);
+    }
 
     if let Some(cap) = opts.active_water_max_db {
         // Method v2: stable water must also be dark on the later date. Checked against NASA OPERA
@@ -775,7 +1007,14 @@ pub fn run_flood_detection_pipeline(
 
     info!("[FLOOD_PIPELINE] Stage 6b: Morphological cleanup & size filtering...");
     crate::timing::lap("detect: region grow");
-    let regions_count = morphological_cleanup(&mut flood_mask, opts.min_area_pixels);
+    let mut regions_count = morphological_cleanup(&mut flood_mask, opts.min_area_pixels);
+    if let Some(count) = votes.as_mut() {
+        // Add the Fixed vote, keep pixels with at least 2 of 3, and clean once more so the
+        // region count and minimum size rules hold for the voted map.
+        count.zip_mut_with(&flood_mask, |c, &f| *c += f as u8);
+        flood_mask = count.mapv(|c| c >= 2);
+        regions_count = morphological_cleanup(&mut flood_mask, opts.min_area_pixels);
+    }
     crate::timing::lap("detect: cleanup");
     for (mask, valid) in flood_mask.iter_mut().zip(valid_mask.iter()) {
         if !*valid {
@@ -784,13 +1023,22 @@ pub fn run_flood_detection_pipeline(
     }
 
     info!("[FLOOD_PIPELINE] Stage 7: Multi-tier confidence scoring & 4-class temporal mapping...");
-    let (mut class_map, confidence_reasons) = compute_confidence(
+    let (mut class_map, mut confidence_reasons) = compute_confidence(
         &delta_db,
         &flood_mask,
         &perm_water_mask,
         coherence,
-        seed_thresh,
+        seed_applied,
     );
+    if let Some(count) = &votes {
+        // Vote confidence: 3 of 3 algorithms = high (2), 2 of 3 = medium (3).
+        for ((cls, &n), &f) in class_map.iter_mut().zip(count.iter()).zip(flood_mask.iter()) {
+            if f && (*cls == 2 || *cls == 3) {
+                *cls = if n >= 3 { 2 } else { 3 };
+            }
+        }
+        confidence_reasons.push("vote_fixed_tiled_laterdark_3_of_3_high_2_of_3_medium".to_string());
+    }
 
     // Strictly ensure no out-of-swath or boundary-eroded pixel is classified
     for r in 0..rows {
@@ -853,7 +1101,11 @@ pub fn run_flood_detection_pipeline(
         stable_non_water_pixels: stable_non_water_count,
         flood_regions_count: regions_count,
         confidence_reasons,
-        warnings: Vec::new(),
+        warnings: warnings_extra,
+        ki_threshold_db: ki_thresh,
+        tiled_threshold_db: tiled.map(|t| t.0),
+        tiles_used: tiled.map(|t| t.1),
+        seed_applied_db: seed_applied,
     };
 
     (class_map, delta_db, summary)
@@ -1310,5 +1562,64 @@ mod speed_equivalence {
         assert!(s1.total_flooded_pixels > 0);
         assert_eq!(s1.total_flooded_pixels, s2.total_flooded_pixels, "v2 must not change the flood mask");
         assert_eq!(c1[[20, 12]], c2[[20, 12]]);
+    }
+
+    fn bimodal_change(rows: usize, cols: usize) -> (Array2<f32>, Array2<bool>) {
+        // Background around -0.5 dB, a darkened patch around -8 dB, small deterministic jitter.
+        let mut d = Array2::<f32>::zeros((rows, cols));
+        for r in 0..rows {
+            for c in 0..cols {
+                let j = (((r * 31 + c * 17) % 11) as f32 - 5.0) * 0.12;
+                d[[r, c]] = if r < rows / 4 && c < cols / 4 { -8.0 + j } else { -0.5 + j };
+            }
+        }
+        (d, Array2::from_elem((rows, cols), true))
+    }
+
+    #[test]
+    fn test_ki_threshold_splits_two_modes() {
+        let (d, v) = bimodal_change(80, 80);
+        let t = kittler_illingworth_threshold(&d, &v, 256);
+        assert!(t < -1.1 && t > -7.45, "KI threshold {t} must lie in the gap between the modes");
+    }
+
+    #[test]
+    fn test_tiled_threshold_uses_dark_tiles() {
+        let (d, v) = bimodal_change(640, 640);
+        let (t, n) = tiled_threshold(&d, &v, 256).expect("enough tiles");
+        assert!(n >= 5);
+        assert!(t < -1.1 && t > -7.45, "tiled threshold {t} must lie in the gap between the modes");
+        // Too small a scene: no tiles, falls back.
+        let (d2, v2) = bimodal_change(40, 40);
+        assert!(tiled_threshold(&d2, &v2, 256).is_none());
+    }
+
+    #[test]
+    fn test_seed_methods_find_the_same_clear_flood_and_vote_labels_agreement() {
+        let (rows, cols) = (40, 40);
+        let land = Complex32::new(10.0, 0.0); // +10 dB
+        let baseline = Array2::<Complex32>::from_elem((rows, cols), land);
+        let mut active = baseline.clone();
+        for r in 10..24 {
+            for c in 10..24 {
+                active[[r, c]] = Complex32::new(0.02, 0.0); // -17 dB: 27 dB drop, dark on the later date
+            }
+        }
+        let fixed = FloodDetectionOptions::for_band(RadarBand::LBand);
+        let (c_fixed, _, s_fixed) = run_flood_detection_pipeline(&active, Some(&baseline), None, None, &fixed);
+        assert!(s_fixed.ki_threshold_db.is_none() && s_fixed.tiled_threshold_db.is_none(), "v1 computes no extra thresholds");
+        for m in [SeedMethod::Ki, SeedMethod::Tiled, SeedMethod::Vote] {
+            let mut o = fixed.clone();
+            o.seed_method = m;
+            let (c, _, s) = run_flood_detection_pipeline(&active, Some(&baseline), None, None, &o);
+            assert!(s.seed_applied_db <= o.min_change_db, "{m:?} seed must respect the minimum change");
+            assert_eq!(c[[16, 16]], c_fixed[[16, 16]], "{m:?} must find the clear flood");
+            assert_eq!(c[[2, 2]], 0, "{m:?} keeps land as land");
+        }
+        let mut o = fixed.clone();
+        o.seed_method = SeedMethod::Vote;
+        let (c, _, s) = run_flood_detection_pipeline(&active, Some(&baseline), None, None, &o);
+        assert_eq!(c[[16, 16]], 2, "3 of 3 agree: high confidence");
+        assert!(s.confidence_reasons.iter().any(|r| r.starts_with("vote_")));
     }
 }

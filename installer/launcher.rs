@@ -12,6 +12,9 @@
 //   * No Edge or Chrome: falls back to the default browser; the server then keeps running.
 //   * If NISAR Pro is already running, it only opens another window.
 //   * "NISAR Pro.exe --stop" stops the gateway and any running engine job.
+//   * Updates: when the dashboard downloaded a new version (%LOCALAPPDATA%\NISAR Pro\update\),
+//     it is installed in place (installer /SILENT, a progress window, no questions) when NISAR Pro
+//     is closed or the next time it is opened; then NISAR Pro starts again. Results are kept.
 //   * Problems are shown in a message box. Logs go to %LOCALAPPDATA%\NISAR Pro\logs.
 #![windows_subsystem = "windows"]
 
@@ -127,6 +130,55 @@ fn app_data() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(env::temp_dir)
         .join(APP)
+}
+
+fn update_dir() -> PathBuf {
+    app_data().join("update")
+}
+
+/// The installer the dashboard downloaded, when an update is waiting (pending.json present).
+fn pending_installer() -> Option<PathBuf> {
+    let dir = update_dir();
+    if !dir.join("pending.json").exists() {
+        return None;
+    }
+    let mut exes: Vec<PathBuf> = fs::read_dir(&dir)
+        .ok()?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("NISAR-Pro-Setup-") && n.ends_with(".exe"))
+        })
+        .collect();
+    exes.sort();
+    exes.pop()
+}
+
+/// Start the waiting update and return true (the caller then exits so its files can be
+/// replaced). The installer stops the server, installs over this version and starts NISAR Pro
+/// again (/RELAUNCH=1). pending.json is removed first, so a failed install is not retried forever.
+fn apply_update() -> bool {
+    let Some(setup) = pending_installer() else {
+        // Nothing waiting: remove installers left from an earlier update.
+        if let Ok(rd) = fs::read_dir(update_dir()) {
+            for e in rd.flatten() {
+                if e.path().extension().is_some_and(|x| x == "exe") {
+                    let _ = fs::remove_file(e.path());
+                }
+            }
+        }
+        return false;
+    };
+    let _ = fs::remove_file(update_dir().join("pending.json"));
+    match Command::new(&setup)
+        .args(["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/RELAUNCH=1"])
+        .spawn()
+    {
+        Ok(_) => true,
+        Err(e) => {
+            message(&format!("The NISAR Pro update could not start:\n\n{e}\n\nInstaller: {}", setup.display()), MB_ICONERROR);
+            false
+        }
+    }
 }
 
 /// Edge ships with Windows 10/11; Chrome is the second choice.
@@ -249,7 +301,12 @@ fn main() {
             );
             return;
         }
-        PortState::Free => {}
+        PortState::Free => {
+            // An update downloaded earlier is installed before the server starts.
+            if apply_update() {
+                return;
+            }
+        }
     }
 
     let gateway_dir = root.join("sar-gateway");
@@ -380,4 +437,6 @@ fn wait_then_quit(mut window: Child, opened_at: Instant) {
         }
     }
     stop_all();
+    // A downloaded update installs now, while nothing is running.
+    apply_update();
 }

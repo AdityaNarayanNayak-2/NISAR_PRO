@@ -197,7 +197,7 @@ write(s, Inches(0.7), Inches(4.4), Inches(11.9), Inches(1.4),
 write(s, Inches(0.7), Inches(5.78), Inches(11.9), Inches(0.5),
       "Surface-water change over the Ganga plain, Bihar, July to October 2026", 20, SKY)
 write(s, Inches(0.7), Inches(6.4), Inches(8.0), Inches(0.5),
-      "Aditya Narayan Nayak   |   Team RunLayer Labs   |   NISAR Pro", 16, WHITE)
+      "Aditya Narayan Nayak, Karnak Oza   |   Team RunLayer Labs   |   NISAR Pro", 16, WHITE)
 write(s, Inches(8.4), Inches(6.62), Inches(4.5), Inches(0.8),
       "Background: our L+S water map, 31 Aug → 12 Sep 2026. Cyan: stable water. "
       "Orange: newly detected water. NISAR L2 GCOV, 80 m, EPSG:32645.", 9, SKY, align=PP_ALIGN.RIGHT)
@@ -381,7 +381,7 @@ write(s, Inches(4.6), band_top + Inches(0.75), Inches(8.2), Inches(0.4),
       "Check every number: python3 run_bihar_analysis.py (in the ingarss_2026 folder)", 14, SKY)
 write(s, W - Inches(1.2), H - Inches(0.5), Inches(0.6), Inches(0.35), "8", 11, SKY, align=PP_ALIGN.RIGHT)
 
-prs.core_properties.author = "Aditya Narayan Nayak"
+prs.core_properties.author = "Aditya Narayan Nayak, Karnak Oza"
 prs.core_properties.title = "NISAR Pro - InGARSS 2026 YP Hackathon"
 prs.save(OUT)
 print(f"Wrote {OUT}")

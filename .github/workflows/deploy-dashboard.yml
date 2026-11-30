@@ -98,6 +98,15 @@ jobs:
             Write-Error "sar-dashboard-v3/dist/index.html uses /NISAR_PRO/; the app needs base /"; exit 1
           }
 
+      - name: Version from tag
+        shell: pwsh
+        run: |
+          # v1.2.3 tag -> 1.2.3; any other build -> 0.0.0-dev (built and kept as an artifact only).
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '0.0.0-dev' }
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          # The gateway reports it (Version in System status, /update/check compares it with GitHub).
+          "NISAR_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Build science processor
         working-directory: sar_science_processor
         run: cargo build --release --bin sar_science_processor
@@ -105,13 +114,6 @@ jobs:
       - name: Build gateway
         working-directory: sar-gateway
         run: cargo build --release --bin sar-gateway
-
-      - name: Version from tag
-        shell: pwsh
-        run: |
-          # v1.2.3 tag -> 1.2.3; any other build -> 0.0.0-dev (built and kept as an artifact only).
-          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.Substring(1) } else { '0.0.0-dev' }
-          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build Windows launcher (icon + version details)
         shell: pwsh

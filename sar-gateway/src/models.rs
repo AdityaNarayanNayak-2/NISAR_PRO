@@ -34,7 +34,8 @@ pub struct ProcessRequest {
     pub permanent_water_thresh_db: Option<f32>,
     pub swath_edge_erosion: Option<usize>,
     pub polarization: Option<String>,
-    /// Detection method: "v2" (stable water must also be dark on the later date, L-band) or none for v1.
+    /// Detection method: none for v1, "v2" (stable water must also be dark on the later date, L-band),
+    /// "ki", "tiled" or "vote" (research algorithms, see the engine --method help).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub method: Option<String>,
     /// Run again even if an identical finished run exists.

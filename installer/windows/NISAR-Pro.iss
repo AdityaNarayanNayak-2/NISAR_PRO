@@ -58,12 +58,20 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{a
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; In-app update: the launcher runs this installer with /SILENT /RELAUNCH=1, then NISAR Pro opens again.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchAfterUpdate
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM sar-gateway.exe /F"; Flags: runhidden; RunOnceId: "StopGateway"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM sar_science_processor.exe /F"; Flags: runhidden; RunOnceId: "StopEngine"
 
 [Code]
+// True for an update started from inside NISAR Pro (see installer/launcher.rs apply_update).
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
+
 // Stop a running copy before files are replaced during an upgrade.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

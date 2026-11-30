@@ -7,6 +7,7 @@ import { useMapStore } from '../stores/useMapStore'
 import { DEFAULTS, isSentinel1, sceneInfo, validateRun } from './validateRun'
 import { formatDate, formatNumber } from '../lib/units'
 import CatalogSearch from './CatalogSearch'
+import { methodsForBand } from '../lib/methods'
 import DbRuler from '../ui/DbRuler'
 import Icon from '../ui/Icon'
 
@@ -87,7 +88,9 @@ export default function ProcessPanel() {
     const band = sceneInfo(path).band || o.band
     // Sentinel-1 files hold one polarization: use it.
     const only = polsOf(sceneInfo(path).name)
-    const next = { ...o, [role]: path, band, pol: only?.length === 1 ? only[0] : o.pol }
+    // A method the band does not offer (v2 is L-band only) falls back to v1.
+    const method = methodsForBand(band).some((m) => m.id === o.method) ? o.method : 'v1'
+    const next = { ...o, [role]: path, band, method, pol: only?.length === 1 ? only[0] : o.pol }
     return band !== o.band && !o.edited ? { ...next, ...DEFAULTS[band] } : next
   })
 
@@ -125,7 +128,7 @@ export default function ProcessPanel() {
     if (v.minArea !== 8) b.min_area_pixels = v.minArea
     if (v.gunw) b.gunw_file = v.gunw
     if (v.mask) b.water_mask = v.mask
-    if (v.method === 'v2' && v.band === 'l') b.method = 'v2'
+    if (v.method !== 'v1' && methodsForBand(v.band).some((m) => m.id === v.method)) b.method = v.method
     return b
   }, [v, d])
 
@@ -234,17 +237,23 @@ export default function ProcessPanel() {
 
         <div className="sec">
           <div className="form-step"><span className="n">4</span>Detection <span className="muted" style={{ fontWeight: 400 }}>{v.band.toUpperCase()}-band defaults</span></div>
-          {v.band === 'l' && <>
-            <div className="row-between" style={{ marginBottom: 6 }}>
-              <span className="muted">Method</span>
-              <div className="seg" role="group" aria-label="Method">
-                {['v1', 'v2'].map((m) => <button key={m} type="button" aria-pressed={v.method === m} onClick={() => set('method')(m)}>{m}</button>)}
-              </div>
+          <div className="field" style={{ marginBottom: 10 }}>
+            <span>Algorithm</span>
+            <div className="methods" role="radiogroup" aria-label="Algorithm">
+              {methodsForBand(v.band).map((m) => (
+                <label key={m.id} className={`method ${v.method === m.id ? 'on' : ''}`}>
+                  <input type="radio" name="method" value={m.id} checked={v.method === m.id} onChange={() => set('method')(m.id)} />
+                  <span className="m-body">
+                    <span className="m-name">{m.name}{m.id === 'v1' && <span className="muted"> · default</span>}</span>
+                    <span className="m-what">{m.what}</span>
+                    {v.method === m.id && <span className="m-when">{m.when} <span className="muted">Source: {m.source}.</span></span>}
+                  </span>
+                </label>
+              ))}
             </div>
-            <div className="hint" style={{ marginBottom: 10 }}>{v.method === 'v2'
-              ? 'v2: stable water must also be dark (−14 dB or less) on the later date. Flood extent is the same as v1. Closer to NASA DSWx-S1 and Sentinel-2 water in our checks.'
-              : 'v1: the method of the published results.'}</div>
-          </>}
+            {(v.method === 'ki' || v.method === 'tiled') && <div className="hint">This algorithm picks its own seed from the data, so the Seed slider below is not used. Growth, minimum change and the stable-water floor still apply. Compare the result with v1 in the Evaluation Hub.</div>}
+            {v.method === 'vote' && <div className="hint">All sliders below apply to the standard voter. Compare the result with v1 in the Evaluation Hub.</div>}
+          </div>
           <DbRuler seed={v.seed} growth={v.growth} minChange={v.minChange} floor={v.floor} />
           {THR.map((t) => <Slider key={t.k} {...t} value={v[t.k]} onChange={set(t.k)} error={shown(t.k)} dflt={d[t.k]} />)}
           <Slider label="Smallest area" hint="Areas with fewer pixels are dropped as noise." value={v.minArea} onChange={set('minArea')} min={1} max={200} step={1} unit="px" error={shown('minArea')} dflt={8} />

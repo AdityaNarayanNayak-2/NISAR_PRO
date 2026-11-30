@@ -730,27 +730,15 @@ pub async fn context_handler(
     Json(response).into_response()
 }
 
-pub async fn auth_status_handler() -> Json<serde_json::Value> {
-    let has_token = std::env::var("EARTHDATA_TOKEN")
-        .or_else(|_| std::env::var("ASF_TOKEN"))
-        .map(|t| !t.trim().is_empty())
-        .unwrap_or(false);
-
-    let username = std::env::var("EARTHDATA_USERNAME")
-        .or_else(|_| std::env::var("ASF_USERNAME"))
-        .unwrap_or_default();
-    let password = std::env::var("EARTHDATA_PASSWORD")
-        .or_else(|_| std::env::var("ASF_PASSWORD"))
-        .unwrap_or_default();
-
-    let has_user_pass = !username.trim().is_empty() && !password.trim().is_empty();
-
-    Json(json!({
-        "authenticated": has_token || has_user_pass,
-        "auth_type": if has_token { "token" } else if has_user_pass { "credentials" } else { "none" },
-        "has_token": has_token,
-        "has_credentials": has_user_pass
-    }))
+pub async fn auth_status_handler(headers: axum::http::HeaderMap) -> Json<serde_json::Value> {
+    let mut s = crate::earthdata::status();
+    // Visitors of a public demo do not see whose login this machine uses.
+    if crate::public::enabled() && !crate::auth::is_admin(&headers) {
+        for k in ["username", "expires", "token_file"] {
+            s[k] = serde_json::Value::Null;
+        }
+    }
+    Json(s)
 }
 
 pub async fn download_stream_handler(
@@ -835,9 +823,8 @@ pub async fn download_stream_handler(
         }
 
         let token = query_token
-            .or_else(|| std::env::var("EARTHDATA_TOKEN").ok())
-            .or_else(|| std::env::var("ASF_TOKEN").ok())
-            .filter(|t| !t.trim().is_empty());
+            .filter(|t| !t.trim().is_empty())
+            .or_else(crate::earthdata::token);
 
         let username = query_user
             .or_else(|| std::env::var("EARTHDATA_USERNAME").ok())

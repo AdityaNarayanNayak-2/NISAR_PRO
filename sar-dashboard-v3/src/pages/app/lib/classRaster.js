@@ -56,3 +56,30 @@ export async function paintClasses(url, visible) {
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'))
   return URL.createObjectURL(blob)
 }
+
+/** Difference of the flood extent (classes 2-4) of two runs on the same grid (picture only: the
+ *  PNG is on Web Mercator, so use the reports, not these pixel counts, for areas).
+ *  Returns { url, onlyA, onlyB, both } with pixel counts, or null when the grids differ.
+ *  Colours: in A only, in B only, in both (neutral). Revoke url when done. */
+export async function diffFlood(urlA, urlB, colours = { a: [61, 141, 240], b: [180, 140, 240], both: [200, 203, 210] }) {
+  const [A, B] = await Promise.all([decode(urlA), decode(urlB)])
+  if (A.w !== B.w || A.h !== B.h) return null
+  const c = document.createElement('canvas')
+  c.width = A.w
+  c.height = A.h
+  const ctx = c.getContext('2d')
+  const out = ctx.createImageData(A.w, A.h)
+  const d = out.data
+  let onlyA = 0, onlyB = 0, both = 0
+  const flood = (k) => k >= 2 && k <= 4
+  for (let i = 0, j = 0; i < A.classes.length; i++, j += 4) {
+    const fa = flood(A.classes[i]), fb = flood(B.classes[i])
+    const rgb = fa && fb ? colours.both : fa ? colours.a : fb ? colours.b : null
+    if (!rgb) continue
+    if (fa && fb) both++; else if (fa) onlyA++; else onlyB++
+    d[j] = rgb[0]; d[j + 1] = rgb[1]; d[j + 2] = rgb[2]; d[j + 3] = 255
+  }
+  ctx.putImageData(out, 0, 0)
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png'))
+  return { url: URL.createObjectURL(blob), onlyA, onlyB, both }
+}

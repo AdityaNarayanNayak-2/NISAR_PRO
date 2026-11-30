@@ -807,3 +807,38 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .terrain-card .tc-l { font-size: 12px; color: var(--text-mid); }
 .terrain-card .tc-note { margin: 8px 0 0; font-size: 11px; line-height: 15px; color: var(--text-lo); }
 @media (max-width: 767px) { .terrain-card { display: none; } }
+
+/* Algorithm picker (Processing > Detection) */
+.methods { display: grid; gap: 6px; }
+.method { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
+.method:hover { background: rgba(255, 255, 255, .03); }
+.method.on { border-color: rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .05); }
+.method input { margin: 3px 0 0; accent-color: #f3f4f6; flex: none; }
+.method .m-body { display: grid; gap: 3px; min-width: 0; }
+.method .m-name { font-size: 13px; font-weight: 600; color: var(--text-hi); }
+.method .m-what { font-size: 12px; line-height: 17px; color: var(--text-mid); }
+.method .m-when { font-size: 12px; line-height: 17px; color: var(--text-lo); }
+
+/* NASA catalog: connect steps */
+.connect { border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 12px; margin-top: 10px; }
+.connect ol { margin: 8px 0 10px; padding-left: 18px; display: grid; gap: 6px; font-size: 12px; line-height: 18px; color: var(--text-mid); }
+.connect ol a { color: var(--text-hi); text-decoration: underline; text-underline-offset: 2px; }
+.connect .tok-row { display: flex; gap: 6px; }
+.connect .tok-row .input { flex: 1; min-width: 0; }
+.connect .check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-lo); margin-top: 8px; }
+.connect .check input { accent-color: #f3f4f6; }
+.cat-step { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; font-size: 12px; font-weight: 600; color: var(--text-hi); }
+.cat-step .n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 11px; color: var(--text-mid); }
+
+/* Evaluation Hub: method comparison */
+.mtable td.best { color: var(--text-hi); font-weight: 600; }
+.update-row { display: flex !important; align-items: center; justify-content: flex-end; gap: 6px 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-mid); }
+.update-row .muted { flex-basis: 100%; font-weight: 400; line-height: 16px; }
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.cmp-fig { margin: 0; display: grid; gap: 6px; }
+.cmp-fig.wide { margin-top: 8px; }
+.cmp-img { aspect-ratio: 1 / 1; border-radius: var(--r-sm); border: 1px solid var(--line); background: #0b0c0e; display: grid; place-items: center; overflow: hidden; }
+.cmp-img img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.cmp-fig figcaption { display: grid; gap: 2px; font-size: 12px; }
+.cmp-legend { display: flex !important; gap: 12px; flex-wrap: wrap; color: var(--text-mid); }
+.cmp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }

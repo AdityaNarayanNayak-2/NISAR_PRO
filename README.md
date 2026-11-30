@@ -56,6 +56,7 @@ Water maps were checked against Sentinel-2 optical images on cloud-free pixels; 
 | | |
 |---|---|
 | **Engine** | Rust. Streams a full GCOV scene (33,696 × 34,344 px) in 1,024-row strips, averages it to an 80 m grid, and classes the change in backscatter: log-ratio change detection, Otsu reported, region growing, clean-up. A full scene pair (2 × 1.157 billion samples) takes 21–28 s on 4 cores with about 1 GB RAM (measured 2026-11-23; same output byte for byte as the slower first version). |
+| **Algorithms** | Pick one in Processing → Detection: the standard method (v1, default), v2 (stricter stable water, L-band), Kittler–Illingworth minimum-error seed, a tile-based seed (after DLR's split-based method) or a vote of three detectors. The Evaluation Hub shows two runs of the same scenes side by side, where they differ, and the scores of every method on the Bihar pair. On that pair the seed algorithms moved the flood extent by at most 1.2% and the agreement scores by less than 0.001 (`scripts/dswx_check/README.md`). |
 | **Sentinel-1** | The same engine also reads Sentinel-1 C-band backscatter (RTC GeoTIFFs from Microsoft Planetary Computer, or OPERA RTC-S1), tile by tile: a full scene pair (2 × 609 million samples) on the 80 m grid in about 45 s under 400 MB. More passes between NISAR's 12-day repeats. Find and download scenes with `scripts/fetch_sentinel1.py`. C-band thresholds are the engine's band defaults and have not been checked against Sentinel-2. |
 | **Gateway** | Axum. Runs jobs, streams logs live, reuses identical runs, searches and downloads from the NASA ASF catalog, and looks up place names (OpenStreetMap). |
 | **Dashboard** | React and MapLibre on a dark satellite basemap. Replay of both passes, numbered areas with coordinates in decimal, DMS and UTM, flood extent per district, change since the last pass, quality checks, and every engine parameter for engineers. |
@@ -78,6 +79,7 @@ Some views use free online services, and send them the map area or coordinates y
 | OpenStreetMap Overpass | Facilities and buildings near the water (Impact) |
 | Open-Meteo (GloFAS, ERA5, forecast) | River flow and rain (Impact) |
 | NASA ASF | Catalog search and downloads, only when you use them |
+| GitHub | Checks for a newer NISAR Pro version (at most every 6 hours, local app only) |
 
 Without internet the map background is empty and those sections say so; detection, results, reports and files work offline. Fonts and math rendering ship with the app.
 No Rust, Node.js or Python needed.
@@ -89,6 +91,11 @@ No Rust, Node.js or Python needed.
 
 The installer is not code-signed: on "Windows protected your PC", choose **More info → Run anyway**.
 A [portable zip](https://github.com/AdityaNarayanNayak-2/NISAR_PRO/releases/latest/download/NISAR-Pro-windows-x64-portable.zip) is also available.
+
+**Updates:** no need to uninstall. When a new version is out, *System status → Version* shows it with a
+**Download update** button. The update installs by itself when you close NISAR Pro (or the next time you open it),
+then NISAR Pro opens again. Results, the Earthdata token and window settings are kept. Running the new
+`NISAR-Pro-Setup.exe` over the old version also works.
 
 ### Linux
 
@@ -103,15 +110,22 @@ Or the [tarball](https://gitlab.com/api/v4/projects/76194026/packages/generic/ni
 
 ### NASA data
 
-Catalog search needs no account. To download, create a free [NASA Earthdata](https://urs.earthdata.nasa.gov/) token
-and start the app with `EARTHDATA_TOKEN=<token> nisar-pro` (on Windows, set it as a user environment variable).
+Catalog search needs no account. To download scenes:
+
+1. Create a free account at [urs.earthdata.nasa.gov](https://urs.earthdata.nasa.gov/users/new).
+2. In your [Earthdata profile](https://urs.earthdata.nasa.gov/profile) choose **Generate Token** and copy it (it starts with `eyJ`).
+3. In NISAR Pro open **Processing → NASA catalog**, paste it in step A and press **Save**.
+
+The token is kept only on your computer (`%LOCALAPPDATA%\NISAR Pro\earthdata_token` on Windows,
+`~/.config/nisar-pro/earthdata_token` on Linux) and sent only to NASA. Tokens last about 60 days.
+Servers and containers can set `EARTHDATA_TOKEN` instead (environment or `sar-gateway/.env`).
 A full L-band scene is about 7 GB, S-band about 12.6 GB. 8 GB RAM is enough.
 
 | Problem | Fix |
 |---|---|
 | Port 3000 in use | Close the other program or old NISAR Pro (`ss -ltnp \| grep :3000`). |
 | `GLIBC_2.39 not found` | Older Linux: build from source. |
-| Download fails with 401 | Earthdata token missing or expired. |
+| Download fails with 401 | Token missing or expired: make a new one and paste it in Processing → NASA catalog. |
 
 ## Container, cloud and Kubernetes
 

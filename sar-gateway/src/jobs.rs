@@ -228,6 +228,10 @@ fn fingerprint(report: &Value) -> String {
         n(&["method", "permanent_water_thresh_db"]),
         n(&["method", "swath_edge_erosion_px"]),
         n(&["method", "min_area_pixels"]),
+        // v1 reports have neither key ("-"), so v2/ki/tiled/vote runs of the same pair are not
+        // treated as duplicates of the v1 run (and never delete it at startup).
+        t(&["method", "method_version"]),
+        n(&["method", "active_water_max_db"]),
     ]
     .join("|")
 }
@@ -450,8 +454,8 @@ pub async fn start_job_as(state: crate::AppState, mut req: ProcessRequest, owner
     // v1 is the default: store it as none so v1 requests match older runs.
     req.method = req.method.take().map(|m| m.trim().to_lowercase()).filter(|m| !m.is_empty() && m != "v1");
     if let Some(m) = &req.method {
-        if m != "v2" {
-            return Err(format!("Method must be v1 or v2 (got {m})."));
+        if !["v2", "ki", "tiled", "vote"].contains(&m.as_str()) {
+            return Err(format!("Method must be v1, v2, ki, tiled or vote (got {m})."));
         }
     }
     if let (Some(seed), Some(growth)) = (req.seed_threshold_db, req.growth_threshold_db) {
@@ -989,5 +993,24 @@ mod tests {
         assert_eq!((o.band.as_deref(), o.date.as_deref(), o.track), (Some("c"), Some("2026-08-31"), Some(121)));
         assert!(granule_info("OPERA_L2_RTC-S1_T121-258660-IW2_20260831T001130Z_x_S1D_30_v1.0_mask.tif").is_none());
         assert!(granule_info("photo.tif").is_none());
+    }
+}
+
+#[cfg(test)]
+mod fingerprint_tests {
+    use super::fingerprint;
+    use serde_json::json;
+
+    #[test]
+    fn method_is_part_of_the_fingerprint() {
+        let v1 = json!({"product": {"frequency": "L", "active_id": "a", "baseline_id": "b"}, "method": {"seed_threshold_db": -5.0}});
+        let mut v2 = v1.clone();
+        v2["method"]["method_version"] = json!("v2");
+        v2["method"]["active_water_max_db"] = json!(-14.0);
+        let mut vote = v1.clone();
+        vote["method"]["method_version"] = json!("vote");
+        assert_ne!(fingerprint(&v1), fingerprint(&v2));
+        assert_ne!(fingerprint(&v1), fingerprint(&vote));
+        assert_eq!(fingerprint(&v1), fingerprint(&v1.clone()));
     }
 }

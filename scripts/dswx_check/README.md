@@ -71,3 +71,24 @@ Out of sample (rule found on 12 Sep), L-band 12 Sep → 18 Oct, water on 18 Oct 
 (22,164.35 km² scored): v1 0.749 → v2 0.782. Capping new water too lowered flood-extent agreement, so v2
 leaves the flood mask exactly as v1. v1 stays the default and its class GeoTIFF is byte-identical.
 Engine: `--method v2` (`flood_detect.rs`, test `test_method_v2_drops_bright_stable_water_only`).
+
+## Algorithm bench: v1, v2, KI, tiled, vote (2026-11-30)
+
+Same pair, same pixels, same references as above. Engine `--method ki|tiled|vote` (see `flood_detect.rs`
+`SeedMethod`), scores by `eval_methods.py <class.tif> <label>`; collected in
+`sar-dashboard-v3/public/reference/method_bench.json` (Evaluation Hub, "Compare algorithms").
+
+| L-band, 31 Aug → 12 Sep | Flood extent | Seed used | Water 12 Sep vs Sentinel-2 | Flood vs Sentinel-2 change | Water vs DSWx-S1 |
+|---|---|---|---|---|---|
+| v1 | 1,166.21 km² (288,178 acres) | −5.00 dB | 0.859 | 0.555 | 0.739 |
+| KI (−1.67 dB, capped at −3.0) | 1,180.12 km² (291,613 acres) | −3.00 dB | 0.859 | 0.555 | 0.738 |
+| Tiled (50 tiles of 5.12 km) | 1,178.04 km² (291,099 acres) | −3.94 dB | 0.859 | 0.555 | 0.738 |
+| Vote (v1, tiled, later-date water) | 1,170.59 km² (289,258 acres) | −5.00 dB (v1 voter) | 0.859 | 0.555 | 0.738 |
+| v2 | 1,166.21 km² (288,178 acres) | −5.00 dB | 0.872 | 0.555 | 0.761 |
+
+Reading: on this pair the seed threshold hardly matters. All seed algorithms change the flood extent by at most 1.2%
+and every F1 by less than 0.001 (unrounded: water/S-2 0.8593 → 0.8591, flood/S-2 0.5552 → 0.5550, water/DSWx
+0.7386 → 0.7377). Region growing with the −2.5 dB growth threshold decides most of the map. Only v2, which
+changes stable water, moves the water scores. v1 stays the default; its class GeoTIFF is byte-identical
+(checked against `run-8fc6be56`). One pair, one scene: other scenes may differ.
+

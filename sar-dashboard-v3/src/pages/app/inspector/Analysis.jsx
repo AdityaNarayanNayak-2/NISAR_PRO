@@ -7,6 +7,7 @@ import { formatDate, formatDb, formatNumber, formatPercent } from '../lib/units'
 import Area from '../ui/Area'
 import Icon from '../ui/Icon'
 import DbRuler from '../ui/DbRuler'
+import { methodById } from '../lib/methods'
 
 // Swath coverage is scene geometry (a rotated track inside a square grid), not a fault:
 // it is shown as a neutral note. Other engine warnings keep the warning style.
@@ -74,12 +75,18 @@ export function Method({ r }) {
   const m = r.method
   const yes = (v) => (v == null ? '—' : v ? 'Yes' : 'No')
   // The engine seeds at min(seed, Otsu capped at the minimum change) (flood_detect.rs).
-  const seedUsed = Number.isFinite(m.seedDb) && Number.isFinite(m.effectiveOtsuDb) ? Math.min(m.seedDb, m.effectiveOtsuDb) : m.seedDb
+  // ki / tiled / vote reports state the seed they applied.
+  const seedUsed = Number.isFinite(m.seedAppliedDb) ? m.seedAppliedDb : Number.isFinite(m.seedDb) && Number.isFinite(m.effectiveOtsuDb) ? Math.min(m.seedDb, m.effectiveOtsuDb) : m.seedDb
+  const algo = methodById(m.version)
   return (
     <div className="sec">
       <h3>Thresholds</h3>
       <DbRuler applied={seedUsed} otsu={m.rawOtsuDb} seed={m.seedDb} growth={m.growthDb} minChange={m.minChangeDb} floor={m.permanentWaterDb} />
       <dl className="dl" style={{ marginTop: 12 }}>
+        <dt>Algorithm</dt><dd>{algo.name}</dd>
+        {Number.isFinite(m.kiDb) && <><dt>Kittler–Illingworth</dt><dd className="mono">{formatDb(m.kiDb)} <span className="muted">capped at minimum change</span></dd></>}
+        {Number.isFinite(m.tiledDb) && <><dt>Tile-based Otsu</dt><dd className="mono">{formatDb(m.tiledDb)} <span className="muted">{m.tilesUsed ? `${formatNumber(m.tilesUsed)} tiles of 5.12 km` : 'no tiles qualified, scene Otsu'}</span></dd></>}
+        {Number.isFinite(m.activeWaterMaxDb) && <><dt>Stable water on later date</dt><dd className="mono">≤ {formatDb(m.activeWaterMaxDb)}</dd></>}
         <dt>Seed used</dt><dd className="mono">{formatDb(seedUsed)} <span className="muted">computed</span></dd>
         <dt>Seed · growth set</dt><dd className="mono">{formatDb(m.seedDb)} · {formatDb(m.growthDb)}</dd>
         <dt>Otsu on change</dt><dd className="mono">{formatDb(m.rawOtsuDb)} <span className="muted">capped {formatDb(m.effectiveOtsuDb)}</span></dd>
@@ -96,7 +103,7 @@ export function Method({ r }) {
         <dt>Edge removed</dt><dd className="mono">{m.edgeErosionPx == null ? '—' : `${m.edgeErosionPx} px`}</dd>
         <dt>Smallest area</dt><dd className="mono">{m.minAreaPx == null ? '—' : `${m.minAreaPx} px`}</dd>
       </dl>
-      <div className="foot">Otsu is reported. It changes the seed only when it is below the seed threshold.</div>
+      <div className="foot">{m.version === 'ki' || m.version === 'tiled' ? 'This algorithm chose the seed from the data; the seed setting was not used.' : m.version === 'vote' ? 'Vote of three: standard change, tile-based change and later-date dark water. 3 of 3 agree = high confidence, 2 of 3 = medium.' : 'Otsu is reported. It changes the seed only when it is below the seed threshold.'}</div>
       {r.reasons.length > 0 && <div className="reasons">{r.reasons.map((x) => <span key={x}>{x.replaceAll('_', ' ')}</span>)}</div>}
     </div>
   )

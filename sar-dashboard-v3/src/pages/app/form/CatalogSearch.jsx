@@ -14,16 +14,79 @@ const fmtBox = (b) => `${b.west.toFixed(2)}, ${b.south.toFixed(2)} → ${b.east.
 
 function useAuth() {
   const [auth, setAuth] = useState(null)
-  useEffect(() => {
-    fetch(`${gatewayBase()}/asf/auth-status`).then((r) => r.json()).then(setAuth).catch(() => setAuth({ authenticated: false }))
-  }, [])
-  return auth
+  const load = () => fetch(`${gatewayBase()}/asf/auth-status`).then((r) => r.json()).then(setAuth).catch(() => setAuth({ authenticated: false, offline: true }))
+  useEffect(() => { load() }, [])
+  return [auth, setAuth, load]
+}
+
+const EARTHDATA = 'https://urs.earthdata.nasa.gov'
+
+/** Step 1: connect a NASA Earthdata account (only needed to download). */
+function Connect({ auth, setAuth }) {
+  const [open, setOpen] = useState(false)
+  const [token, setToken] = useState('')
+  const [remember, setRemember] = useState(true)
+  const [state, setState] = useState({ busy: false, error: null, note: null })
+  const ok = auth?.authenticated
+
+  const save = async () => {
+    setState({ busy: true, error: null, note: null })
+    try {
+      const r = await fetch(`${gatewayBase()}/asf/token`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, remember }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || `The server answered ${r.status}.`)
+      setAuth(d); setToken(''); setOpen(false)
+      setState({ busy: false, error: null, note: d.checked_with_nasa ? null : 'Saved. NASA could not be reached to check it now; it is checked when you download.' })
+    } catch (e) { setState({ busy: false, error: e.message, note: null }) }
+  }
+  const remove = async () => {
+    const r = await fetch(`${gatewayBase()}/asf/token`, { method: 'DELETE' }).catch(() => null)
+    if (r?.ok) setAuth(await r.json())
+  }
+
+  if (!auth) return <div className="skel" />
+  if (auth.offline) return <div className="err-text">The NISAR Pro server is not answering. Start NISAR Pro, then open this tab again.</div>
+
+  return (
+    <div className="connect">
+      <div className="row-between">
+        <span>{ok ? <>Connected{auth.username ? <> as <b>{auth.username}</b></> : ''}</> : 'Not connected'}</span>
+        <span className={`chip sm ${ok ? 'ok' : ''}`}><span className={`dot ${ok ? 'ok' : 'warn'}`} />{ok ? 'Downloads on' : auth.expired ? 'Token expired' : 'Downloads off'}</span>
+      </div>
+      {ok && (
+        <div className="hint">
+          {auth.expires && <>Token valid until {formatDate(auth.expires)}. </>}
+          {auth.source === 'env' ? <>From <span className="mono">EARTHDATA_TOKEN</span> in <span className="mono">sar-gateway/.env</span>.</> : auth.source === 'session' ? 'Kept until NISAR Pro closes.' : 'Saved on this computer only.'}
+          {' '}<button type="button" className="link" onClick={() => setOpen((o) => !o)}>{open ? 'Cancel' : 'Use another token'}</button>
+          {auth.source !== 'env' && <> · <button type="button" className="link" onClick={remove}>Remove</button></>}
+        </div>
+      )}
+      {state.note && <div className="hint">{state.note}</div>}
+      {(!ok || open) && (
+        <>
+          {!ok && <div className="hint" style={{ marginTop: 6 }}>Searching works without an account. To download scenes, NASA needs a free Earthdata login. Do this once (about 3 minutes):</div>}
+          <ol>
+            <li>Create a free account at <a href={`${EARTHDATA}/users/new`} target="_blank" rel="noreferrer">urs.earthdata.nasa.gov</a> (skip if you have one).</li>
+            <li>Sign in, open your <a href={`${EARTHDATA}/profile`} target="_blank" rel="noreferrer">profile</a>, choose <b>Generate Token</b>, then <b>Generate Token</b> again. Copy the long text it shows (it starts with <span className="mono">eyJ</span>).</li>
+            <li>Paste it here and press Save.</li>
+          </ol>
+          <div className="tok-row">
+            <input className="input mono" type="password" autoComplete="off" spellCheck="false" placeholder="Paste your Earthdata token here (eyJ…)" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Earthdata token" onKeyDown={(e) => { if (e.key === 'Enter' && token.trim()) save() }} />
+            <button type="button" className="btn btn-sm" onClick={save} disabled={!token.trim() || state.busy}>{state.busy ? 'Checking…' : 'Save'}</button>
+          </div>
+          <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Remember on this computer</label>
+          {state.error && <div className="err-text">{state.error}</div>}
+          <div className="hint">The token stays on this computer{auth.token_file ? <> (<span className="mono">{auth.token_file}</span>)</> : ''} and is sent only to NASA. Tokens last about 60 days; then make a new one the same way. Never paste it into chats or emails.</div>
+        </>
+      )}
+    </div>
+  )
 }
 
 export default function CatalogSearch({ onUse }) {
   const { scenes, loadScenes } = useRunStore()
   const { viewBounds, picking, startPicking, setPreview } = useMapStore()
-  const auth = useAuth()
+  const [auth, setAuth] = useAuth()
   const [box, setBox] = useState(null) // drawn box; null = current map view
   const [q, setQ] = useState({ start: '', end: '', track: '', frame: '' })
   const [state, setState] = useState({ status: 'idle', results: [], error: null })
@@ -80,12 +143,11 @@ export default function CatalogSearch({ onUse }) {
 
   return (
     <div className="catalog">
-      <div className="row-between">
-        <span className="muted">NASA ASF catalog · NISAR GCOV</span>
-        {auth && <span className={`chip sm ${auth.authenticated ? 'ok' : ''}`}><span className={`dot ${auth.authenticated ? 'ok' : 'warn'}`} />{auth.authenticated ? 'Earthdata signed in' : 'Earthdata sign-in needed'}</span>}
-      </div>
-      {auth && !auth.authenticated && <div className="hint">Search works without it. To download, put <span className="mono">EARTHDATA_TOKEN=…</span> in <span className="mono">sar-gateway/.env</span> and restart NISAR Pro.</div>}
+      <div className="cat-step"><span className="n">A</span>Connect NASA Earthdata <span className="muted" style={{ fontWeight: 400 }}>only for downloads</span></div>
+      <Connect auth={auth} setAuth={setAuth} />
 
+      <div className="cat-step"><span className="n">B</span>Search the NASA catalog <span className="muted" style={{ fontWeight: 400 }}>NISAR GCOV scenes at ASF</span></div>
+      <div className="hint">Move the map to your area (or draw a box), pick dates, press Search. Track and frame are optional: they are in every scene name, for example track 98, frame 14 for the Bihar study.</div>
       <div className="field" style={{ marginTop: 12 }}>
         <span>Search area</span>
         <div className="area-pick">
@@ -104,14 +166,15 @@ export default function CatalogSearch({ onUse }) {
         <label className="field"><span>Track</span><input className="input mono" inputMode="numeric" placeholder="any" value={q.track} onChange={(e) => setQ({ ...q, track: e.target.value.replace(/\D/g, '') })} /></label>
         <label className="field"><span>Frame</span><input className="input mono" inputMode="numeric" placeholder="any" value={q.frame} onChange={(e) => setQ({ ...q, frame: e.target.value.replace(/\D/g, '') })} /></label>
       </div>
-      <button type="button" className="btn btn-block" onClick={search} disabled={!area || state.status === 'loading'}>
+      <button type="button" className="btn btn-block" style={{ marginTop: 4 }} onClick={search} disabled={!area || state.status === 'loading'}>
         <Icon name="search" size={14} />{state.status === 'loading' ? 'Searching…' : 'Search catalog'}
       </button>
 
       {state.status === 'error' && <div className="err-text">Search failed: {state.error}</div>}
       {state.status === 'ok' && (
         <div className="results">
-          <div className="muted" style={{ margin: '12px 0 6px' }}>{state.results.length ? `${formatNumber(state.results.length)} scenes, newest first` : 'No scenes found here for these filters.'}</div>
+          <div className="cat-step"><span className="n">C</span>Download, then use</div>
+          <div className="hint">{state.results.length ? <>{formatNumber(state.results.length)} scenes, newest first. Download the earlier and the later scene of the same track and frame (each is a few GB). They are saved in <span className="mono">sar-gateway/data</span> on this computer; then press <b>Earlier</b> or <b>Later</b> to put them in the form.</> : 'No scenes found here for these filters. Try a larger area or no dates.'}</div>
           {state.results.map((s) => {
             const info = sceneInfo(`${s.id}.h5`)
             const have = local(s.id)
@@ -134,7 +197,7 @@ export default function CatalogSearch({ onUse }) {
                       <button type="button" className="link" onClick={() => onUse(have?.path || d.path, 'active')}>Later</button>
                     </>
                   ) : (
-                    <button type="button" className="btn btn-sm" disabled={!auth?.authenticated || !!d} title={auth?.authenticated ? `Download ${fmtGB(s.size_bytes)}` : 'Earthdata sign-in needed'} onClick={() => download(s)}>
+                    <button type="button" className="btn btn-sm" disabled={!auth?.authenticated || !!d} title={auth?.authenticated ? `Download ${fmtGB(s.size_bytes)}` : 'Connect NASA Earthdata first (step A)'} onClick={() => download(s)}>
                       <Icon name="download" size={14} />{fmtGB(s.size_bytes)}
                     </button>
                   )}

@@ -116,8 +116,9 @@ struct Cli {
     #[arg(long, allow_hyphen_values = true)]
     permanent_water_thresh_db: Option<f32>,
 
-    /// Detection method: v1 (the default) or v2 (stable water must also be dark on the later date:
-    /// L-band -14 dB; other bands unchanged until checked). See scripts/dswx_check/README.md.
+    /// Detection method: v1 (the default), v2 (stable water must also be dark on the later date:
+    /// L-band -14 dB; other bands unchanged until checked, see scripts/dswx_check/README.md),
+    /// ki (Kittler-Illingworth seed), tiled (tile-based Otsu seed) or vote (2 of 3: v1, tiled, later-date water).
     #[arg(long, default_value = "v1")]
     method: String,
 
@@ -973,9 +974,15 @@ fn main() -> Result<()> {
             if let Some(threshold) = cli.permanent_water_thresh_db {
                 pipeline_opts.permanent_water_thresh_db = threshold;
             }
-            if !cli.method.eq_ignore_ascii_case("v1") && !cli.method.eq_ignore_ascii_case("v2") {
-                anyhow::bail!("--method must be v1 or v2, got {}", cli.method);
-            }
+            use sar_science_processor::flood_detect::SeedMethod;
+            let method = cli.method.to_ascii_lowercase();
+            pipeline_opts.seed_method = match method.as_str() {
+                "v1" | "v2" => SeedMethod::Fixed,
+                "ki" => SeedMethod::Ki,
+                "tiled" => SeedMethod::Tiled,
+                "vote" => SeedMethod::Vote,
+                _ => anyhow::bail!("--method must be v1, v2, ki, tiled or vote, got {}", cli.method),
+            };
             if cli.method.eq_ignore_ascii_case("v2") && band == sar_science_processor::flood_detect::RadarBand::LBand {
                 pipeline_opts.active_water_max_db = Some(-14.0);
             }
@@ -1222,6 +1229,24 @@ fn main() -> Result<()> {
                 // Only method v2 adds these, so v1 reports stay as they were.
                 full_report["method"]["method_version"] = serde_json::json!("v2");
                 full_report["method"]["active_water_max_db"] = serde_json::json!(cap);
+            }
+            if pipeline_opts.seed_method != SeedMethod::Fixed {
+                // Research algorithms (ki, tiled, vote) describe themselves; v1/v2 reports are unchanged.
+                let m = &mut full_report["method"];
+                m["method_version"] = serde_json::json!(pipeline_opts.seed_method.name());
+                m["threshold_method"] = serde_json::json!(match pipeline_opts.seed_method {
+                    SeedMethod::Ki => "kittler_illingworth_on_change_image",
+                    SeedMethod::Tiled => "otsu_on_selected_tiles",
+                    _ => "vote_fixed_tiled_later_date_water",
+                });
+                m["seed_applied_db"] = serde_json::json!(report.seed_applied_db);
+                m["ki_threshold_db"] = serde_json::json!(report.ki_threshold_db);
+                m["tiled_threshold_db"] = serde_json::json!(report.tiled_threshold_db);
+                m["tiles_used"] = serde_json::json!(report.tiles_used);
+                m["tile_px"] = serde_json::json!(sar_science_processor::flood_detect::TILE_PX);
+                if pipeline_opts.seed_method == SeedMethod::Vote {
+                    m["vote_rule"] = serde_json::json!("new water if 2 of 3 agree: v1 change, tile-based change, later-date water (dark after, not before); 3 of 3 = high, 2 of 3 = medium");
+                }
             }
             std::fs::write(&report_path, serde_json::to_string_pretty(&full_report)?)?;
             info!("  ✓ Flood mapping report: {}", report_path);

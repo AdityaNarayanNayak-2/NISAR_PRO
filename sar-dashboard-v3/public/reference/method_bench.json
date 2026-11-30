@@ -1,0 +1,218 @@
+{
+ "pair": "NISAR L-band HH, track 98 frame 14, 31 Aug -> 12 Sep 2026, full scene, erosion 40",
+ "track": 98,
+ "frame": 14,
+ "band": "L",
+ "baseline": "2026-08-31",
+ "active": "2026-09-12",
+ "note": "Agreement with other products, not accuracy. Same pixels for every method. Sentinel-2 13 Sep (NDWI >= 0, cloud-free, common L/S support); Sentinel-2 change 29 Aug -> 13 Sep; NASA OPERA DSWx-S1 12 Sep.",
+ "made_by": "scripts/dswx_check/eval_methods.py, run 2026-11-30",
+ "scored_km2": {
+  "water_12sep_s2": 7946.03,
+  "gain_s2": 952.55,
+  "water_12sep_dswx": 35326.32
+ },
+ "methods": {
+  "v1": {
+   "flood_extent_km2": 1166.21,
+   "flood_extent_acres": 288178,
+   "high_km2": 713.74,
+   "medium_km2": 452.47,
+   "seed_applied_db": -5.0,
+   "regions": 1725,
+   "water_12sep_vs_s2": {
+    "true_positive": 132950,
+    "false_positive": 27992,
+    "false_negative": 15537,
+    "true_negative": 1065088,
+    "precision": 0.8261,
+    "recall": 0.8954,
+    "f1": 0.8593,
+    "iou": 0.7533,
+    "overall_accuracy": 0.9649
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 9307,
+    "false_positive": 4150,
+    "false_negative": 10761,
+    "true_negative": 124618,
+    "precision": 0.6916,
+    "recall": 0.4638,
+    "f1": 0.5552,
+    "iou": 0.3843,
+    "overall_accuracy": 0.8998
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 381941,
+    "false_positive": 231545,
+    "false_negative": 38758,
+    "true_negative": 4867493,
+    "precision": 0.6226,
+    "recall": 0.9079,
+    "f1": 0.7386,
+    "iou": 0.5856,
+    "overall_accuracy": 0.951
+   }
+  },
+  "ki": {
+   "flood_extent_km2": 1180.12,
+   "flood_extent_acres": 291613,
+   "high_km2": 1111.93,
+   "medium_km2": 68.19,
+   "seed_applied_db": -3.0,
+   "regions": 1886,
+   "water_12sep_vs_s2": {
+    "true_positive": 133022,
+    "false_positive": 28178,
+    "false_negative": 15465,
+    "true_negative": 1064902,
+    "precision": 0.8252,
+    "recall": 0.8958,
+    "f1": 0.8591,
+    "iou": 0.753,
+    "overall_accuracy": 0.9648
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 9318,
+    "false_positive": 4188,
+    "false_negative": 10750,
+    "true_negative": 124580,
+    "precision": 0.6899,
+    "recall": 0.4643,
+    "f1": 0.5551,
+    "iou": 0.3842,
+    "overall_accuracy": 0.8996
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 382095,
+    "false_positive": 233087,
+    "false_negative": 38604,
+    "true_negative": 4865951,
+    "precision": 0.6211,
+    "recall": 0.9082,
+    "f1": 0.7377,
+    "iou": 0.5844,
+    "overall_accuracy": 0.9508
+   }
+  },
+  "tiled": {
+   "flood_extent_km2": 1178.04,
+   "flood_extent_acres": 291099,
+   "high_km2": 937.36,
+   "medium_km2": 240.68,
+   "seed_applied_db": -3.94,
+   "regions": 1859,
+   "water_12sep_vs_s2": {
+    "true_positive": 133002,
+    "false_positive": 28130,
+    "false_negative": 15485,
+    "true_negative": 1064950,
+    "precision": 0.8254,
+    "recall": 0.8957,
+    "f1": 0.8591,
+    "iou": 0.7531,
+    "overall_accuracy": 0.9649
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 9311,
+    "false_positive": 4174,
+    "false_negative": 10757,
+    "true_negative": 124594,
+    "precision": 0.6905,
+    "recall": 0.464,
+    "f1": 0.555,
+    "iou": 0.3841,
+    "overall_accuracy": 0.8997
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 382082,
+    "false_positive": 232849,
+    "false_negative": 38617,
+    "true_negative": 4866189,
+    "precision": 0.6213,
+    "recall": 0.9082,
+    "f1": 0.7379,
+    "iou": 0.5846,
+    "overall_accuracy": 0.9508
+   }
+  },
+  "vote": {
+   "flood_extent_km2": 1170.59,
+   "flood_extent_acres": 289258,
+   "high_km2": 831.24,
+   "medium_km2": 339.34,
+   "seed_applied_db": -5.0,
+   "regions": 1775,
+   "water_12sep_vs_s2": {
+    "true_positive": 132982,
+    "false_positive": 28035,
+    "false_negative": 15505,
+    "true_negative": 1065045,
+    "precision": 0.8259,
+    "recall": 0.8956,
+    "f1": 0.8593,
+    "iou": 0.7533,
+    "overall_accuracy": 0.9649
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 9310,
+    "false_positive": 4159,
+    "false_negative": 10758,
+    "true_negative": 124609,
+    "precision": 0.6912,
+    "recall": 0.4639,
+    "f1": 0.5552,
+    "iou": 0.3843,
+    "overall_accuracy": 0.8998
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 382037,
+    "false_positive": 231997,
+    "false_negative": 38662,
+    "true_negative": 4867041,
+    "precision": 0.6222,
+    "recall": 0.9081,
+    "f1": 0.7384,
+    "iou": 0.5853,
+    "overall_accuracy": 0.951
+   }
+  },
+  "v2": {
+   "flood_extent_km2": 1166.21,
+   "flood_extent_acres": 288178,
+   "water_12sep_vs_s2": {
+    "true_positive": 132024,
+    "false_positive": 22405,
+    "false_negative": 16463,
+    "true_negative": 1070675,
+    "precision": 0.8549,
+    "recall": 0.8891,
+    "f1": 0.8717,
+    "iou": 0.7726,
+    "overall_accuracy": 0.9687
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 9307,
+    "false_positive": 4150,
+    "false_negative": 10761,
+    "true_negative": 124618,
+    "precision": 0.6916,
+    "recall": 0.4638,
+    "f1": 0.5552,
+    "iou": 0.3843,
+    "overall_accuracy": 0.8998
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 379253,
+    "false_positive": 197089,
+    "false_negative": 41446,
+    "true_negative": 4901949,
+    "precision": 0.658,
+    "recall": 0.9015,
+    "f1": 0.7608,
+    "iou": 0.6139,
+    "overall_accuracy": 0.9568
+   }
+  }
+ }
+}

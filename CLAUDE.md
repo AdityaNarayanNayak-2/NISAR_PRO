@@ -158,14 +158,30 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   121, 31 Aug and 12 Sep 2026, in `~/Desktop/nisar_data/sentinel1/`. No Sentinel-2 check yet.
 - One-click VMs: `deploy/vm/install.sh` (any Linux VM), `deploy/aws` (CloudFormation),
   `deploy/azure` (`main.bicep` -> `azuredeploy.json`, rebuild both together), `deploy/gcp`.
-- NASA catalog: `GET /search/nisar` (ASF search, no login) and `GET /asf/download-stream` (needs
-  `EARTHDATA_TOKEN` in `sar-gateway/.env`); downloads land in `sar-gateway/data/`, which `/scenes` reads.
+- NASA catalog: `GET /search/nisar` (ASF search, no login) and `GET /asf/download-stream` (needs an
+  Earthdata token, see below); downloads land in `sar-gateway/data/`, which `/scenes` reads.
 - Engine detection flags (`--seed-threshold-db`, `--growth-threshold-db`, `--min-change-db`,
   `--min-area-pixels`, `--swath-edge-erosion`) are optional: omitted means the band default
   (`FloodDetectionOptions::for_band`), given means applied on any band.
-- `--method v2` (gateway request `method: "v2"`, Processing form "Method"): stable water must also be
-  ≤ −14 dB on the later date (L-band only; `--active-water-max-db` sets any cap). Flood extent is
-  unchanged. v1 is the default and stays byte-identical. Evidence and numbers: `scripts/dswx_check/README.md`.
+- `--method` (gateway request `method`, Processing form "Algorithm", list in `lib/methods.js`):
+  `v1` default (byte-identical, its report has no `method_version`); `v2` stable water must also be
+  ≤ −14 dB on the later date (L-band only; `--active-water-max-db` sets any cap), flood extent unchanged;
+  `ki` Kittler–Illingworth seed, `tiled` Otsu on the 5% most contrasted 64 px tiles (after Martinis 2009 /
+  Twele 2016, simplified), `vote` 2 of 3 of v1, tiled and later-date dark water (3/3 = class 2, 2/3 = class 3).
+  ki/tiled seeds are capped at the minimum change. Non-v1 reports add `method_version`, `seed_applied_db`
+  and their thresholds; the run fingerprint includes `method_version` so other methods never count as
+  duplicates of v1. Scores on the Bihar pair (`public/reference/method_bench.json`, Evaluation Hub
+  "Compare algorithms", `inspector/Compare.jsx`): seed algorithms change extent ≤ 1.2% and F1 < 0.001.
+  Evidence: `scripts/dswx_check/README.md`.
+- Earthdata token (`src/earthdata.rs`): pasted in Processing → NASA catalog (step A), checked with NASA,
+  saved in `%LOCALAPPDATA%\NISAR Pro\earthdata_token` / `~/.config/nisar-pro/earthdata_token` (0600) or kept
+  for the session; `EARTHDATA_TOKEN` env/.env still works. `POST/DELETE /asf/token`; `/asf/auth-status` gives
+  user and expiry from the JWT, never the token (hidden from public-demo visitors).
+- Updates (`src/update.rs`): `GET /update/check` compares `NISAR_VERSION` (set by the Windows release
+  build) with the latest GitHub release (cached 6 h). Installed Windows app only: `POST /update/download`
+  saves `NISAR-Pro-Setup-<v>.exe` + `pending.json` in `%LOCALAPPDATA%\NISAR Pro\update`; the launcher
+  runs it `/SILENT /RELAUNCH=1` when NISAR Pro closes or opens; the installer relaunches the app
+  (`RelaunchAfterUpdate` in the .iss). Results are kept (in-place install).
 
 ## 6. How to Build & Verify
 
@@ -173,7 +189,7 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
 ```bash
 cd sar_science_processor
 cargo test
-# All unit tests must pass (79 passed; 0 failed on 2026-11-26)
+# All unit tests must pass (82 passed; 0 failed on 2026-11-30)
 ```
 
 ### Compiling & Running Backend

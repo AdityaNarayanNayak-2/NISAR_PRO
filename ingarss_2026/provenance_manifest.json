@@ -1,13 +1,13 @@
 {
   "manifest_version": 1,
-  "created_utc": "2026-11-10T13:03:35.718109+00:00",
+  "created_utc": "2026-11-29T13:18:05.277678+00:00",
   "git": {
-    "commit": "cd54502c2dfafe3e72ddbeb0ce9a4dde3a1cd25b",
+    "commit": "25825cd1580764f289d82076a7b7ac037e86ff52",
     "branch": "dev"
   },
   "runtime": {
-    "python": "3.12.14 (main, Aug 13 2026, 00:00:00) [GCC 14.3.1 20251022 (Red Hat 14.3.1-4)]",
-    "platform": "Linux-6.12.0-211.56.1.el10_2.x86_64-x86_64-with-glibc2.39",
+    "python": "3.12.16 (main, Oct 29 2026, 00:00:00) [GCC 14.4.1 20260724 (Red Hat 14.4.1-4)]",
+    "platform": "Linux-6.12.0-264.21.1.el10_3.x86_64-x86_64-with-glibc2.39",
     "machine": "x86_64"
   },
   "package_root": "ingarss_2026",
@@ -24,13 +24,13 @@
     },
     {
       "path": "ingarss_2026/TECHNICAL_NOTE.md",
-      "bytes": 19506,
-      "sha256": "362456f509ddc3652fe011ad1a770e0dab3f59de52f90463b51896591f82f002"
+      "bytes": 16528,
+      "sha256": "90e392613b530448893a0469c20ef02dbe2e55716ae33e4c81cf1ee626bc4fc4"
     },
     {
       "path": "ingarss_2026/TECHNICAL_NOTE.pdf",
-      "bytes": 1928544,
-      "sha256": "b9383f32fd8625bfef75039d6a308cfd2a8f736d07dc5bae9ce42999c6b8fee7"
+      "bytes": 1916834,
+      "sha256": "7cfdafa0f6b1c3bb6b6c5462015e42bb29a98bcfce3befd80235127eb058201e"
     },
     {
       "path": "ingarss_2026/VALIDATION.md",
@@ -104,13 +104,13 @@
     },
     {
       "path": "ingarss_2026/presentation.pdf",
-      "bytes": 2420095,
-      "sha256": "c89cbe859d63843b6040d0f4b519bf333adf2e218b44a80b6b10135dfd09af6e"
+      "bytes": 2432012,
+      "sha256": "d82ea63a715bf318b15bfed0425c338c22e86be08ad0c16db1fe4592b8b95948"
     },
     {
       "path": "ingarss_2026/presentation.pptx",
-      "bytes": 2223383,
-      "sha256": "05ddc0a2aadc77d578a346acb581355b92217a1e904b5b14cec8a2ba277f36d4"
+      "bytes": 2223402,
+      "sha256": "04075503c42d5ff6d0bc6a3207cf042015ba2053d1f57c9352e9c61cebc4eca4"
     },
     {
       "path": "ingarss_2026/results/LS_fused_aug31_sep12/fusion_diagnostics.json",

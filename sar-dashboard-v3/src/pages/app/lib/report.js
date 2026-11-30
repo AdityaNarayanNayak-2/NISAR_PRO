@@ -97,6 +97,13 @@ export function parseReport(json) {
       minAreaPx: num(method.min_area_pixels),
       speckle: method.speckle_filter || null,
       morphology: method.morphology || null,
+      // Algorithm (lib/methods.js). v1 reports carry no method_version.
+      version: method.method_version || 'v1',
+      seedAppliedDb: num(method.seed_applied_db),
+      kiDb: num(method.ki_threshold_db),
+      tiledDb: num(method.tiled_threshold_db),
+      tilesUsed: num(method.tiles_used),
+      activeWaterMaxDb: num(method.active_water_max_db),
     },
     bbox: json.georef_bbox || null,
     overlayCrs: json.overlay_crs || null,

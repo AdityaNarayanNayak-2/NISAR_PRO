@@ -409,8 +409,8 @@ async fn notify(area: &Area, ev: &Event) -> Vec<String> {
 
 /// Download a granule from ASF into data/ (written to .part first, renamed when complete).
 async fn download(url: &str, name: &str, label: &str) -> Result<String, String> {
-    let token = std::env::var("EARTHDATA_TOKEN").or_else(|_| std::env::var("ASF_TOKEN")).ok().filter(|t| !t.trim().is_empty())
-        .ok_or_else(|| format!("{label} is not on this computer; set EARTHDATA_TOKEN to download it"))?;
+    let token = crate::earthdata::token()
+        .ok_or_else(|| format!("{label} is not on this computer; add your Earthdata token in Processing > NASA catalog to download it"))?;
     let u = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
     let host_ok = u.scheme() == "https" && u.host_str().is_some_and(|h| {
         h == "nisar.asf.earthdatacloud.nasa.gov" || h == "cumulus.asf.earthdatacloud.nasa.gov" || h == "datapool.asf.alaska.edu" || h.ends_with(".asf.alaska.edu")
@@ -447,7 +447,7 @@ pub async fn overview() -> Json<serde_json::Value> {
         "enabled": !std::env::var("NISAR_WATCH").is_ok_and(|v| v == "off"),
         "interval_minutes": env_u64("NISAR_WATCH_INTERVAL_MINUTES", 180).max(5),
         "lookback_days": env_u64("NISAR_WATCH_LOOKBACK_DAYS", 40),
-        "can_download": std::env::var("EARTHDATA_TOKEN").or_else(|_| std::env::var("ASF_TOKEN")).is_ok_and(|t| !t.trim().is_empty()),
+        "can_download": crate::earthdata::token().is_some(),
         "areas": areas().iter().map(Area::public).collect::<Vec<_>>(),
         "events": ev,
     }))

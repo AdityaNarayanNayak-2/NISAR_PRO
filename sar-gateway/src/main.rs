@@ -11,6 +11,8 @@ pub mod watch;
 pub mod stac;
 pub mod queue;
 pub mod public;
+pub mod earthdata;
+pub mod update;
 
 use axum::{
     routing::{get, post},
@@ -39,6 +41,7 @@ pub struct AppState {
 #[tokio::main]
 async fn main() {
     dotenv().ok();
+    earthdata::init();
     env_logger::init();
 
     // `sar-gateway worker [--once]`: take runs from the Redis queue (see queue.rs).
@@ -108,6 +111,9 @@ async fn main() {
         .route("/jobs/:id/logs", get(handlers::stream_logs_handler))
         .route("/asf/download-stream", get(handlers::download_stream_handler))
         .route("/asf/auth-status", get(handlers::auth_status_handler))
+        .route("/asf/token", post(earthdata::save_token).delete(earthdata::delete_token))
+        .route("/update/check", get(update::check))
+        .route("/update/download", post(update::download))
         .nest_service("/results", ServeDir::new("results"))
         .layer(axum::middleware::from_fn_with_state(state.clone(), rate_limit::rate_limit_middleware))
         .layer(axum::middleware::from_fn(metrics::http_counter))
@@ -215,7 +221,7 @@ fn read_index(dist: &std::path::Path) -> String {
 /// confusing MIME error and a blank page).
 const API_PREFIXES: &[&str] = &[
     "api", "asf", "assets", "config", "context", "geocode", "healthz", "jobs", "metrics", "readyz",
-    "results", "scenes", "search", "stac", "system", "upload", "watch",
+    "results", "scenes", "search", "stac", "system", "update", "upload", "watch",
 ];
 
 fn not_found() -> axum::response::Response {

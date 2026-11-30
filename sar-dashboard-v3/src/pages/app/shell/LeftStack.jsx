@@ -9,6 +9,7 @@ import { runInfo } from '../lib/runInfo'
 import { formatArea, formatNumber, formatShortDate } from '../lib/units'
 import Icon from '../ui/Icon'
 import RunSwitcher from './RunSwitcher'
+import { methodById } from '../lib/methods'
 
 function useAuth(mode) {
   const [auth, setAuth] = useState(null)
@@ -96,9 +97,50 @@ function sensorLabel(bands) {
   return parts.join(' + ') || 'NISAR'
 }
 
+/** Version and updates (local app only). The gateway asks GitHub; the Windows app can download
+ *  the new installer, which the launcher installs when NISAR Pro is closed or opened. */
+function useUpdate(enabled) {
+  const [u, setU] = useState(null)
+  useEffect(() => {
+    if (!enabled) return
+    let off = false
+    fetch(`${gatewayBase()}/update/check`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!off) setU(d) }).catch(() => {})
+    return () => { off = true }
+  }, [enabled])
+  return [u, setU]
+}
+
+function UpdateRow({ u, setU }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  if (!u) return <dd>—</dd>
+  const download = async () => {
+    setBusy(true); setErr(null)
+    try {
+      const r = await fetch(`${gatewayBase()}/update/download`, { method: 'POST' })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || `Error ${r.status}`)
+      setU({ ...u, pending: d.pending })
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const cur = u.current === 'dev' ? 'dev build' : u.current
+  if (u.pending) return <dd className="update-row">{cur} · <b>{u.pending} ready</b><span className="muted">Installs when you close NISAR Pro, then it opens again. Your results stay.</span></dd>
+  if (!u.newer) return <dd>{cur}{u.latest && u.current !== 'dev' ? <span className="muted"> · up to date</span> : ''}</dd>
+  return (
+    <dd className="update-row">
+      {cur} · <b>{u.latest} available</b>
+      {u.can_install
+        ? <button type="button" className="btn btn-sm" onClick={download} disabled={busy}>{busy ? 'Downloading…' : `Download update${u.setup_size ? ` (${Math.round(u.setup_size / 1e6)} MB)` : ''}`}</button>
+        : <a className="link" href={u.notes_url || u.releases_url} target="_blank" rel="noreferrer">Get it</a>}
+      {err && <span className="err-text">{err}</span>}
+    </dd>
+  )
+}
+
 function StatusCard() {
   const { mode, runs, scenes, config } = useRunStore()
   const auth = useAuth(mode)
+  const [upd, setUpd] = useUpdate(mode === 'local' && !config.public_mode)
   const done = runs.filter((r) => runStatus(r).kind === 'completed')
   const running = runs.filter((r) => runStatus(r).kind === 'running').length
   const waiting = runs.filter((r) => runStatus(r).kind === 'queued').length
@@ -114,6 +156,7 @@ function StatusCard() {
         <dt>Finished runs</dt><dd className="num">{formatNumber(done.length)}{running ? ` · ${running} running` : ''}{waiting ? ` · ${waiting} waiting` : ''}</dd>
         <dt>Scenes on disk</dt><dd className="num">{mode === 'local' ? (scenes ? formatNumber(scenes.length) : '—') : 'n/a'}</dd>
         <dt>Earthdata</dt><dd>{mode !== 'local' ? 'n/a' : !auth ? '—' : auth.authenticated ? 'Signed in' : 'Search only'}</dd>
+        {mode === 'local' && !config.public_mode && <><dt>Version</dt><UpdateRow u={upd} setU={setUpd} /></>}
       </dl>
     </section>
   )
@@ -136,7 +179,7 @@ function RunCard({ run, on }) {
         <span className="rc-arrow" aria-hidden="true"><Icon name="external" size={12} /></span>
       </span>
       <span className="rc-dates">{info.baselineDate && info.activeDate ? `${formatShortDate(info.baselineDate)} → ${formatShortDate(info.activeDate)}` : run.id}</span>
-      <span className="rc-sub">{[tf && `T${tf.track} · F${tf.frame}`, preset && preset !== 'full' ? preset.replace('x', ' × ') : null, pol && pol !== 'HH' ? pol : null, custom ? 'custom thresholds' : null].filter(Boolean).join(' · ') || '—'}</span>
+      <span className="rc-sub">{[tf && `T${tf.track} · F${tf.frame}`, preset && preset !== 'full' ? preset.replace('x', ' × ') : null, pol && pol !== 'HH' ? pol : null, q.method && q.method !== 'v1' ? methodById(q.method).short : null, custom ? 'custom thresholds' : null].filter(Boolean).join(' · ') || '—'}</span>
       <span className="rc-foot">
         {st.kind === 'completed' && nw ? <span className="num">{formatNumber(nw.km2, nw.km2 < 10 ? 2 : 0)} km²</span> : <span className="muted">{st.kind === 'failed' ? 'Failed' : st.kind === 'completed' ? '—' : st.kind === 'queued' ? (run.queue_position ? `In queue · ${run.queue_position === 1 ? 'next' : run.queue_position}` : 'Waiting') : 'Processing'}</span>}
         {st.kind === 'running' || st.kind === 'queued' ? <span className="spin" /> : <span className={`dot ${st.kind === 'completed' ? 'ok' : st.kind === 'failed' ? 'err' : ''}`} />}
