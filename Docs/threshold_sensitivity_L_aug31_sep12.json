@@ -1,0 +1,67 @@
+{
+  "what": "Threshold sensitivity, NISAR L-band HH, 31 Aug -> 12 Sep 2026, full scene, edge erosion 40, method v1, minimum change -3 dB, stable-water floor -13 dB",
+  "run": "sar_science_processor --mode flood --crop-preset full --swath-edge-erosion 40 --radar-band l --polarization HH [--seed-threshold-db S] [--growth-threshold-db G], 2026-12-01",
+  "runs": [
+    {
+      "setting": "v1 default: seed -5, growth -2.5",
+      "seed_db": -5,
+      "growth_db": -2.5,
+      "flood_extent_km2": 1166.21,
+      "flood_extent_acres": 288178,
+      "high_km2": 713.74,
+      "medium_km2": 452.47,
+      "change_vs_default_pct": 0.0
+    },
+    {
+      "setting": "seed -4, growth -2.5",
+      "seed_db": -4,
+      "growth_db": -2.5,
+      "flood_extent_km2": 1177.43,
+      "flood_extent_acres": 290949,
+      "high_km2": 924.85,
+      "medium_km2": 252.58,
+      "change_vs_default_pct": 0.96
+    },
+    {
+      "setting": "seed -6, growth -2.5",
+      "seed_db": -6,
+      "growth_db": -2.5,
+      "flood_extent_km2": 1137.18,
+      "flood_extent_acres": 281003,
+      "high_km2": 514.57,
+      "medium_km2": 622.6,
+      "change_vs_default_pct": -2.49
+    },
+    {
+      "setting": "seed -5, growth -2",
+      "seed_db": -5,
+      "growth_db": -2,
+      "flood_extent_km2": 1323.88,
+      "flood_extent_acres": 327138,
+      "high_km2": 725.03,
+      "medium_km2": 598.85,
+      "change_vs_default_pct": 13.52
+    },
+    {
+      "setting": "seed -5, growth -3.5",
+      "seed_db": -5,
+      "growth_db": -3.5,
+      "flood_extent_km2": 892.68,
+      "flood_extent_acres": 220587,
+      "high_km2": 678.4,
+      "medium_km2": 214.28,
+      "change_vs_default_pct": -23.45
+    },
+    {
+      "setting": "seed -6, growth -2",
+      "seed_db": -6,
+      "growth_db": -2,
+      "flood_extent_km2": 1286.09,
+      "flood_extent_acres": 317800,
+      "high_km2": 519.37,
+      "medium_km2": 766.72,
+      "change_vs_default_pct": 10.28
+    }
+  ],
+  "reading": "Seed +-1 dB moves the extent by -2.5% to +1.0%. Growth moves it a lot (-2 dB: +13.5%, -3.5 dB: -23.4%). The growth threshold is the main choice."
+}

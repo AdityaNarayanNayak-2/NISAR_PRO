@@ -26,3 +26,4 @@ pub mod water_mask;
 pub mod flood_detect;
 pub mod sentinel1;
 
+pub mod hydro;

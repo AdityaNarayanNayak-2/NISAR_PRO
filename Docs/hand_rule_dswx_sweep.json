@@ -1,0 +1,70 @@
+{
+  "what": "nisar_hydro water, NISAR L-band HH 12 Sep 2026 (track 98 frame 14), full scene, default auto threshold, with the hill rules; scored against NASA OPERA DSWx-S1 12 Sep on the same pixels as Docs/nisar_hydro_dswx_agreement.json (scripts/dswx_check/score_hydro_water.py)",
+  "dem": "Copernicus GLO-30, 12 tiles N23-N26 E084-E087 (ingarss_finals/kit/get_dem.py)",
+  "stream_km2": 1.0,
+  "note": "Agreement, not accuracy. The HAND values were compared on this same reference, so none of them is calibrated; 10 m scoring best here is not a tested default. Area removed = whole scene, the rule leaves those pixels out.",
+  "runs": [
+    {
+      "rule": "none",
+      "f1": 0.7789,
+      "precision": 0.663,
+      "recall": 0.944,
+      "water_km2": 3833.55,
+      "water_acres": 947291
+    },
+    {
+      "rule": "slope > 7 % only",
+      "f1": 0.7785,
+      "precision": 0.6632,
+      "recall": 0.9422,
+      "water_km2": 3824.86,
+      "water_acres": 945145,
+      "removed_km2": 5492.42,
+      "removed_acres": 1357207
+    },
+    {
+      "rule": "slope + HAND > 20 m",
+      "f1": 0.7802,
+      "precision": 0.6657,
+      "recall": 0.9422,
+      "water_km2": 3810.67,
+      "water_acres": 941637,
+      "removed_km2": 7875.24,
+      "removed_acres": 1946014
+    },
+    {
+      "rule": "slope + HAND > 10 m",
+      "f1": 0.7896,
+      "precision": 0.681,
+      "recall": 0.9393,
+      "water_km2": 3713.63,
+      "water_acres": 917659,
+      "removed_km2": 18006.66,
+      "removed_acres": 4449543
+    },
+    {
+      "rule": "slope + HAND > 5 m",
+      "f1": 0.7724,
+      "precision": 0.6772,
+      "recall": 0.8986,
+      "water_km2": 3572.68,
+      "water_acres": 882828,
+      "removed_km2": 26560.15,
+      "removed_acres": 6563157
+    }
+  ],
+  "hand_full_scene": {
+    "seconds": 33.7,
+    "peak_rss_kb": 856544,
+    "median_m": 3.2,
+    "p90_m": 22.2
+  },
+  "depth_engine_flood_L_aug31_sep12": {
+    "estimated_km2": 1165.45,
+    "estimated_acres": 287988,
+    "median_m": 0.03,
+    "p90_m": 0.63,
+    "max_m": 11.14,
+    "seconds": 20.5
+  }
+}

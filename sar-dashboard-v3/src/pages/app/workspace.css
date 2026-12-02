@@ -810,6 +810,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 
 /* Algorithm picker (Processing > Detection) */
 .methods { display: grid; gap: 6px; }
+.methods-toggle { margin-top: 8px; }
 .method { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
 .method:hover { background: rgba(255, 255, 255, .03); }
 .method.on { border-color: rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .05); }

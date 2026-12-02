@@ -16,7 +16,7 @@ const POLS = ['HH', 'HV', 'VV', 'VH']
 const THR = [
   { k: 'seed', label: 'Seed', hint: 'Change that starts a flood area (high confidence)', min: -10, max: 0, step: 0.1, flag: '--seed-threshold-db' },
   { k: 'growth', label: 'Growth', hint: 'Change that lets an area grow (medium confidence)', min: -10, max: 0, step: 0.1, flag: '--growth-threshold-db' },
-  { k: 'minChange', label: 'Minimum change', hint: 'Smallest drop counted at all', min: -10, max: 0, step: 0.1, flag: '--min-change-db' },
+  { k: 'minChange', label: 'Minimum change', hint: 'The seed is never looser than this', min: -10, max: 0, step: 0.1, flag: '--min-change-db' },
   { k: 'floor', label: 'Stable-water floor', hint: 'Backscatter below this on both dates = stable water', min: -25, max: -5, step: 0.1, flag: '--permanent-water-thresh-db' },
 ]
 
@@ -78,6 +78,7 @@ export default function ProcessPanel() {
   const [tab, setTab] = useState('local')
   const [busy, setBusy] = useState(false)
   const [touched, setTouched] = useState(false)
+  const [showMethods, setShowMethods] = useState(false)
   const [v, setV] = useState({ baseline: '', active: '', area: 'full', lat: NaN, lon: NaN, erosion: 40, pol: 'HH', ...DEFAULTS.l, minArea: 8, band: 'l', edited: false, gunw: '', mask: '', advanced: true, method: 'v1' })
   const set = (k) => (val) => setV((o) => ({ ...o, [k]: val, edited: o.edited || ['seed', 'growth', 'minChange', 'floor'].includes(k) }))
 
@@ -233,14 +234,21 @@ export default function ProcessPanel() {
             </div>
           </div>
           {pols && <div className="hint">This scene has {pols.join(' and ')}.</div>}
+          {(v.pol === 'HV' || v.pol === 'VH') && v.band !== 'c' && (
+            <div className="warn-row" role="note" style={{ marginTop: 8 }}>
+              The thresholds below are set for {v.band === 's' ? 'S' : 'L'}-band HH. {v.pol} is much darker than HH, so with the
+              stable-water floor of {formatNumber(v.floor, 1)} dB most land counts as stable water and the flood extent comes out
+              near zero. Use HH, or set your own floor for {v.pol}.
+            </div>
+          )}
         </div>
 
         <div className="sec">
           <div className="form-step"><span className="n">4</span>Detection <span className="muted" style={{ fontWeight: 400 }}>{v.band.toUpperCase()}-band defaults</span></div>
           <div className="field" style={{ marginBottom: 10 }}>
             <span>Algorithm</span>
-            <div className="methods" role="radiogroup" aria-label="Algorithm">
-              {methodsForBand(v.band).map((m) => (
+            <div className="methods" role="radiogroup" aria-label="Algorithm" id="method-list">
+              {methodsForBand(v.band).filter((m) => showMethods || m.id === 'v1' || m.id === v.method).map((m) => (
                 <label key={m.id} className={`method ${v.method === m.id ? 'on' : ''}`}>
                   <input type="radio" name="method" value={m.id} checked={v.method === m.id} onChange={() => set('method')(m.id)} />
                   <span className="m-body">
@@ -251,6 +259,12 @@ export default function ProcessPanel() {
                 </label>
               ))}
             </div>
+            {v.method === 'v1' && (
+              <button type="button" className="link-btn methods-toggle" aria-expanded={showMethods} aria-controls="method-list" onClick={() => setShowMethods((x) => !x)}>
+                {showMethods ? 'Hide other algorithms' : `Advanced: other algorithms (${methodsForBand(v.band).length - 1})`}
+              </button>
+            )}
+            {showMethods && v.method === 'v1' && <div className="hint">For comparing methods only. On the Bihar pair they change the flood extent by at most 1.2%; see Compare algorithms in the Evaluation Hub.</div>}
             {(v.method === 'ki' || v.method === 'tiled') && <div className="hint">This algorithm picks its own seed from the data, so the Seed slider below is not used. Growth, minimum change and the stable-water floor still apply. Compare the result with v1 in the Evaluation Hub.</div>}
             {v.method === 'vote' && <div className="hint">All sliders below apply to the standard voter. Compare the result with v1 in the Evaluation Hub.</div>}
           </div>

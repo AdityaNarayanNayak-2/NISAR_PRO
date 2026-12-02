@@ -880,18 +880,40 @@ pub struct SceneFile {
     pub size_bytes: u64,
 }
 
-/// Folders searched for GCOV files: NISAR_DATA_DIRS (":" or ";" separated), else
-/// ~/nisar_data, ~/Desktop/nisar_data, ~/Downloads and ./data.
+/// Folders searched for GCOV files: NISAR_DATA_DIRS (";" separated on Windows, ":" or ";"
+/// elsewhere), else ./data, ~/nisar_data, ~/Desktop/nisar_data, ~/Downloads and, on Windows,
+/// `X:\nisar_data` on every drive (big files often live on D:).
 fn data_dirs() -> Vec<PathBuf> {
     if let Ok(v) = std::env::var("NISAR_DATA_DIRS") {
-        return v.split([':', ';']).filter(|s| !s.trim().is_empty()).map(PathBuf::from).collect();
+        return split_dirs(&v, cfg!(windows));
     }
     let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).map(PathBuf::from).ok();
     let mut dirs = vec![PathBuf::from("data")];
     if let Some(h) = home {
         dirs.extend([h.join("nisar_data"), h.join("Desktop").join("nisar_data"), h.join("Downloads")]);
     }
+    if cfg!(windows) {
+        dirs.extend(('C'..='Z').map(|d| PathBuf::from(format!("{d}:\\nisar_data"))).filter(|p| p.is_dir()));
+    }
     dirs
+}
+
+/// "D:\a;E:\b" on Windows (":" is part of a drive letter there); "/a:/b" or "/a;/b" elsewhere.
+fn split_dirs(v: &str, windows: bool) -> Vec<PathBuf> {
+    let seps: &[char] = if windows { &[';'] } else { &[':', ';'] };
+    v.split(seps).map(str::trim).filter(|s| !s.is_empty()).map(PathBuf::from).collect()
+}
+
+#[cfg(test)]
+mod data_dir_tests {
+    use super::split_dirs;
+    use std::path::PathBuf;
+
+    #[test]
+    fn windows_paths_keep_their_drive_letter() {
+        assert_eq!(split_dirs(r"D:\nisar;E:\data", true), vec![PathBuf::from(r"D:\nisar"), PathBuf::from(r"E:\data")]);
+        assert_eq!(split_dirs("/a:/b;/c", false), vec![PathBuf::from("/a"), PathBuf::from("/b"), PathBuf::from("/c")]);
+    }
 }
 
 /// Sentinel-1 backscatter GeoTIFF (Planetary Computer RTC `S1x_IW_GRDH_..._VV.tif`, or OPERA

@@ -109,7 +109,7 @@ jobs:
 
       - name: Build science processor
         working-directory: sar_science_processor
-        run: cargo build --release --bin sar_science_processor
+        run: cargo build --release --bin sar_science_processor --bin nisar_hydro
 
       - name: Build gateway
         working-directory: sar-gateway
@@ -156,7 +156,7 @@ jobs:
         run: |
           $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
           $bad = $false
-          foreach ($exe in @("NISAR Pro.exe", "sar-gateway/target/release/sar-gateway.exe", "sar_science_processor/target/release/sar_science_processor.exe")) {
+          foreach ($exe in @("NISAR Pro.exe", "sar-gateway/target/release/sar-gateway.exe", "sar_science_processor/target/release/sar_science_processor.exe", "sar_science_processor/target/release/nisar_hydro.exe")) {
             $deps = & $dumpbin.FullName /nologo /dependents $exe
             $deps | Write-Output
             if ($deps -match "(?i)vcruntime|msvcp") { Write-Error "$exe still needs the VC++ runtime"; $bad = $true }
@@ -175,6 +175,7 @@ jobs:
           Copy-Item "installer/windows/nisar-pro.ico" "$release/"
           Copy-Item "sar-gateway/target/release/sar-gateway.exe" "$release/sar-gateway/target/release/"
           Copy-Item "sar_science_processor/target/release/sar_science_processor.exe" "$release/sar_science_processor/target/release/"
+          Copy-Item "sar_science_processor/target/release/nisar_hydro.exe" "$release/sar_science_processor/target/release/"
           Copy-Item "sar-dashboard-v3/dist/*" "$release/sar-dashboard-v3/dist/" -Recurse
           @"
           NISAR Pro $env:VERSION

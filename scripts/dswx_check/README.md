@@ -25,6 +25,8 @@ sar_science_processor/target/release/sar_science_processor --mode flood --crop-p
 python3 scripts/dswx_check/compare_dswx.py    # -> dswx_s1_agreement.json
 python3 scripts/dswx_check/context_split.py   # -> context_split.json / .md (HAND, slope, land cover, distance to water)
 python3 scripts/dswx_check/tiebreak_s2.py     # -> tiebreak_s2.json (Sentinel-2 13 Sep, package method)
+# nisar_hydro single-date water maps on the same pixels (see Docs/nisar_hydro.md)
+python3 scripts/dswx_check/score_hydro_water.py nisar_l_hh=L/water_20260912.tif nisar_s_hh=S/water_20260912.tif sentinel1_vv=C/water_20260912.tif
 ```
 
 Needs `numpy`, `scipy`, `rasterio`, `requests`. Context layers are public, no login: ASF GLO-30 HAND,

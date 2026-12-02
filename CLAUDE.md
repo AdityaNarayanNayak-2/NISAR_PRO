@@ -163,6 +163,9 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
 - Engine detection flags (`--seed-threshold-db`, `--growth-threshold-db`, `--min-change-db`,
   `--min-area-pixels`, `--swath-edge-erosion`) are optional: omitted means the band default
   (`FloodDetectionOptions::for_band`), given means applied on any band.
+  The band defaults (L seed −5, growth −2.5, min change −3) were chosen by us, not taken from a paper or fitted;
+  min change caps only the seed. Sensitivity (L Aug→Sep, full scene): `Docs/threshold_sensitivity_L_aug31_sep12.json`
+  (seed ±1 dB: −2.5%/+1.0%; growth −2: +13.5%, −3.5: −23.4%).
 - `--method` (gateway request `method`, Processing form "Algorithm", list in `lib/methods.js`):
   `v1` default (byte-identical, its report has no `method_version`); `v2` stable water must also be
   ≤ −14 dB on the later date (L-band only; `--active-water-max-db` sets any cap), flood extent unchanged;
@@ -183,13 +186,23 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   runs it `/SILENT /RELAUNCH=1` when NISAR Pro closes or opens; the installer relaunches the app
   (`RelaunchAfterUpdate` in the .iss). Results are kept (in-place install).
 
+- Hydrology/agriculture tool `nisar_hydro` (`sar_science_processor/src/bin/nisar_hydro.rs`, library `src/hydro/`,
+  guide `Docs/nisar_hydro.md`): separate from the engine (engine output unchanged). Reads any 2-D layer of any
+  NISAR product (any numeric/complex type, chunked or contiguous) or GeoTIFF onto one grid; commands `inspect`,
+  `export`, `water` (default threshold: Kittler–Illingworth on bimodal 64 px tiles), `change`, `pol` (ratio, RVI,
+  k-means), `stack` (temporal stats, flooded-then-growing, relative soil-moisture index), `zonal` (GeoJSON), `depth` (FwDET flood
+  depth from a water map + DEM), `hand` (height above nearest drainage); hill rule `--dem --max-slope 7`, `--max-hand M`
+  (no default; sweep vs DSWx in `Docs/hand_rule_dswx_sweep.json`) and `--nisar-mask` (GCOV `mask` 0/255; it does not mark shadow/layover).
+  DSWx-S1 12 Sep agreement of its water map: `Docs/nisar_hydro_dswx_agreement.json` (L 0.779, S 0.862, S1 0.875 F1).
+  Shipped in the Windows release (`deploy-dashboard.yml`).
+
 ## 6. How to Build & Verify
 
 ### Running Unit Tests
 ```bash
 cd sar_science_processor
 cargo test
-# All unit tests must pass (82 passed; 0 failed on 2026-11-30)
+# All unit tests must pass (94 passed; 0 failed on 2026-12-02)
 ```
 
 ### Compiling & Running Backend

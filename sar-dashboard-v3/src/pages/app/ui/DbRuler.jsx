@@ -1,7 +1,7 @@
 // One dB axis with every detection threshold on it (Design Spec §12.6).
 // Used read-only in Analysis and live in the Process form. Missing values drop their marker.
 const W = 352
-const H = 76
+const H = 88
 const AX = 40
 
 export default function DbRuler({ applied, otsu, seed, growth, minChange, floor }) {
@@ -15,6 +15,19 @@ export default function DbRuler({ applied, otsu, seed, growth, minChange, floor 
   // Labels closer than 0.3 dB merge.
   const near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 0.3
   const below = [['Seed', seed], ['Growth', growth], ['Min change', minChange]].filter(([, v]) => Number.isFinite(v))
+  // Put each label on the first row where it does not overlap a label already there
+  // (10 px monospace is about 6 px per character).
+  const rowEnds = []
+  const rowOf = {}
+  ;[...below].sort((a, b) => x(a[1]) - x(b[1])).forEach(([k, v], i, arr) => {
+    if (i > 0 && near(v, arr[i - 1][1])) { rowOf[k] = null; return }
+    const text = near(v, applied) ? `${k} = used` : k
+    const half = (text.length * 6) / 2
+    let r = rowEnds.findIndex((end) => end + 4 <= x(v) - half)
+    if (r < 0) { r = rowEnds.length; rowEnds.push(0) }
+    rowEnds[r] = x(v) + half
+    rowOf[k] = r
+  })
   return (
     <svg className="dbruler" viewBox={`0 0 ${W} ${H}`} width="100%" role="img"
       aria-label={`Thresholds: seed used ${applied ?? '—'} dB, Otsu ${otsu ?? '—'} dB, seed ${seed ?? '—'} dB, growth ${growth ?? '—'} dB, minimum change ${minChange ?? '—'} dB`}>
@@ -27,11 +40,11 @@ export default function DbRuler({ applied, otsu, seed, growth, minChange, floor 
           {(v - lo) % 2 === 0 && <text x={x(v)} y={H - 2} textAnchor="middle" className="lab">{v}</text>}
         </g>
       ))}
-      {below.map(([k, v], i) => (
+      {below.map(([k, v]) => (
         <g key={k}>
-          <line x1={x(v)} x2={x(v)} y1={AX - 8} y2={AX + 8} className={k === 'Min change' ? 'tick dash' : 'tick'} />
-          {!(i > 0 && near(v, below[i - 1][1])) && (
-            <text x={x(v)} y={AX + 20} textAnchor="middle" className="lab">{near(v, applied) ? `${k} = used` : k}</text>
+          <line x1={x(v)} x2={x(v)} y1={AX - 8} y2={AX + 8 + 11 * (rowOf[k] ?? 0)} className={k === 'Min change' ? 'tick dash' : 'tick'} />
+          {rowOf[k] != null && (
+            <text x={x(v)} y={AX + 20 + 11 * rowOf[k]} textAnchor="middle" className="lab">{near(v, applied) ? `${k} = used` : k}</text>
           )}
         </g>
       ))}
