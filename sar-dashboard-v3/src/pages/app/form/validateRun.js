@@ -41,3 +41,20 @@ export function validateRun(v) {
   return e
 }
 
+/** Polarizations in the file, from the NISAR name (…_4005_DHDH_…: dual-pol, H transmit). */
+export function polsOf(name) {
+  // Sentinel-1 GeoTIFFs hold one polarization each, named in the file (…_VV.tif).
+  if (isSentinel1(name)) {
+    const p = /[_-](VV|VH|HH|HV)[._]/i.exec(name)
+    return p ? [p[1].toUpperCase()] : null
+  }
+  const m = /_\d{4}_([A-Z]{2})([A-Z]{2})_/.exec(name || '')
+  if (!m) return null
+  const c = m[1]
+  if (c === 'DH') return ['HH', 'HV']
+  if (c === 'DV') return ['VV', 'VH']
+  if (c === 'SH') return ['HH']
+  if (c === 'SV') return ['VV']
+  if (c === 'QP' || c === 'QQ') return ['HH', 'HV', 'VV', 'VH']
+  return null
+}

@@ -195,6 +195,17 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   (no default; sweep vs DSWx in `Docs/hand_rule_dswx_sweep.json`) and `--nisar-mask` (GCOV `mask` 0/255; it does not mark shadow/layover).
   DSWx-S1 12 Sep agreement of its water map: `Docs/nisar_hydro_dswx_agreement.json` (L 0.779, S 0.862, S1 0.875 F1).
   Shipped in the Windows release (`deploy-dashboard.yml`).
+  Dashboard tab "Hydro tools" (`inspector/Hydro.jsx`) runs it through the gateway (`src/hydro.rs`: `POST/GET /hydro`,
+  `GET/DELETE /hydro/:id`, `POST /hydro/:id/cancel`, `GET /hydro/status`): commands water, change, stack, pol, inspect, on
+  `/scenes` files only, one at a time with flood runs (same slot), results in `results/hydro/<id>/` (`hydro.json`, `run.log`,
+  `out/`). Pictures go on the map re-gridded from UTM to Web Mercator in the browser (`lib/hydroWarp.js`). Binary: `NISAR_HYDRO`,
+  else next to the engine.
+  For new users the panel starts from a question, only lets scenes of one band/track/frame be combined, offers only the
+  polarisations in the files, labels every result "Not the flood number", shows the Otsu / KI / used threshold ruler from
+  the summary JSON, gives every picture a key and caption (`lib/hydroLegend.js`, colours copied from nisar_hydro.rs: change
+  both together), shows the PowerShell command with each part explained, and turns tool errors into advice.
+  Processing → Algorithm shows "Does the choice matter?" from `public/reference/method_bench.json`, and the Seed/Growth
+  sliders show measured sensitivity from `public/reference/threshold_sensitivity_L_aug31_sep12.json` (copy of the Docs file).
 
 ## 6. How to Build & Verify
 

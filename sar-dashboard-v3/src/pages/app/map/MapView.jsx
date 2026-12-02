@@ -76,7 +76,7 @@ export default function MapView() {
   const run = useRunStore((s) => s.runs.find((r) => r.id === s.openId))
   const regions = useRunStore((s) => (s.openId ? s.regions[s.openId] : null))
   const loadRegions = useRunStore((s) => s.loadRegions)
-  const { phase, layers, opacity, selectedRegionId, selectRegion, setCursor, resetForRun, setViewBounds, picking, preview, aoi, basemap, labels, facilities, terrain, exaggeration } = useMapStore()
+  const { phase, layers, opacity, selectedRegionId, selectRegion, setCursor, resetForRun, setViewBounds, picking, preview, aoi, basemap, labels, facilities, terrain, exaggeration, hydroImage } = useMapStore()
   const fitted = useRef(null)
   const classUrl = useRef(null)
 
@@ -264,6 +264,19 @@ export default function MapView() {
     map.setPaintProperty('run-classes', 'raster-opacity', opacity)
     map.setLayoutProperty('run-classes', 'visibility', phase === 'detected' ? 'visible' : 'none')
   }, [map, opacity, phase])
+
+  // Hydro tools: one nisar_hydro picture (already re-gridded to Web Mercator by lib/hydroWarp.js).
+  useEffect(() => {
+    if (!map) return
+    // A new picture replaces the layer outright: updateImage on this source kept drawing the
+    // old picture when only its colours changed (Hide land).
+    const src = map.getSource('hydro-img')
+    if (src && hydroImage?.url && src._ws_url !== hydroImage.url) {
+      if (map.getLayer('hydro-img')) map.removeLayer('hydro-img')
+      map.removeSource('hydro-img')
+    }
+    setImage(map, 'hydro-img', hydroImage?.url || null, hydroImage?.bbox, hydroImage?.opacity ?? 0.9, !!hydroImage)
+  }, [map, hydroImage])
 
   // Region polygons: invisible fill for hover/click, outlines for hover and selection.
   useEffect(() => {

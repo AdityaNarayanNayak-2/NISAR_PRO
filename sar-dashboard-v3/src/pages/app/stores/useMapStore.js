@@ -21,6 +21,7 @@ export const useMapStore = create((set) => ({
   picked: null, // last result: {kind: "centre", lat, lon} | {kind: "box", bbox}
   preview: null, // GeoJSON geometry outlined on the map (crop box, catalog footprint)
   facilities: null, // Impact tab: OpenStreetMap facilities near the flood extent, drawn as dots
+  hydroImage: null, // Hydro tools: {url, bbox, opacity} of one nisar_hydro picture on the map
   setPhase: (phase) => set({ phase }),
   setBasemap: (basemap) => set({ basemap }),
   toggleLabels: () => set((s) => ({ labels: !s.labels })),
@@ -37,6 +38,7 @@ export const useMapStore = create((set) => ({
   setAoi: (aoi) => set({ aoi }),
   setPreview: (preview) => set({ preview }),
   setFacilities: (facilities) => set({ facilities }),
+  setHydroImage: (hydroImage) => set({ hydroImage }),
   startPicking: (picking) => set({ picking }),
   finishPicking: (picked) => set((s) => (s.picking === 'aoi' ? { picking: null, aoi: picked.bbox } : { picking: null, picked })),
   resetForRun: () => set({ phase: 'detected', playing: false, selectedRegionId: null, hoverClass: null, aoi: null }),

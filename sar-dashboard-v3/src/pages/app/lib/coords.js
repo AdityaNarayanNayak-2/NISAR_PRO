@@ -18,9 +18,9 @@ export function dms(lat, lon) {
   return `${dmsPart(lat, 'N', 'S')} ${dmsPart(lon, 'E', 'W')}`
 }
 
-/** UTM zone and easting/northing (metres) on WGS84. Zone from the longitude. */
-export function utm(lat, lon) {
-  const zone = Math.floor((lon + 180) / 6) + 1
+/** UTM zone and easting/northing (metres) on WGS84. Zone from the longitude, or `forceZone` (+ `south`) to project into one fixed zone. */
+export function utm(lat, lon, forceZone, south) {
+  const zone = forceZone || Math.floor((lon + 180) / 6) + 1
   const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996
   const e2 = f * (2 - f), ep2 = e2 / (1 - e2)
   const phi = (lat * Math.PI) / 180
@@ -36,7 +36,7 @@ export function utm(lat, lon) {
     - ((35 * e2 ** 3) / 3072) * Math.sin(6 * phi))
   const x = k0 * N * (A + ((1 - T + C) * A ** 3) / 6 + ((5 - 18 * T + T ** 2 + 72 * C - 58 * ep2) * A ** 5) / 120) + 500000
   let y = k0 * (M + N * Math.tan(phi) * (A ** 2 / 2 + ((5 - T + 9 * C + 4 * C ** 2) * A ** 4) / 24 + ((61 - 58 * T + T ** 2 + 600 * C - 330 * ep2) * A ** 6) / 720))
-  if (lat < 0) y += 10000000
+  if (forceZone ? south : lat < 0) y += 10000000
   return { zone, hemi: lat >= 0 ? 'N' : 'S', easting: x, northing: y }
 }
 

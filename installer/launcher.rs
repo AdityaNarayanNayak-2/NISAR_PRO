@@ -265,7 +265,7 @@ fn last_lines(path: &Path, n: usize) -> String {
 }
 
 fn stop_all() {
-    for exe in ["sar-gateway.exe", "sar_science_processor.exe"] {
+    for exe in ["sar-gateway.exe", "sar_science_processor.exe", "nisar_hydro.exe"] {
         let _ = Command::new("taskkill")
             .args(["/IM", exe, "/F"])
             .stdout(Stdio::null())

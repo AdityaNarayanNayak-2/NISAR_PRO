@@ -64,6 +64,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait; Check: RelaunchAfterUpdate
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM sar-gateway.exe /F"; Flags: runhidden; RunOnceId: "StopGateway"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM sar_science_processor.exe /F"; Flags: runhidden; RunOnceId: "StopEngine"
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM nisar_hydro.exe /F"; Flags: runhidden; RunOnceId: "StopHydro"
 
 [Code]
 // True for an update started from inside NISAR Pro (see installer/launcher.rs apply_update).
@@ -79,6 +80,7 @@ var
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM sar-gateway.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM sar_science_processor.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM nisar_hydro.exe /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';
 end;
 

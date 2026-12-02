@@ -12,6 +12,19 @@ cd sar_science_processor && cargo build --release --bin nisar_hydro
 Every area is printed and saved in km² and acres (1 acre = 4,046.856 m²). Every command writes
 GeoTIFFs (scene UTM grid), PNGs for slides, and a JSON with all numbers and parameters.
 
+## From the dashboard (no command line)
+
+Tab **Hydro tools** in `/app` (installed app or local gateway): pick a tool (Water, Change, Time series,
+Polarimetry, Inspect), the scenes, the area (full scene, a square around a centre, or the map view) and the
+options; press Run. The panel shows the same numbers as the JSON (km² and acres), every PNG (each can be shown on
+the map), the files to download and the log, plus the same command to type in PowerShell. Runs are kept in
+`sar-gateway/results/hydro/<id>/`. Only scenes found by `/scenes` can be used, and (except Inspect)
+only scenes of one band, track and frame together: L and S, or NISAR and Sentinel-1, read onto one grid would make the
+band difference look like change. Each result says it is not the flood number, shows the Otsu (whole image), KI (whole
+image) and used thresholds with the water and land averages, a colour key and caption for every picture, and the
+PowerShell command. Depth, HAND, zonal and export stay
+command line only (they need a DEM or GeoJSON file).
+
 ## What it reads
 
 | Input | How |

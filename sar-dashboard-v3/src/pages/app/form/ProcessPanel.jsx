@@ -4,41 +4,76 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRunStore } from '../stores/useRunStore'
 import { useMapStore } from '../stores/useMapStore'
-import { DEFAULTS, isSentinel1, sceneInfo, validateRun } from './validateRun'
+import { DEFAULTS, polsOf, sceneInfo, validateRun } from './validateRun'
 import { formatDate, formatNumber } from '../lib/units'
 import CatalogSearch from './CatalogSearch'
-import { methodsForBand } from '../lib/methods'
+import { METHODS, methodsForBand } from '../lib/methods'
+import { site } from '../../../lib/site.js'
+import Area from '../ui/Area'
 import DbRuler from '../ui/DbRuler'
 import Icon from '../ui/Icon'
 
 const AREAS = [['full', 'Full', null], ['20x20km', '20 km', 20], ['10x10km', '10 km', 10], ['5x5km', '5 km', 5], ['1x1km', '1 km', 1]]
 const POLS = ['HH', 'HV', 'VV', 'VH']
 const THR = [
-  { k: 'seed', label: 'Seed', hint: 'Change that starts a flood area (high confidence)', min: -10, max: 0, step: 0.1, flag: '--seed-threshold-db' },
-  { k: 'growth', label: 'Growth', hint: 'Change that lets an area grow (medium confidence)', min: -10, max: 0, step: 0.1, flag: '--growth-threshold-db' },
-  { k: 'minChange', label: 'Minimum change', hint: 'The seed is never looser than this', min: -10, max: 0, step: 0.1, flag: '--min-change-db' },
-  { k: 'floor', label: 'Stable-water floor', hint: 'Backscatter below this on both dates = stable water', min: -25, max: -5, step: 0.1, flag: '--permanent-water-thresh-db' },
+  { k: 'seed', label: 'Seed', hint: 'How much darker a pixel must get to START a flood area (high confidence). More negative = stricter: fewer areas start.', min: -10, max: 0, step: 0.1, flag: '--seed-threshold-db' },
+  { k: 'growth', label: 'Growth', hint: 'How much darker a neighbour must get for an area to SPREAD into it (medium confidence). Closer to 0 = spreads further.', min: -10, max: 0, step: 0.1, flag: '--growth-threshold-db' },
+  { k: 'minChange', label: 'Minimum change', hint: 'Safety limit: the seed is never looser than this, even if Otsu or KI suggest it.', min: -10, max: 0, step: 0.1, flag: '--min-change-db' },
+  { k: 'floor', label: 'Permanent-water floor', hint: 'Darker than this on BOTH dates = permanent water (river, pond), not flood.', min: -25, max: -5, step: 0.1, flag: '--permanent-water-thresh-db' },
 ]
 
-/** Polarizations in the file, from the NISAR name (…_4005_DHDH_…: dual-pol, H transmit). */
-function polsOf(name) {
-  // Sentinel-1 GeoTIFFs hold one polarization each, named in the file (…_VV.tif).
-  if (isSentinel1(name)) {
-    const p = /[_-](VV|VH|HH|HV)[._]/i.exec(name)
-    return p ? [p[1].toUpperCase()] : null
-  }
-  const m = /_\d{4}_([A-Z]{2})([A-Z]{2})_/.exec(name || '')
-  if (!m) return null
-  const c = m[1]
-  if (c === 'DH') return ['HH', 'HV']
-  if (c === 'DV') return ['VV', 'VH']
-  if (c === 'SH') return ['HH']
-  if (c === 'SV') return ['VV']
-  if (c === 'QP' || c === 'QQ') return POLS
-  return null
+// Measured sensitivity (#10) and algorithm comparison (#9): reference files in public/reference.
+let sensCache, benchCache
+const loadRef = (name) => fetch(site(`/reference/${name}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+const loadSens = () => (sensCache ||= loadRef('threshold_sensitivity_L_aug31_sep12.json'))
+const loadBench = () => (benchCache ||= loadRef('method_bench.json'))
+const pct = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(2)}%`
+
+/** "Seed −4 dB: +0.96% · −6 dB: −2.49%" from the runs that changed only this setting. */
+function sensitivityLine(sens, k) {
+  if (!sens || (k !== 'seed' && k !== 'growth')) return null
+  const base = sens.runs.find((r) => r.change_vs_default_pct === 0)
+  if (!base) return null
+  const other = k === 'seed' ? 'growth_db' : 'seed_db'
+  const rows = sens.runs.filter((r) => r !== base && r[other] === base[other] && r[`${k}_db`] !== base[`${k}_db`])
+  if (!rows.length) return null
+  const big = rows.some((r) => Math.abs(r.change_vs_default_pct) >= 5)
+  return { text: rows.map((r) => `at ${String(r[`${k}_db`]).replace('-', '−')} dB the flood extent was ${pct(r.change_vs_default_pct)}`).join(', '), big }
 }
 
-function Slider({ label, hint, value, onChange, min, max, step, unit = 'dB', error, dflt }) {
+/** Does the algorithm choice matter? Numbers from method_bench.json (#9). */
+function MethodEvidence({ band }) {
+  const [b, setB] = useState(null)
+  useEffect(() => { let on = true; loadBench().then((x) => on && setB(x)); return () => { on = false } }, [])
+  if (!b?.methods?.v1) return null
+  const v1 = b.methods.v1
+  const rows = METHODS.filter((m) => b.methods[m.id]).map((m) => {
+    const r = b.methods[m.id]
+    return { m, r, d: (100 * (r.flood_extent_km2 - v1.flood_extent_km2)) / v1.flood_extent_km2 }
+  })
+  const most = rows.reduce((a, x) => (Math.abs(x.d) > Math.abs(a.d) ? x : a), rows[0])
+  const f1s = rows.map((x) => x.r.flood_vs_s2_change?.f1).filter(Number.isFinite)
+  const v2 = b.methods.v2
+  return (
+    <div className="method-evidence">
+      <b>Does the choice matter?</b>{' '}
+      On the Bihar {b.band}-band pair ({formatDate(b.baseline)} → {formatDate(b.active)}, full scene) the largest change from Standard is
+      {' '}<b>{pct(most.d)}</b> ({most.m.name}). Agreement of the flood extent with Sentinel-2 change stays between F1 {Math.min(...f1s).toFixed(4)} and {Math.max(...f1s).toFixed(4)}.
+      {v2?.water_12sep_vs_s2 && <> v2 keeps the same flood extent and raises water agreement on 12 Sep from F1 {v1.water_12sep_vs_s2.f1.toFixed(4)} to {v2.water_12sep_vs_s2.f1.toFixed(4)}.</>}
+      {' '}So keep Standard unless you are comparing methods.{band !== 'l' && ' (Measured on L-band only.)'}
+      <details>
+        <summary>See the numbers</summary>
+        <table className="ctable">
+          <thead><tr><th>Algorithm</th><th>Flood extent</th><th>vs Standard</th><th>F1</th></tr></thead>
+          <tbody>{rows.map(({ m, r, d }) => <tr key={m.id}><td>{m.name}</td><td><Area km2={r.flood_extent_km2} acres={r.flood_extent_acres} stacked /></td><td className="num">{pct(d)}</td><td className="num">{r.flood_vs_s2_change?.f1?.toFixed(4) ?? '—'}</td></tr>)}</tbody>
+        </table>
+        <div className="foot">F1 = agreement of the flood extent with Sentinel-2 change (cloud-free pixels), not accuracy. File: method_bench.json. After your run: Evaluation Hub → Compare algorithms.</div>
+      </details>
+    </div>
+  )
+}
+
+function Slider({ label, hint, value, onChange, min, max, step, unit = 'dB', error, dflt, effect, effectNote }) {
   const changed = Number.isFinite(dflt) && Number.isFinite(value) && Math.abs(value - dflt) > 1e-6
   return (
     <div className="slider">
@@ -49,6 +84,12 @@ function Slider({ label, hint, value, onChange, min, max, step, unit = 'dB', err
       <input type="range" min={min} max={max} step={step} value={Number.isFinite(value) ? value : min} onChange={(e) => onChange(Number(e.target.value))} aria-label={`${label} slider`}
         style={{ '--fill': `${Number.isFinite(value) ? Math.min(100, Math.max(0, (100 * (value - min)) / (max - min))) : 0}%` }} />
       {error ? <div className="err-text">{error}</div> : hint && <div className="hint">{hint}</div>}
+      {!error && effect && (
+        <div className={`hint sens${changed ? ' on' : ''}${effect.big ? ' big' : ''}`}>
+          {changed ? 'You changed this. ' : ''}Measured: {effect.text}{effect.big ? ' (big effect)' : ' (small effect)'}. {effectNote}
+        </div>
+      )}
+      {!error && !effect && changed && effectNote === null && <div className="hint sens on">Changed from the default. Its effect has not been measured; compare with a default run.</div>}
     </div>
   )
 }
@@ -79,6 +120,8 @@ export default function ProcessPanel() {
   const [busy, setBusy] = useState(false)
   const [touched, setTouched] = useState(false)
   const [showMethods, setShowMethods] = useState(false)
+  const [sens, setSens] = useState(null)
+  useEffect(() => { let on = true; loadSens().then((x) => on && setSens(x)); return () => { on = false } }, [])
   const [v, setV] = useState({ baseline: '', active: '', area: 'full', lat: NaN, lon: NaN, erosion: 40, pol: 'HH', ...DEFAULTS.l, minArea: 8, band: 'l', edited: false, gunw: '', mask: '', advanced: true, method: 'v1' })
   const set = (k) => (val) => setV((o) => ({ ...o, [k]: val, edited: o.edited || ['seed', 'growth', 'minChange', 'floor'].includes(k) }))
 
@@ -247,6 +290,7 @@ export default function ProcessPanel() {
           <div className="form-step"><span className="n">4</span>Detection <span className="muted" style={{ fontWeight: 400 }}>{v.band.toUpperCase()}-band defaults</span></div>
           <div className="field" style={{ marginBottom: 10 }}>
             <span>Algorithm</span>
+            <MethodEvidence band={v.band} />
             <div className="methods" role="radiogroup" aria-label="Algorithm" id="method-list">
               {methodsForBand(v.band).filter((m) => showMethods || m.id === 'v1' || m.id === v.method).map((m) => (
                 <label key={m.id} className={`method ${v.method === m.id ? 'on' : ''}`}>
@@ -269,7 +313,12 @@ export default function ProcessPanel() {
             {v.method === 'vote' && <div className="hint">All sliders below apply to the standard voter. Compare the result with v1 in the Evaluation Hub.</div>}
           </div>
           <DbRuler seed={v.seed} growth={v.growth} minChange={v.minChange} floor={v.floor} />
-          {THR.map((t) => <Slider key={t.k} {...t} value={v[t.k]} onChange={set(t.k)} error={shown(t.k)} dflt={d[t.k]} />)}
+          {THR.map((t) => {
+            // Sensitivity was measured for Standard (v1) on L-band only.
+            const measured = v.band === 'l' && v.method === 'v1'
+            const effect = measured ? sensitivityLine(sens, t.k) : null
+            return <Slider key={t.k} {...t} value={v[t.k]} onChange={set(t.k)} error={shown(t.k)} dflt={d[t.k]} effect={effect} effectNote={effect ? 'Flood extent change vs default, Bihar L-band 31 Aug → 12 Sep, full scene.' : null} />
+          })}
           <Slider label="Smallest area" hint="Areas with fewer pixels are dropped as noise." value={v.minArea} onChange={set('minArea')} min={1} max={200} step={1} unit="px" error={shown('minArea')} dflt={8} />
           <button type="button" className="link" onClick={() => setV((o) => ({ ...o, ...DEFAULTS[o.band], minArea: 8, edited: false }))}>Reset all to {v.band.toUpperCase()}-band defaults</button>
         </div>

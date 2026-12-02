@@ -13,6 +13,7 @@ pub mod queue;
 pub mod public;
 pub mod earthdata;
 pub mod update;
+pub mod hydro;
 
 use axum::{
     routing::{get, post},
@@ -112,6 +113,10 @@ async fn main() {
         .route("/asf/download-stream", get(handlers::download_stream_handler))
         .route("/asf/auth-status", get(handlers::auth_status_handler))
         .route("/asf/token", post(earthdata::save_token).delete(earthdata::delete_token))
+        .route("/hydro", get(hydro::list).post(hydro::start))
+        .route("/hydro/status", get(hydro::status))
+        .route("/hydro/:id", get(hydro::get).delete(hydro::delete))
+        .route("/hydro/:id/cancel", post(hydro::cancel))
         .route("/update/check", get(update::check))
         .route("/update/download", post(update::download))
         .nest_service("/results", ServeDir::new("results"))
@@ -220,7 +225,7 @@ fn read_index(dist: &std::path::Path) -> String {
 /// file or a wrong API route is a clear 404 instead of HTML (which a browser reports as a
 /// confusing MIME error and a blank page).
 const API_PREFIXES: &[&str] = &[
-    "api", "asf", "assets", "config", "context", "geocode", "healthz", "jobs", "metrics", "readyz",
+    "api", "asf", "assets", "config", "context", "geocode", "healthz", "hydro", "jobs", "metrics", "readyz",
     "results", "scenes", "search", "stac", "system", "update", "upload", "watch",
 ];
 

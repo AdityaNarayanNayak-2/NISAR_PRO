@@ -14,7 +14,7 @@ import Dialog from './ui/Dialog'
 import './workspace.css'
 
 const SHORTCUTS = [
-  ['1 … 8', 'Switch tab (Live Map … Evaluation Hub)'],
+  ['1 … 9', 'Switch tab (Live Map … Evaluation Hub)'],
   ['N', 'New run (Processing)'],
   ['Esc', 'Close the open run'],
   ['[', 'Show or hide the left panel'],
@@ -57,7 +57,7 @@ export default function Workspace() {
       else if (e.key === '[') setLeft((v) => !v)
       else if ((e.key === 'l' || e.key === 'L') && st.mode === 'local') st.toggleLog()
       else if (e.key === 'n' || e.key === 'N') { st.setView('processing'); setInsp(true) }
-      else if (/^[1-8]$/.test(e.key)) { st.setView(VIEWS[Number(e.key) - 1]); setInsp(true) }
+      else if (/^[1-9]$/.test(e.key)) { st.setView(VIEWS[Number(e.key) - 1]); setInsp(true) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
