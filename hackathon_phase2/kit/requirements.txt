@@ -1,0 +1,8 @@
+numpy
+h5py
+scipy
+matplotlib
+rasterio
+requests
+pyproj
+shapely

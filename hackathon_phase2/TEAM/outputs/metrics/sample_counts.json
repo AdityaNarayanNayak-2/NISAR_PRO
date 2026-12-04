@@ -1,0 +1,91 @@
+{
+ "pixel_m": 80.0,
+ "common_valid_pixels": 3724161,
+ "eligible_valid_pixels": 872780,
+ "per_class": {
+  "5": {
+   "name": "West Coast tropical evergreen",
+   "train_pool_pixels": 133132,
+   "train_used": 3000,
+   "test_pixels": 133764
+  },
+  "14": {
+   "name": "West Coast semi-evergreen",
+   "train_pool_pixels": 70479,
+   "train_used": 3000,
+   "test_pixels": 66032
+  },
+  "16": {
+   "name": "Secondary evergreen Dipterocarp",
+   "train_pool_pixels": 18408,
+   "train_used": 3000,
+   "test_pixels": 15966
+  },
+  "29": {
+   "name": "Lateritic semi-evergreen",
+   "train_pool_pixels": 451,
+   "train_used": 451,
+   "test_pixels": 586
+  },
+  "33": {
+   "name": "Very moist teak",
+   "train_pool_pixels": 7810,
+   "train_used": 3000,
+   "test_pixels": 6008
+  },
+  "34": {
+   "name": "Moist teak",
+   "train_pool_pixels": 19264,
+   "train_used": 3000,
+   "test_pixels": 16057
+  },
+  "36": {
+   "name": "Southern moist mixed deciduous",
+   "train_pool_pixels": 115202,
+   "train_used": 3000,
+   "test_pixels": 119178
+  },
+  "37": {
+   "name": "Secondary moist mixed deciduous",
+   "train_pool_pixels": 27772,
+   "train_used": 3000,
+   "test_pixels": 28100
+  },
+  "83": {
+   "name": "Dry teak",
+   "train_pool_pixels": 8951,
+   "train_used": 3000,
+   "test_pixels": 8704
+  },
+  "85": {
+   "name": "Southern dry mixed deciduous",
+   "train_pool_pixels": 7140,
+   "train_used": 3000,
+   "test_pixels": 10063
+  },
+  "90": {
+   "name": "Dry deciduous scrub",
+   "train_pool_pixels": 797,
+   "train_used": 797,
+   "test_pixels": 1050
+  },
+  "93": {
+   "name": "Dry grassland",
+   "train_pool_pixels": 6598,
+   "train_used": 3000,
+   "test_pixels": 6758
+  },
+  "126": {
+   "name": "Nilgiri subtropical hill",
+   "train_pool_pixels": 20197,
+   "train_used": 3000,
+   "test_pixels": 19824
+  },
+  "127": {
+   "name": "Sub-tropical hill savannah",
+   "train_pool_pixels": 2132,
+   "train_used": 2132,
+   "test_pixels": 2357
+  }
+ }
+}

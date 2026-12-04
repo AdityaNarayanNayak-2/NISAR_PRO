@@ -1,0 +1,15 @@
+code,class,train_pool_pixels_light_squares,train_pixels_used,test_pixels_dark_squares
+5,West Coast tropical evergreen,133132,3000,133764
+14,West Coast semi-evergreen,70479,3000,66032
+16,Secondary evergreen Dipterocarp,18408,3000,15966
+29,Lateritic semi-evergreen,451,451,586
+33,Very moist teak,7810,3000,6008
+34,Moist teak,19264,3000,16057
+36,Southern moist mixed deciduous,115202,3000,119178
+37,Secondary moist mixed deciduous,27772,3000,28100
+83,Dry teak,8951,3000,8704
+85,Southern dry mixed deciduous,7140,3000,10063
+90,Dry deciduous scrub,797,797,1050
+93,Dry grassland,6598,3000,6758
+126,Nilgiri subtropical hill,20197,3000,19824
+127,Sub-tropical hill savannah,2132,2132,2357

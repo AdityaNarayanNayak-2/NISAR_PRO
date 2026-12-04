@@ -1,0 +1,8 @@
+numpy>=1.26
+scipy>=1.11
+h5py>=3.10
+rasterio>=1.3
+pyproj>=3.6
+matplotlib>=3.8
+scikit-learn>=1.4
+# tested with: numpy 2.4.6, scipy 1.18.1, h5py 3.16.0, rasterio 1.5.0, pyproj 3.7.2, matplotlib 3.11.2, scikit-learn 1.9.1, Python 3.12

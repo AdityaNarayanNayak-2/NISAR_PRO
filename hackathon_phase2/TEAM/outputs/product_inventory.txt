@@ -1,0 +1,90 @@
+━━ NISAR_L2_PR_GCOV_029_113_A_008_4005_DHDH_A_20260902T003305_20260902T003340_P05023_N_F_J_001.h5
+band L  product GCOV  mode DP  {"trackNumber": 113, "frameNumber": 8, "orbitPassDirection": "Ascending", "zeroDopplerStartTime": "2026-09-02T00:33:05.000000000", "granuleId": "NISAR_L2_PR_GCOV_029_113_A_008_4005_DHDH_A_20260902T003305_20260902T003340_P05023_N_F_J_001", "productVersion": "1.0.11", "lookDirection": "Left"}
+  frequencyA: spacing 10.0 m, EPSG 32643, polarisations ['HH', 'HV']
+     HHHH                         33264x33912 float32
+     HVHV                         33264x33912 float32
+     inputDataExceptionMask       33264x33912 uint8
+     mask                         33264x33912 uint8
+     numberOfLooks                33264x33912 float32
+     rtcGammaToSigmaFactor        33264x33912 float32
+  frequencyB: spacing 80.0 m, EPSG 32643, polarisations ['HH', 'HV']
+     HHHH                         4158x4239 float32
+     HVHV                         4158x4239 float32
+     inputDataExceptionMask       33264x33912 uint8
+     mask                         4158x4239 uint8
+     numberOfLooks                4158x4239 float32
+     rtcGammaToSigmaFactor        4158x4239 float32
+  looks for 80 m: 8
+  time: 2026-09-02T00:33:05 to 2026-09-02T00:33:40 UTC = 2026-09-02 06:03:05 IST (zero-Doppler, UTC in the product)
+  footprint (boundingPolygon): lon 73.462 to 76.276 E, lat 11.473 to 14.156 N  <- radar image footprint (like the .met Image* corners)
+  product grid corners (EPSG:32643, like the .met Prod* corners): UL 14.3411N 73.2545E, UR 14.3434N 76.3991E, LL 11.3345N 73.2752E, LR 11.3363N 76.3826E
+  absoluteOrbitNumber: 5748
+  processingDateTime: 2026-09-04T01:30:00
+  processingCenter: JPL
+  isJointObservation: True
+  hasInputDataException: 0
+  backscatter: gamma0 (Linear power), input beta0
+  applied: azimuthIonosphericGeolocationCorrectionApplied, dryTroposphericGeolocationCorrectionApplied, radiometricTerrainCorrectionApplied, rangeIonosphericGeolocationCorrectionApplied
+  NOT applied: faradayRotationApplied, isFullCovariance, noiseCorrectionApplied, polarimetricSymmetrizationApplied, polarizationOrientationCorrectionApplied, postProcessingFilteringApplied, preprocessingMultilookingApplied, rfiMitigationApplied, shadowMaskingApplied, validSamplesSubSwathMaskingApplied, wetTroposphericGeolocationCorrectionApplied
+  stored with 16 mantissa bits (lossy rounding of float32, normal for NISAR GCOV)
+━━ NISAR_L2_PR_GCOV_031_005_D_082_2005_QPDH_A_20260918T132738_20260918T132813_P05023_F_F_J_001.h5
+band L  product GCOV  mode FP  {"trackNumber": 5, "frameNumber": 82, "orbitPassDirection": "Descending", "zeroDopplerStartTime": "2026-09-18T13:27:38.000000000", "granuleId": "NISAR_L2_PR_GCOV_031_005_D_082_2005_QPDH_A_20260918T132738_20260918T132813_P05023_F_F_J_001", "productVersion": "1.0.11", "lookDirection": "Left"}
+  frequencyA: spacing 20.0 m, EPSG 32643, polarisations ['HH', 'HV', 'VH', 'VV']
+     HHHH                         16596x16956 float32
+     HHHV                         16596x16956 complex64
+     HHVH                         16596x16956 complex64
+     HHVV                         16596x16956 complex64
+     HVHV                         16596x16956 float32
+     HVVH                         16596x16956 complex64
+     HVVV                         16596x16956 complex64
+     VHVH                         16596x16956 float32
+     VHVV                         16596x16956 complex64
+     VVVV                         16596x16956 float32
+     inputDataExceptionMask       16596x16956 uint8
+     mask                         16596x16956 uint8
+     numberOfLooks                16596x16956 float32
+     rtcGammaToSigmaFactor        16596x16956 float32
+  frequencyB: spacing 80.0 m, EPSG 32643, polarisations ['HH', 'HV']
+     HHHH                         4149x4239 float32
+     HHHV                         4149x4239 complex64
+     HVHV                         4149x4239 float32
+     inputDataExceptionMask       16596x16956 uint8
+     mask                         4149x4239 uint8
+     numberOfLooks                4149x4239 float32
+     rtcGammaToSigmaFactor        4149x4239 float32
+  looks for 80 m: 4
+  time: 2026-09-18T13:27:38 to 2026-09-18T13:28:13 UTC = 2026-09-18 18:57:38 IST (zero-Doppler, UTC in the product)
+  footprint (boundingPolygon): lon 74.151 to 76.990 E, lat 11.534 to 14.223 N  <- radar image footprint (like the .met Image* corners)
+  product grid corners (EPSG:32643, like the .met Prod* corners): UL 14.3391N 74.0489E, UR 14.3309N 77.1933E, LL 11.3380N 74.0601E, LR 11.3316N 77.1674E
+  absoluteOrbitNumber: 5986
+  processingDateTime: 2026-09-20T14:32:08
+  processingCenter: JPL
+  isJointObservation: True
+  hasInputDataException: 0
+  backscatter: gamma0 (Linear power), input beta0
+  applied: azimuthIonosphericGeolocationCorrectionApplied, dryTroposphericGeolocationCorrectionApplied, isFullCovariance, radiometricTerrainCorrectionApplied, rangeIonosphericGeolocationCorrectionApplied
+  NOT applied: faradayRotationApplied, noiseCorrectionApplied, polarimetricSymmetrizationApplied, polarizationOrientationCorrectionApplied, postProcessingFilteringApplied, preprocessingMultilookingApplied, rfiMitigationApplied, shadowMaskingApplied, validSamplesSubSwathMaskingApplied, wetTroposphericGeolocationCorrectionApplied
+  stored with 16 mantissa bits (lossy rounding of float32, normal for NISAR GCOV)
+━━ NISAR_S2_PR_GCOV_029_113_A_008_3700_DHNA_A_20260902T003305_20260902T003341_P00500_M_F_I_001.h5
+band S  product GCOV  mode DP  {"trackNumber": 113, "frameNumber": 8, "orbitPassDirection": "Ascending", "zeroDopplerStartTime": "2026-09-02T00:33:05.24068498", "granuleId": "NISAR_S2_PR_GCOV_029_113_A_008_3700_DHNA_A_20260902T003305_20260902T003341_P00500_M_F_I_001", "productVersion": "1.2.1", "lookDirection": "Left"}
+  frequencyA: spacing 10.0 m, EPSG 32643, polarisations ['HH', 'HV']
+     HHHH                         32544x33768 float32
+     HHHV                         32544x33768 complex64
+     HVHV                         32544x33768 float32
+     inputDataExceptionMask       32544x33768 uint8
+     mask                         32544x33768 uint8
+     numberOfLooks                32544x33768 float32
+     rtcGammaToSigmaFactor        32544x33768 float32
+  looks for 80 m: 8
+  time: 2026-09-02T00:33:05 to 2026-09-02T00:33:41 UTC = 2026-09-02 06:03:05 IST (zero-Doppler, UTC in the product)
+  footprint (boundingPolygon): lon 73.416 to 76.203 E, lat 11.479 to 14.190 N  <- radar image footprint (like the .met Image* corners)
+  product grid corners (EPSG:32643, like the .met Prod* corners): UL 14.3086N 73.2614E, UR 14.3109N 76.3923E, LL 11.3671N 73.2816E, LR 11.3689N 76.3762E
+  absoluteOrbitNumber: 5748
+  processingDateTime: 2026-09-04T13:16:31
+  processingCenter: ISRO
+  isJointObservation: True
+  hasInputDataException: 64
+  backscatter: Normalised Radar Backscatter (NRB) (Normalised Radar Backscatter (NRB)), input Gamma0
+  applied: dryTroposphericGeolocationCorrectionApplied, polarimetricSymmetrizationApplied, radiometricTerrainCorrectionApplied
+  NOT applied: azimuthIonosphericGeolocationCorrectionApplied, faradayRotationApplied, isFullCovariance, noiseCorrectionApplied, polarizationOrientationCorrectionApplied, postProcessingFilteringApplied, preprocessingMultilookingApplied, rangeIonosphericGeolocationCorrectionApplied, shadowMaskingApplied, validSamplesSubSwathMaskingApplied, wetTroposphericGeolocationCorrectionApplied
+done in 0.4 s

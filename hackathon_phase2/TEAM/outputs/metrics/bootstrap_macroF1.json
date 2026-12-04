@@ -1,0 +1,187 @@
+{
+ "method": "block bootstrap over 276 test squares, 1000 replicates, seed 0",
+ "runs": {
+  "LS_DP_0902_ctx7": {
+   "macro_f1": 0.2722,
+   "ci95": [
+    0.2289,
+    0.2956
+   ]
+  },
+  "LS_DP_0902": {
+   "macro_f1": 0.0969,
+   "ci95": [
+    0.0848,
+    0.1068
+   ]
+  },
+  "L_DP_0902_ctx7": {
+   "macro_f1": 0.1524,
+   "ci95": [
+    0.131,
+    0.1683
+   ]
+  },
+  "L_DP_0902": {
+   "macro_f1": 0.0667,
+   "ci95": [
+    0.0602,
+    0.0716
+   ]
+  },
+  "L_DPfromFP_0918_ctx7": {
+   "macro_f1": 0.1629,
+   "ci95": [
+    0.1357,
+    0.1805
+   ]
+  },
+  "L_DPfromFP_0918": {
+   "macro_f1": 0.0723,
+   "ci95": [
+    0.0643,
+    0.0788
+   ]
+  },
+  "L_FP4pow_0918_ctx7": {
+   "macro_f1": 0.2098,
+   "ci95": [
+    0.1759,
+    0.2314
+   ]
+  },
+  "L_FP4pow_0918": {
+   "macro_f1": 0.0819,
+   "ci95": [
+    0.072,
+    0.0899
+   ]
+  },
+  "L_FP_0918_ctx7": {
+   "macro_f1": 0.2444,
+   "ci95": [
+    0.2055,
+    0.2678
+   ]
+  },
+  "L_FP_0918": {
+   "macro_f1": 0.091,
+   "ci95": [
+    0.0788,
+    0.1005
+   ]
+  },
+  "S_DP_0902_ctx7": {
+   "macro_f1": 0.1566,
+   "ci95": [
+    0.1329,
+    0.174
+   ]
+  },
+  "S_DP_0902": {
+   "macro_f1": 0.0684,
+   "ci95": [
+    0.061,
+    0.0739
+   ]
+  }
+ },
+ "differences": {
+  "LS_DP_0902 minus L_DP_0902": {
+   "delta_macro_f1": 0.0302,
+   "ci95": [
+    0.0234,
+    0.0365
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "LS_DP_0902 minus S_DP_0902": {
+   "delta_macro_f1": 0.0285,
+   "ci95": [
+    0.0225,
+    0.0336
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "S_DP_0902 minus L_DP_0902": {
+   "delta_macro_f1": 0.0017,
+   "ci95": [
+    -0.0011,
+    0.0048
+   ],
+   "share_of_replicates_above_0": 0.867
+  },
+  "L_FP_0918 minus L_DPfromFP_0918": {
+   "delta_macro_f1": 0.0187,
+   "ci95": [
+    0.0141,
+    0.0225
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "L_FP4pow_0918 minus L_DPfromFP_0918": {
+   "delta_macro_f1": 0.0096,
+   "ci95": [
+    0.0071,
+    0.0119
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "L_FP_0918 minus L_FP4pow_0918": {
+   "delta_macro_f1": 0.0091,
+   "ci95": [
+    0.0066,
+    0.0113
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "LS_DP_0902_ctx7 minus L_DP_0902_ctx7": {
+   "delta_macro_f1": 0.1198,
+   "ci95": [
+    0.0937,
+    0.1329
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "LS_DP_0902_ctx7 minus S_DP_0902_ctx7": {
+   "delta_macro_f1": 0.1156,
+   "ci95": [
+    0.095,
+    0.1258
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "S_DP_0902_ctx7 minus L_DP_0902_ctx7": {
+   "delta_macro_f1": 0.0042,
+   "ci95": [
+    -0.0099,
+    0.0178
+   ],
+   "share_of_replicates_above_0": 0.69
+  },
+  "L_FP_0918_ctx7 minus L_DPfromFP_0918_ctx7": {
+   "delta_macro_f1": 0.0815,
+   "ci95": [
+    0.0649,
+    0.0913
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "L_FP4pow_0918_ctx7 minus L_DPfromFP_0918_ctx7": {
+   "delta_macro_f1": 0.0469,
+   "ci95": [
+    0.0372,
+    0.0533
+   ],
+   "share_of_replicates_above_0": 1.0
+  },
+  "L_FP_0918_ctx7 minus L_FP4pow_0918_ctx7": {
+   "delta_macro_f1": 0.0346,
+   "ci95": [
+    0.026,
+    0.0406
+   ],
+   "share_of_replicates_above_0": 1.0
+  }
+ }
+}
