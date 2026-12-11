@@ -216,10 +216,12 @@ export function RunsCard() {
 }
 
 export default function LeftStack({ onHide }) {
+  // Machine facts belong to the home view; with a run open the stack is about that run.
+  const runOpen = useRunStore((s) => !!s.openId)
   return (
     <div className="ws-left" data-panel="left">
       <FloodCard />
-      <StatusCard />
+      {!runOpen && <StatusCard />}
       <RunsCard />
       <button type="button" className="hide-left" onClick={onHide}><Icon name="back" size={13} />Hide panel</button>
     </div>

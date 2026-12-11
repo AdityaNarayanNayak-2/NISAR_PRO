@@ -99,7 +99,12 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   each section labelled with its source, never presented as NISAR output. Facilities within 1 km
   of the flood areas (OpenStreetMap Overpass; demo runs ship `facilities.json` from
   `scripts/build_impact_data.mjs`), GloFAS river flow on the largest river cell within ~11 km
-  (Open-Meteo flood API), ERA5 rain, rain and river forecast. Website numbers:
+  (Open-Meteo flood API), ERA5 rain, rain and river forecast. Bihar demo runs (and local runs with the same
+  flood extent) also get Overture Maps data counted offline by `scripts/impact_overture/` (README there): buildings
+  (Google Open Buildings + Microsoft + OSM) on the run's 80 m flood pixels in `buildings.json` `overture` (Microsoft-only
+  count kept for comparison), and places (confidence ≥ 0.5) merged into `facilities.json` with `src: "overture"`.
+  Method comparison (engine v1 vs nisar_hydro Otsu / KI / Otsu tiles + KI; L, S, Sentinel-1; vs NASA DSWx-S1):
+  `Docs/method_comparison_bihar.md`. Website numbers:
   `scripts/build_impact_meta.mjs` -> `src/pages/marketing/impactMeta.json`.
 - Place names: gateway `GET /geocode/reverse` (OpenStreetMap Nominatim, 1 request/s, cached in
   `results/geocode_cache.json`). Demo data stores them per run. Place search for the command pill:
@@ -136,7 +141,21 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   erosion 40 (reuses the reference runs), extent inside an area = regions whose centre is inside.
   Alerts: webhook/Telegram, Atom feed + CAP 1.2 (`/watch/feed.xml`, `/watch/cap/<id>.xml`,
   certainty `Possible`). STAC 1.0 of all runs: `/stac` (`src/stac.rs`). Dashboard tab `Watch`
-  (`inspector/Watch.jsx`). Optional login `NISAR_BASIC_AUTH=user:pass` (`src/auth.rs`).
+  (`inspector/Watch.jsx`, `WatchTimeline.jsx`, `lib/watch.js`). Optional login `NISAR_BASIC_AUTH=user:pass` (`src/auth.rs`).
+  Area `sources`: `nisar` (ASF, needs Earthdata token to download) and/or `sentinel1` (`src/sentinel1.rs`, Planetary
+  Computer RTC, no account, VV, scenes covering >= 90% of the box, grouped by relative orbit + EPSG). Early-warning
+  outlook `GET /watch/areas/:id/outlook` (`src/outlook.rs`, cached 30 min in `outlook_<id>.json`): GloFAS v4 river flow
+  (Open-Meteo Flood API) at the area's `rivers` points (snapped to the largest-flow cell of 3 x 3) or auto-picked cells,
+  2/5/20-year levels = 50/80/95th percentiles of yearly maxima of the GloFAS history (empirical), ERA5 / forecast rain
+  over a 4 x 4 grid, NISAR + Sentinel-1 passes and next passes (last pass + 12 days, only orbits flown in the last
+  12 days). Live areas: forecast median at the `river_level_years` level (default 5, 0 = off) -> event `kind: "river"`,
+  alert + CAP (urgency Future). Replays (`end_date`) show model history, never a forecast. Assam demo area (replay to
+  29 Jul 2026, Upper Assam): GloFAS reached only the 2-year level at the Dikhow and Dhansiri on 20 Jul (rain peak
+  19 Jul); website snapshot `public/demo/watch.json` from `scripts/build_demo_assam.py` (additive; never re-run
+  `build_demo_data.py` casually: it deletes `public/demo` first, including buildings/facilities).
+- Pass-timing study (`scripts/pass_timing_study/`, README + RESULTS.md): 31 Indian river towns, 2026 monsoon, GloFAS
+  2-year level vs real NISAR (ASF GCOV) + Sentinel-1 (Planetary Computer) looks. Peak to first look median NISAR 4,
+  S1 3, both 2 days (worst 19 / 23 / 9). NISAR archive gap 27 Jul -> 10 Aug 2026. GloFAS model, not gauges.
 - Queue mode (`src/queue.rs`): `NISAR_QUEUE_URL=redis://...` -> `POST /jobs` LPUSHes to
   `nisar:queue`; `sar-gateway worker [--once]` (same binary/image) BLMOVEs to `nisar:running`,
   holds a 60 s lease, runs the engine (`jobs::run_engine`, shared with local mode), writes
@@ -155,7 +174,7 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   Report `frequency: "C"`, band defaults `RadarBand::CBand`, polarization from the file name.
   Gateway lists `S1x_...tif` / `OPERA_L2_RTC-S1_...tif` as band `c`. Download:
   `scripts/fetch_sentinel1.py` (Planetary Computer, no account). Test scenes: Sentinel-1D orbit
-  121, 31 Aug and 12 Sep 2026, in `~/Desktop/nisar_data/sentinel1/`. No Sentinel-2 check yet.
+  121, 31 Aug and 12 Sep 2026, in `~/Desktop/nisar_data/sentinel1/`. Sentinel-2 check (water 12 Sep vs Sentinel-2 13 Sep, NDWI > 0, cloud-free, 6,280.34 km² / 1,551,906 acres): agreement F1 0.904 (DSWx-S1 0.878 on the same pixels), `scripts/dswx_check/tiebreak_s2.py`. Flood change itself not checked.
 - One-click VMs: `deploy/vm/install.sh` (any Linux VM), `deploy/aws` (CloudFormation),
   `deploy/azure` (`main.bicep` -> `azuredeploy.json`, rebuild both together), `deploy/gcp`.
 - NASA catalog: `GET /search/nisar` (ASF search, no login) and `GET /asf/download-stream` (needs an
@@ -195,6 +214,17 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   (no default; sweep vs DSWx in `Docs/hand_rule_dswx_sweep.json`) and `--nisar-mask` (GCOV `mask` 0/255; it does not mark shadow/layover).
   DSWx-S1 12 Sep agreement of its water map: `Docs/nisar_hydro_dswx_agreement.json` (L 0.779, S 0.862, S1 0.875 F1).
   Shipped in the Windows release (`deploy-dashboard.yml`).
+  `forest` command (random forest in Rust, `src/hydro/forest.rs`) maps forest types from a reference class map; dashboard
+  tab "Forest" (`inspector/Forest.jsx`) shows the Western Ghats study and runs it (gateway `forest` command, reference maps
+  from `GET /hydro/references`). Scores are agreement with the reference map, never "accuracy". See `Docs/nisar_hydro.md` The tab links to the illustrated paper `public/research/forest/` (a copy written by
+  `research/forest_type_ingarss2026/paper/make_figures.py`; edit the paper there, not the copy).
+  Dashboard tab "Depth & 3D" (`inspector/Depth.jsx`, `lib/depth.js`): flood depth estimate (FwDET, `nisar_hydro depth`)
+  for a finished run via gateway `POST/GET /jobs/:id/depth` (`src/depth.rs`: Copernicus DEM GLO-30 tiles found locally
+  or downloaded once from AWS Open Data into `results/dem/`, then `depth` and `terrain` -> `results/terrain/` tiles that
+  the 3D map uses when they cover the run). Shows area and Overture buildings per depth band, depth under the cursor and
+  per area (area card), a camera tour of the 5 largest areas. Always "estimate, not measured". Demo data:
+  `scripts/build_demo_depth.py` (also called by `build_demo_data.py`). Never force-rerun a reference run: the gateway
+  deletes the older duplicate folder (S reference is now run-a3496444, class map byte-identical to the package).
   Dashboard tab "Hydro tools" (`inspector/Hydro.jsx`) runs it through the gateway (`src/hydro.rs`: `POST/GET /hydro`,
   `GET/DELETE /hydro/:id`, `POST /hydro/:id/cancel`, `GET /hydro/status`): commands water, change, stack, pol, inspect, on
   `/scenes` files only, one at a time with flood runs (same slot), results in `results/hydro/<id>/` (`hydro.json`, `run.log`,
@@ -213,7 +243,7 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
 ```bash
 cd sar_science_processor
 cargo test
-# All unit tests must pass (94 passed; 0 failed on 2026-12-02)
+# All unit tests must pass (97 passed; 0 failed on 2026-12-07)
 ```
 
 ### Compiling & Running Backend

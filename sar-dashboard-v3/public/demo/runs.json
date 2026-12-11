@@ -94,6 +94,134 @@
     "area": "Bhagalpur",
     "country": "India"
    }
+  },
+  "depth": {
+   "status": "completed",
+   "summary": {
+    "area_by_depth": [
+     {
+      "area": {
+       "acres": 245500.0,
+       "km2": 993.5,
+       "pixels": 155235
+      },
+      "band": "0-0.5 m"
+     },
+     {
+      "area": {
+       "acres": 29687.0,
+       "km2": 120.14,
+       "pixels": 18772
+      },
+      "band": "0.5-1 m"
+     },
+     {
+      "area": {
+       "acres": 10365.0,
+       "km2": 41.95,
+       "pixels": 6554
+      },
+      "band": "1-2 m"
+     },
+     {
+      "area": {
+       "acres": 2628.0,
+       "km2": 10.64,
+       "pixels": 1662
+      },
+      "band": "2-3 m"
+     },
+     {
+      "area": {
+       "acres": 1977.0,
+       "km2": 8.0,
+       "pixels": 1250
+      },
+      "band": "over 3 m"
+     }
+    ],
+    "command": "depth",
+    "dem": [
+     "Copernicus_DSM_COG_10_N23_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E087_00_DEM.tif"
+    ],
+    "depth_estimated": {
+     "acres": 290158.0,
+     "km2": 1174.23,
+     "pixels": 183473
+    },
+    "depth_m_median_p90_max": [
+     0.052154541015625,
+     0.6740837097167969,
+     19.692550659179688
+    ],
+    "flood_edge_pixels": 54111,
+    "grid": {
+     "bounds_s_w_n_e": [
+      23.242631817856857,
+      84.45268783805057,
+      26.25084606740195,
+      87.87636946564655
+     ],
+     "cols": 4275,
+     "dx_m": 80.0,
+     "dy_m": 80.0,
+     "epsg": 32645,
+     "rows": 4140,
+     "x_ul": 245520.0,
+     "y_ul": 2903760.0
+    },
+    "left_out_no_dem": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_no_land_edge": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_steep": {
+     "acres": 163.0,
+     "km2": 0.66,
+     "pixels": 103
+    },
+    "max_slope_pct": 7.0,
+    "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
+    "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth.",
+    "other_water_values": [
+     1.0
+    ],
+    "smooth_px": 3,
+    "water": {
+     "acres": 290321.0,
+     "km2": 1174.89,
+     "pixels": 183576
+    },
+    "water_map": "run-a3496444_flood_class.tif",
+    "water_values": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "files": {
+    "value_png": "/demo/runs/bihar-s-2026-08-31-2026-09-12/depth_cm.webp"
+   }
   }
  },
  {
@@ -190,6 +318,134 @@
     "name": "Lakhisarai",
     "area": "Lakhisarai",
     "country": "India"
+   }
+  },
+  "depth": {
+   "status": "completed",
+   "summary": {
+    "area_by_depth": [
+     {
+      "area": {
+       "acres": 249455.0,
+       "km2": 1009.51,
+       "pixels": 157736
+      },
+      "band": "0-0.5 m"
+     },
+     {
+      "area": {
+       "acres": 23684.0,
+       "km2": 95.85,
+       "pixels": 14976
+      },
+      "band": "0.5-1 m"
+     },
+     {
+      "area": {
+       "acres": 9138.0,
+       "km2": 36.98,
+       "pixels": 5778
+      },
+      "band": "1-2 m"
+     },
+     {
+      "area": {
+       "acres": 3087.0,
+       "km2": 12.49,
+       "pixels": 1952
+      },
+      "band": "2-3 m"
+     },
+     {
+      "area": {
+       "acres": 2624.0,
+       "km2": 10.62,
+       "pixels": 1659
+      },
+      "band": "over 3 m"
+     }
+    ],
+    "command": "depth",
+    "dem": [
+     "Copernicus_DSM_COG_10_N23_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E087_00_DEM.tif"
+    ],
+    "depth_estimated": {
+     "acres": 287988.0,
+     "km2": 1165.45,
+     "pixels": 182101
+    },
+    "depth_m_median_p90_max": [
+     0.028461456298828125,
+     0.6269378662109375,
+     11.144222259521484
+    ],
+    "flood_edge_pixels": 58367,
+    "grid": {
+     "bounds_s_w_n_e": [
+      23.216529471090816,
+      84.44491804529946,
+      26.27680384646267,
+      87.8837752386451
+     ],
+     "cols": 4293,
+     "dx_m": 80.0,
+     "dy_m": 80.0,
+     "epsg": 32645,
+     "rows": 4212,
+     "x_ul": 244800.0,
+     "y_ul": 2906640.0
+    },
+    "left_out_no_dem": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_no_land_edge": {
+     "acres": 36.0,
+     "km2": 0.15,
+     "pixels": 23
+    },
+    "left_out_steep": {
+     "acres": 153.0,
+     "km2": 0.62,
+     "pixels": 97
+    },
+    "max_slope_pct": 7.0,
+    "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
+    "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth.",
+    "other_water_values": [
+     1.0
+    ],
+    "smooth_px": 3,
+    "water": {
+     "acres": 288178.0,
+     "km2": 1166.21,
+     "pixels": 182221
+    },
+    "water_map": "run-8fc6be56_flood_class.tif",
+    "water_values": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "files": {
+    "value_png": "/demo/runs/bihar-l-2026-08-31-2026-09-12/depth_cm.webp"
    }
   }
  },
@@ -288,6 +544,134 @@
     "area": "Khagaria",
     "country": "India"
    }
+  },
+  "depth": {
+   "status": "completed",
+   "summary": {
+    "area_by_depth": [
+     {
+      "area": {
+       "acres": 52589.0,
+       "km2": 212.82,
+       "pixels": 33253
+      },
+      "band": "0-0.5 m"
+     },
+     {
+      "area": {
+       "acres": 5194.0,
+       "km2": 21.02,
+       "pixels": 3284
+      },
+      "band": "0.5-1 m"
+     },
+     {
+      "area": {
+       "acres": 1172.0,
+       "km2": 4.74,
+       "pixels": 741
+      },
+      "band": "1-2 m"
+     },
+     {
+      "area": {
+       "acres": 169.0,
+       "km2": 0.68,
+       "pixels": 107
+      },
+      "band": "2-3 m"
+     },
+     {
+      "area": {
+       "acres": 63.0,
+       "km2": 0.26,
+       "pixels": 40
+      },
+      "band": "over 3 m"
+     }
+    ],
+    "command": "depth",
+    "dem": [
+     "Copernicus_DSM_COG_10_N23_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E087_00_DEM.tif"
+    ],
+    "depth_estimated": {
+     "acres": 59187.0,
+     "km2": 239.52,
+     "pixels": 37425
+    },
+    "depth_m_median_p90_max": [
+     0.052173614501953125,
+     0.5344200134277344,
+     5.191162109375
+    ],
+    "flood_edge_pixels": 20308,
+    "grid": {
+     "bounds_s_w_n_e": [
+      23.216529471090816,
+      84.44491804529946,
+      26.27680384646267,
+      87.8837752386451
+     ],
+     "cols": 4293,
+     "dx_m": 80.0,
+     "dy_m": 80.0,
+     "epsg": 32645,
+     "rows": 4212,
+     "x_ul": 244800.0,
+     "y_ul": 2906640.0
+    },
+    "left_out_no_dem": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_no_land_edge": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_steep": {
+     "acres": 21.0,
+     "km2": 0.08,
+     "pixels": 13
+    },
+    "max_slope_pct": 7.0,
+    "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
+    "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth.",
+    "other_water_values": [
+     1.0
+    ],
+    "smooth_px": 3,
+    "water": {
+     "acres": 59207.0,
+     "km2": 239.6,
+     "pixels": 37438
+    },
+    "water_map": "run-228ab887_flood_class.tif",
+    "water_values": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "files": {
+    "value_png": "/demo/runs/bihar-l-2026-09-12-2026-10-18/depth_cm.webp"
+   }
   }
  },
  {
@@ -384,6 +768,576 @@
     "name": "Rupauli",
     "area": "Purnia",
     "country": "India"
+   }
+  },
+  "depth": {
+   "status": "completed",
+   "summary": {
+    "area_by_depth": [
+     {
+      "area": {
+       "acres": 347304.0,
+       "km2": 1405.49,
+       "pixels": 219608
+      },
+      "band": "0-0.5 m"
+     },
+     {
+      "area": {
+       "acres": 37154.0,
+       "km2": 150.36,
+       "pixels": 23493
+      },
+      "band": "0.5-1 m"
+     },
+     {
+      "area": {
+       "acres": 21971.0,
+       "km2": 88.92,
+       "pixels": 13893
+      },
+      "band": "1-2 m"
+     },
+     {
+      "area": {
+       "acres": 7181.0,
+       "km2": 29.06,
+       "pixels": 4541
+      },
+      "band": "2-3 m"
+     },
+     {
+      "area": {
+       "acres": 5236.0,
+       "km2": 21.19,
+       "pixels": 3311
+      },
+      "band": "over 3 m"
+     }
+    ],
+    "command": "depth",
+    "dem": [
+     "Copernicus_DSM_COG_10_N23_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N23_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N24_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E087_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E084_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E085_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E086_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E087_00_DEM.tif"
+    ],
+    "depth_estimated": {
+     "acres": 418847.0,
+     "km2": 1695.01,
+     "pixels": 264846
+    },
+    "depth_m_median_p90_max": [
+     0.00713348388671875,
+     0.8466072082519531,
+     12.007555961608888
+    ],
+    "flood_edge_pixels": 96116,
+    "grid": {
+     "bounds_s_w_n_e": [
+      23.216529471090816,
+      84.44491804529946,
+      26.27680384646267,
+      87.8837752386451
+     ],
+     "cols": 4293,
+     "dx_m": 80.0,
+     "dy_m": 80.0,
+     "epsg": 32645,
+     "rows": 4212,
+     "x_ul": 244800.0,
+     "y_ul": 2906640.0
+    },
+    "left_out_no_dem": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_no_land_edge": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_steep": {
+     "acres": 196.0,
+     "km2": 0.79,
+     "pixels": 124
+    },
+    "max_slope_pct": 7.0,
+    "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
+    "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth.",
+    "other_water_values": [
+     1.0
+    ],
+    "smooth_px": 3,
+    "water": {
+     "acres": 419043.0,
+     "km2": 1695.81,
+     "pixels": 264970
+    },
+    "water_map": "run-a7a6d672_flood_class.tif",
+    "water_values": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "files": {
+    "value_png": "/demo/runs/bihar-l-2026-07-26-2026-08-31/depth_cm.webp"
+   }
+  }
+ },
+ {
+  "id": "assam-c-2026-07-15-2026-07-27",
+  "status": "completed",
+  "created_at": 1796708343,
+  "bbox": {
+   "south": 25.460531468618647,
+   "north": 27.413629189069436,
+   "west": 92.53090988999728,
+   "east": 95.37965271492976
+  },
+  "summary": {
+   "active_date": "2026-07-27",
+   "active_id": "S1D_IW_GRDH_1SDV_20260727T114810_20260727T114835_003859_006F53_rtc_VV.tif",
+   "band": "C",
+   "baseline_date": "2026-07-15",
+   "baseline_id": "S1D_IW_GRDH_1SDV_20260715T114809_20260715T114834_003684_006956_rtc_VV.tif",
+   "crop_preset": "full",
+   "new_water": {
+    "acres": 214512.79709483113,
+    "km2": 868.1023999999999
+   },
+   "regions": 1591,
+   "stable_water": {
+    "acres": 373955.48544351466,
+    "km2": 1513.3439999999998
+   },
+   "valid_area": {
+    "acres": 9824803.452359064,
+    "km2": 39759.56479999999
+   },
+   "water_loss": {
+    "acres": 135741.12842166857,
+    "km2": 549.3248
+   }
+  },
+  "artifacts": {
+   "report": "/demo/runs/assam-c-2026-07-15-2026-07-27/report.json",
+   "overlay": "/demo/runs/assam-c-2026-07-15-2026-07-27/classes.webp",
+   "active_preview": "/demo/runs/assam-c-2026-07-15-2026-07-27/active.webp",
+   "baseline_preview": "/demo/runs/assam-c-2026-07-15-2026-07-27/baseline.webp",
+   "geojson": "/demo/runs/assam-c-2026-07-15-2026-07-27/regions.geojson",
+   "class_tif": null
+  },
+  "fingerprint": "C|S1D_IW_GRDH_1SDV_20260727T114810_20260727T114835_003859_006F53_rtc_VV.tif|S1D_IW_GRDH_1SDV_20260715T114809_20260715T114834_003684_006956_rtc_VV.tif|VV|full|25.5000|86.5000|-4.5000|-2.0000|-2.5000|-12.0000|40.0000|8.0000|-|-",
+  "places": {
+   "26.121,93.094": {
+    "name": "Phuloni",
+    "area": "Karbi Anglong",
+    "country": "India"
+   },
+   "26.752,94.061": {
+    "name": "Jorhat West",
+    "area": "Jorhat",
+    "country": "India"
+   },
+   "26.182,93.920": {
+    "name": "Sarupathar",
+    "area": "Golaghat",
+    "country": "India"
+   },
+   "26.171,93.117": {
+    "name": "Phuloni",
+    "area": "Karbi Anglong",
+    "country": "India"
+   },
+   "26.515,94.121": {
+    "name": "Titabor",
+    "area": "Jorhat",
+    "country": "India"
+   },
+   "26.010,92.973": {
+    "name": "Lanka",
+    "area": "Hojai",
+    "country": "India"
+   },
+   "26.271,92.756": {
+    "name": "Nagaon",
+    "area": "Nagaon",
+    "country": "India"
+   },
+   "26.879,94.382": {
+    "name": "Teok",
+    "area": "Jorhat",
+    "country": "India"
+   },
+   "26.334,92.814": {
+    "name": "Samaguri",
+    "area": "Nagaon",
+    "country": "India"
+   },
+   "25.980,93.069": {
+    "name": "Lanka",
+    "area": "Hojai",
+    "country": "India"
+   }
+  },
+  "depth": {
+   "status": "completed",
+   "summary": {
+    "area_by_depth": [
+     {
+      "area": {
+       "acres": 172378.0,
+       "km2": 697.59,
+       "pixels": 108998
+      },
+      "band": "0-0.5 m"
+     },
+     {
+      "area": {
+       "acres": 26586.0,
+       "km2": 107.59,
+       "pixels": 16811
+      },
+      "band": "0.5-1 m"
+     },
+     {
+      "area": {
+       "acres": 12212.0,
+       "km2": 49.42,
+       "pixels": 7722
+      },
+      "band": "1-2 m"
+     },
+     {
+      "area": {
+       "acres": 1703.0,
+       "km2": 6.89,
+       "pixels": 1077
+      },
+      "band": "2-3 m"
+     },
+     {
+      "area": {
+       "acres": 704.0,
+       "km2": 2.85,
+       "pixels": 445
+      },
+      "band": "over 3 m"
+     }
+    ],
+    "command": "depth",
+    "dem": [
+     "Copernicus_DSM_COG_10_N25_00_E092_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E093_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E094_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N25_00_E095_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E092_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E093_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E094_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E095_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E092_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E093_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E094_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E095_00_DEM.tif"
+    ],
+    "depth_estimated": {
+     "acres": 213583.0,
+     "km2": 864.34,
+     "pixels": 135053
+    },
+    "depth_m_median_p90_max": [
+     0.11279296875,
+     0.80682373046875,
+     8.181602478027344
+    ],
+    "flood_edge_pixels": 60385,
+    "grid": {
+     "bounds_s_w_n_e": [
+      25.460531468618647,
+      92.53090988999728,
+      27.412841724012704,
+      95.37965271492976
+     ],
+     "cols": 3521,
+     "dx_m": 80.0,
+     "dy_m": 80.0,
+     "epsg": 32646,
+     "rows": 2678,
+     "x_ul": 453630.0,
+     "y_ul": 3032250.0
+    },
+    "left_out_no_dem": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_no_land_edge": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_steep": {
+     "acres": 930.0,
+     "km2": 3.76,
+     "pixels": 588
+    },
+    "max_slope_pct": 7.0,
+    "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
+    "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth.",
+    "other_water_values": [
+     1.0
+    ],
+    "smooth_px": 3,
+    "water": {
+     "acres": 214513.0,
+     "km2": 868.1,
+     "pixels": 135641
+    },
+    "water_map": "run-3b10f48c_flood_class.tif",
+    "water_values": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "files": {
+    "value_png": "/demo/runs/assam-c-2026-07-15-2026-07-27/depth_cm.webp"
+   }
+  }
+ },
+ {
+  "id": "assam-c-2026-07-17-2026-07-29",
+  "status": "completed",
+  "created_at": 1796708318,
+  "bbox": {
+   "south": 26.12461492405657,
+   "north": 28.054349229994944,
+   "west": 93.29806701795977,
+   "east": 96.15283709858792
+  },
+  "summary": {
+   "active_date": "2026-07-29",
+   "active_id": "S1D_IW_GRDH_1SDV_20260729T233756_20260729T233821_003895_0070A3_rtc_VV.tif",
+   "band": "C",
+   "baseline_date": "2026-07-17",
+   "baseline_id": "S1D_IW_GRDH_1SDV_20260717T233756_20260717T233821_003720_006A9E_rtc_VV.tif",
+   "crop_preset": "full",
+   "new_water": {
+    "acres": 99300.7905396189,
+    "km2": 401.85599999999994
+   },
+   "regions": 990,
+   "stable_water": {
+    "acres": 489730.4969586266,
+    "km2": 1981.8687999999995
+   },
+   "valid_area": {
+    "acres": 9777381.354809755,
+    "km2": 39567.65439999999
+   },
+   "water_loss": {
+    "acres": 133748.47041752905,
+    "km2": 541.2607999999999
+   }
+  },
+  "artifacts": {
+   "report": "/demo/runs/assam-c-2026-07-17-2026-07-29/report.json",
+   "overlay": "/demo/runs/assam-c-2026-07-17-2026-07-29/classes.webp",
+   "active_preview": "/demo/runs/assam-c-2026-07-17-2026-07-29/active.webp",
+   "baseline_preview": "/demo/runs/assam-c-2026-07-17-2026-07-29/baseline.webp",
+   "geojson": "/demo/runs/assam-c-2026-07-17-2026-07-29/regions.geojson",
+   "class_tif": null
+  },
+  "fingerprint": "C|S1D_IW_GRDH_1SDV_20260729T233756_20260729T233821_003895_0070A3_rtc_VV.tif|S1D_IW_GRDH_1SDV_20260717T233756_20260717T233821_003720_006A9E_rtc_VV.tif|VV|full|25.5000|86.5000|-4.5000|-2.0000|-2.5000|-12.0000|40.0000|8.0000|-|-",
+  "places": {
+   "26.749,94.059": {
+    "name": "Jorhat West",
+    "area": "Jorhat",
+    "country": "India"
+   },
+   "26.517,94.128": {
+    "name": "Birina Sayak",
+    "area": "Jorhat",
+    "country": "India"
+   },
+   "26.686,93.853": {
+    "name": "Khumtai",
+    "area": "Golaghat",
+    "country": "India"
+   },
+   "27.006,94.683": {
+    "name": "Sivasagar",
+    "area": "Sivasagar",
+    "country": "India"
+   },
+   "26.693,93.770": {
+    "name": "Bokakhat",
+    "area": "Golaghat",
+    "country": "India"
+   },
+   "26.949,94.436": {
+    "name": "Sibsagar",
+    "area": "Sivasagar",
+    "country": "India"
+   },
+   "27.476,94.929": {
+    "name": "Dibrugarh",
+    "area": "Dibrugarh",
+    "country": "India"
+   },
+   "26.485,93.996": {
+    "name": "Furkating",
+    "area": "Golaghat",
+    "country": "India"
+   },
+   "26.509,94.033": {
+    "name": "Golaghat",
+    "area": "Golaghat",
+    "country": "India"
+   },
+   "27.057,94.593": {
+    "name": "Sivasagar",
+    "area": "Sivasagar",
+    "country": "India"
+   }
+  },
+  "depth": {
+   "status": "completed",
+   "summary": {
+    "area_by_depth": [
+     {
+      "area": {
+       "acres": 76732.0,
+       "km2": 310.52,
+       "pixels": 48519
+      },
+      "band": "0-0.5 m"
+     },
+     {
+      "area": {
+       "acres": 12378.0,
+       "km2": 50.09,
+       "pixels": 7827
+      },
+      "band": "0.5-1 m"
+     },
+     {
+      "area": {
+       "acres": 6636.0,
+       "km2": 26.85,
+       "pixels": 4196
+      },
+      "band": "1-2 m"
+     },
+     {
+      "area": {
+       "acres": 1384.0,
+       "km2": 5.6,
+       "pixels": 875
+      },
+      "band": "2-3 m"
+     },
+     {
+      "area": {
+       "acres": 694.0,
+       "km2": 2.81,
+       "pixels": 439
+      },
+      "band": "over 3 m"
+     }
+    ],
+    "command": "depth",
+    "dem": [
+     "Copernicus_DSM_COG_10_N26_00_E093_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E094_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E095_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N26_00_E096_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E093_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E094_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E095_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N27_00_E096_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N28_00_E093_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N28_00_E094_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N28_00_E095_00_DEM.tif",
+     "Copernicus_DSM_COG_10_N28_00_E096_00_DEM.tif"
+    ],
+    "depth_estimated": {
+     "acres": 97824.0,
+     "km2": 395.88,
+     "pixels": 61856
+    },
+    "depth_m_median_p90_max": [
+     0.13434600830078125,
+     0.9260940551757812,
+     94.763916015625
+    ],
+    "flood_edge_pixels": 30456,
+    "grid": {
+     "bounds_s_w_n_e": [
+      26.12461492405657,
+      93.29806701795977,
+      28.054349229994944,
+      96.15283709858792
+     ],
+     "cols": 3503,
+     "dx_m": 80.0,
+     "dy_m": 80.0,
+     "epsg": 32646,
+     "rows": 2626,
+     "x_ul": 529790.0,
+     "y_ul": 3103260.0
+    },
+    "left_out_no_dem": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_no_land_edge": {
+     "acres": 0.0,
+     "km2": 0.0,
+     "pixels": 0
+    },
+    "left_out_steep": {
+     "acres": 1477.0,
+     "km2": 5.98,
+     "pixels": 934
+    },
+    "max_slope_pct": 7.0,
+    "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
+    "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth.",
+    "other_water_values": [
+     1.0
+    ],
+    "smooth_px": 3,
+    "water": {
+     "acres": 99301.0,
+     "km2": 401.86,
+     "pixels": 62790
+    },
+    "water_map": "run-45b7940a_flood_class.tif",
+    "water_values": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "files": {
+    "value_png": "/demo/runs/assam-c-2026-07-17-2026-07-29/depth_cm.webp"
    }
   }
  }

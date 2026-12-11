@@ -4,7 +4,7 @@
 Maps scored (water on the later date = classes 1, 2, 3, 4 of a class GeoTIFF):
   - Sentinel-1 VV, 31 Aug -> 12 Sep (our engine on the S1D RTC pair, $DSWX_DIR/s1run, see README)
   - NISAR L-band HH, 31 Aug -> 12 Sep (gateway run-8fc6be56, the package reference run)
-  - NISAR S-band HH, 31 Aug -> 12 Sep (gateway run-cbdd2efd)
+  - NISAR S-band HH, 31 Aug -> 12 Sep (gateway run-a3496444; was run-cbdd2efd before a forced re-run on 7 Dec 2026, class map byte-identical)
 Reference: DSWx-S1 B01_WTR tiles from the 12 Sep 00:11 UTC Sentinel-1D pass, 30 m, put on each
 map's 80 m grid by majority (water fraction >= 0.5 of valid 30 m cells; cell valid if >= 0.5 valid).
 All three maps are scored on the same pixels: valid in DSWx, inside the S1 footprint (eroded 40 px
@@ -26,7 +26,7 @@ S1_DIR = os.path.expanduser('~/Desktop/nisar_data/sentinel1')
 MAPS = {
     'sentinel1_vv': f'{HERE}/s1run/s1_flood_class.tif',
     'nisar_l_hh': f'{REPO}/sar-gateway/results/jobs/run-8fc6be56/run-8fc6be56_flood_class.tif',
-    'nisar_s_hh': f'{REPO}/sar-gateway/results/jobs/run-cbdd2efd/run-cbdd2efd_flood_class.tif',
+    'nisar_s_hh': f'{REPO}/sar-gateway/results/jobs/run-a3496444/run-a3496444_flood_class.tif',
 }
 SUPPORT = f'{REPO}/ingarss_2026/results/LS_fused_aug31_sep12/valid_support.tif'
 WATER_NOW = (1, 2, 3, 4)

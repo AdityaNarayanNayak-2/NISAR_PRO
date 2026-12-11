@@ -80,15 +80,34 @@ export function frameKey(run) {
  * Finished full-scene runs of the same track·frame and band, one per period (oldest first).
  * Each period: flood extent (gain) and water loss in km² and acres, straight from the run summary.
  */
-export function periodsFor(runs, run) {
+// Settings that change the result: a trend only joins runs made the same way as the open one.
+const SETTINGS = ['method', 'polarization', 'seed_threshold_db', 'growth_threshold_db', 'min_change_db', 'permanent_water_thresh_db', 'min_area_pixels', 'swath_edge_erosion', 'gunw_file', 'water_mask']
+const settingsKey = (r) => SETTINGS.map((k) => {
+  const v = r?.request?.[k]
+  return k === 'method' && (v == null || v === 'v1') ? 'v1' : v ?? '-'
+}).join('|')
+
+/**
+ * Finished full-scene runs of the same track·frame, band and settings, one per period (oldest first).
+ * Only consecutive periods (no other pass of the list between their two dates), so periods never
+ * overlap; `{ all: true }` keeps the longer ones too. Each period: flood extent (gain), water loss and
+ * stable water in km² and acres, straight from the run summary.
+ */
+export function periodsFor(runs, run, { all = false } = {}) {
   const key = frameKey(run)
   const band = run?.summary?.band
   if (!key || !band) return []
+  const mine = settingsKey(run)
   const seen = new Set()
-  return runs
-    .filter((r) => runStatus(r).kind === 'completed' && frameKey(r) === key && r.summary?.band === band && r.summary?.crop_preset === run.summary?.crop_preset)
-    .sort((a, b) => (a.summary.baseline_date || '').localeCompare(b.summary.baseline_date || '') || b.created_at - a.created_at)
+  let list = runs
+    .filter((r) => runStatus(r).kind === 'completed' && frameKey(r) === key && r.summary?.band === band && r.summary?.crop_preset === run.summary?.crop_preset && settingsKey(r) === mine)
+    .sort((a, b) => (a.summary.baseline_date || '').localeCompare(b.summary.baseline_date || '') || (a.summary.active_date || '').localeCompare(b.summary.active_date || '') || b.created_at - a.created_at)
     .filter((r) => { const k = `${r.summary.baseline_date}|${r.summary.active_date}`; if (seen.has(k)) return false; seen.add(k); return true })
+  if (!all) {
+    const dates = new Set(list.flatMap((r) => [r.summary.baseline_date, r.summary.active_date]))
+    list = list.filter((r) => ![...dates].some((d) => d > r.summary.baseline_date && d < r.summary.active_date))
+  }
+  return list
     .map((r) => ({
       id: r.id,
       from: r.summary.baseline_date,

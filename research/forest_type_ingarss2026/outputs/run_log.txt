@@ -1,0 +1,51 @@
+grid 2547x1861, valid 3724161, train 36380, test 434447, beta-choice: fit 33370 / score 220686 light pixels
+matrices built (2 s)
+filter px ready (0 s)
+L_DP_0902.wishart_px                     macro-F1 0.053  OA 0.150  kappa 0.042  (0 s)
+L_DP_0902.bw_px                          macro-F1 0.050  OA 0.139  kappa 0.038  (1 s)
+L_DP_0902.bwgauss_px                     macro-F1 0.043  OA 0.072  kappa 0.021  (1 s)
+S_DP_0902.wishart_px                     macro-F1 0.053  OA 0.063  kappa 0.018  (0 s)
+S_DP_0902.bw_px                          macro-F1 0.053  OA 0.062  kappa 0.018  (1 s)
+S_DP_0902.bwgauss_px                     macro-F1 0.033  OA 0.046  kappa 0.017  (1 s)
+LS_DP_0902.wishart_px                    macro-F1 0.083  OA 0.152  kappa 0.063  (1 s)
+LS_DP_0902.bw_px                         macro-F1 0.073  OA 0.135  kappa 0.052  (2 s)
+LS_DP_0902.bwgauss_px                    macro-F1 0.049  OA 0.071  kappa 0.029  (2 s)
+L_DPfromFP_0918.wishart_px               macro-F1 0.064  OA 0.175  kappa 0.065  (0 s)
+L_DPfromFP_0918.bw_px                    macro-F1 0.060  OA 0.156  kappa 0.057  (1 s)
+L_DPfromFP_0918.bwgauss_px               macro-F1 0.050  OA 0.086  kappa 0.036  (1 s)
+L_FP_0918.wishart_px                     macro-F1 0.078  OA 0.173  kappa 0.073  (0 s)
+L_FP_0918.bw_px                          macro-F1 0.075  OA 0.160  kappa 0.062  (4 s)
+L_FP_0918.bwgauss_px                     macro-F1 0.053  OA 0.088  kappa 0.039  (4 s)
+filter box7 ready (2 s)
+L_DP_0902.wishart_box7                   macro-F1 0.086  OA 0.212  kappa 0.092  (0 s)
+L_DP_0902.bw_box7                        macro-F1 0.083  OA 0.202  kappa 0.086  (1 s)
+L_DP_0902.bwgauss_box7                   macro-F1 0.089  OA 0.164  kappa 0.077  (1 s)
+L_DP_0902.wishart_box7_mrf               macro-F1 0.083  OA 0.215  kappa 0.093  (5 s)  b=0.5
+S_DP_0902.wishart_box7                   macro-F1 0.123  OA 0.144  kappa 0.069  (0 s)
+S_DP_0902.bw_box7                        macro-F1 0.120  OA 0.148  kappa 0.072  (1 s)
+S_DP_0902.bwgauss_box7                   macro-F1 0.092  OA 0.147  kappa 0.063  (1 s)
+S_DP_0902.wishart_box7_mrf               macro-F1 0.125  OA 0.146  kappa 0.071  (5 s)  b=1.0
+LS_DP_0902.wishart_box7                  macro-F1 0.164  OA 0.269  kappa 0.163  (0 s)
+LS_DP_0902.bw_box7                       macro-F1 0.158  OA 0.261  kappa 0.158  (2 s)
+LS_DP_0902.bwgauss_box7                  macro-F1 0.138  OA 0.248  kappa 0.151  (2 s)
+LS_DP_0902.wishart_box7_mrf              macro-F1 0.168  OA 0.271  kappa 0.165  (6 s)  b=0.5
+L_DPfromFP_0918.wishart_box7             macro-F1 0.103  OA 0.237  kappa 0.130  (0 s)
+L_DPfromFP_0918.bw_box7                  macro-F1 0.099  OA 0.229  kappa 0.123  (1 s)
+L_DPfromFP_0918.bwgauss_box7             macro-F1 0.086  OA 0.155  kappa 0.091  (1 s)
+L_DPfromFP_0918.wishart_box7_mrf         macro-F1 0.104  OA 0.239  kappa 0.132  (5 s)  b=0.25
+L_FP_0918.wishart_box7                   macro-F1 0.138  OA 0.257  kappa 0.148  (0 s)
+L_FP_0918.bw_box7                        macro-F1 0.140  OA 0.250  kappa 0.143  (4 s)
+L_FP_0918.bwgauss_box7                   macro-F1 0.096  OA 0.155  kappa 0.089  (4 s)
+L_FP_0918.wishart_box7_mrf               macro-F1 0.139  OA 0.259  kappa 0.150  (6 s)  b=0.5
+filter gm5 ready (86 s)
+L_DP_0902.bwgauss_gm5                    macro-F1 0.076  OA 0.149  kappa 0.062  (1 s)
+L_DP_0902.bwgauss_gm5_mrf                macro-F1 0.076  OA 0.149  kappa 0.062  (7 s)  b=0.0
+S_DP_0902.bwgauss_gm5                    macro-F1 0.090  OA 0.138  kappa 0.065  (1 s)
+S_DP_0902.bwgauss_gm5_mrf                macro-F1 0.090  OA 0.138  kappa 0.065  (6 s)  b=0.0
+LS_DP_0902.bwgauss_gm5                   macro-F1 0.129  OA 0.241  kappa 0.147  (2 s)
+LS_DP_0902.bwgauss_gm5_mrf               macro-F1 0.133  OA 0.248  kappa 0.155  (9 s)  b=4.0
+L_DPfromFP_0918.bwgauss_gm5              macro-F1 0.089  OA 0.154  kappa 0.088  (1 s)
+L_DPfromFP_0918.bwgauss_gm5_mrf          macro-F1 0.089  OA 0.154  kappa 0.088  (7 s)  b=0.0
+L_FP_0918.bwgauss_gm5                    macro-F1 0.096  OA 0.156  kappa 0.088  (4 s)
+L_FP_0918.bwgauss_gm5_mrf                macro-F1 0.096  OA 0.156  kappa 0.088  (13 s)  b=0.0
+done in 211 s

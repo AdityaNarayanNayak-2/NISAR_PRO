@@ -1,0 +1,876 @@
+{
+ "design": "Can a small learned model map water on 12 Sep 2026 (Bihar) better than the NISAR Pro threshold engine?\n\nWritten before any result (7 Dec 2026). Nothing below is changed after seeing scores; any later change is added at\nthe end of the README with its reason.\n\nData (all on the 80 m grid of the L-band reference run run-8fc6be56, EPSG:32645, 4212 x 4293):\n  * radar: NISAR L-band HH/HV on 31 Aug and 12 Sep (cache l_db.npz from scripts/dswx_check/l_backscatter.py);\n    NISAR S-band HH/HV on the same dates (8 x 8 mean of linear power from the GCOV files, then dB, moved onto the\n    L grid by its whole-pixel offset: 36 rows, 9 columns);\n  * teacher / judge 1: NASA OPERA DSWx-S1 water, Sentinel-1D pass of 12 Sep 00:11 UTC (masks_nisar_l_hh.npz 'ref');\n  * judge 2 (independent of radar): Sentinel-2 L2A 13 Sep 04:47 UTC, NDWI > 0 on cloud-free pixels\n    (context/s2_20260913_nisar_l_hh.npz, the package method);\n  * engine maps: NISAR Pro v1 water on 12 Sep (stable + new water) of the L run (run-8fc6be56) and S run\n    (run-cbdd2efd), from masks_nisar_*.npz 'pred'.\n  * scored pixels: 'ok' of masks_nisar_l_hh.npz (valid in DSWx, inside the Sentinel-1 footprint, inside the common\n    NISAR L/S support): the same 35,326 km2 as the DSWx check.\n\nFeatures per pixel (radar only, no coordinates): for each of the 8 layers (band x pol x date) its dB, and for each of\nthe 4 band x pol its change (12 Sep minus 31 Aug); the mean of each of these 12 over 3, 7, 15 and 31 px windows;\nthe 7 x 7 spread of the 8 dB layers. Missing radar (NaN) is left out of window means; a pixel needs all 8 layers.\n\nSplit (leak-proof, as in research/forest_type_ingarss2026/beat_rf/leakcheck.py): blocks of 250 x 250 px (20 km) in a\nchessboard. Test = dark blocks. Training pixels come from light blocks and are >= 32 px (2.6 km) from any test\nblock, so no 31 px window reaches a test block. Two layouts: as made, and shifted by 125 px (10 km).\nTraining sample: up to 40,000 water + 40,000 not-water pixels of the teacher, numpy seed 0, same pixels for every\nlearned method in a layout.\n\nMethods (fixed list):\n  engine_L, engine_S   - the NISAR Pro v1 maps (not trained here)\n  rf_L, mlp_L          - learned, L-band features only\n  rf_LS, mlp_LS        - learned, L + S features\n  RF: 300 trees, sqrt features, leaf >= 2, balanced. MLP: scaler + MLPClassifier(256, 128), alpha 1e-3, early\n  stopping, seed 0 (the forest-study network).\nTeachers: 'dswx' (main) and 's2' (Sentinel-2 13 Sep, cloud-free pixels only).\n\nScores: F1 of water on test-block pixels, against DSWx (all scored pixels) and against Sentinel-2 (cloud-free scored\npixels). Paired block bootstrap over test blocks (1000 replicates, splitmix64 seed 0). Win = 95 % interval of\n(method minus engine) above 0. A model is never judged by its own teacher alone: the main claim is\n  mlp_LS taught by DSWx, judged by Sentinel-2, against engine_L and engine_S, in both layouts.\nThese are agreement scores with other products, not accuracy on the ground.\n\nRun (h5py rule for downloaded files): cd /tmp && python3 -E -P ~/Desktop/sar_analyzer/research/flood_ml_bihar/flood_ml.py\n",
+ "scored_pixels": 5519737,
+ "n_features": {
+  "L": 34,
+  "LS": 68
+ },
+ "scored_km2": 35326.3168,
+ "scored_acres": 8729323.899837306,
+ "layouts": {
+  "shift0": {
+   "test_blocks": 57,
+   "test_pixels": 2760109,
+   "train": {
+    "dswx": {
+     "train_water": 40000,
+     "train_dry": 40000
+    },
+    "s2": {
+     "train_water": 38877,
+     "train_dry": 40000
+    }
+   },
+   "judges": {
+    "dswx": {
+     "pixels": 2760109,
+     "km2": 17664.6976,
+     "acres": 4365042.294561506,
+     "water_share": 0.08090839890743445,
+     "runs": {
+      "engine_L": {
+       "f1": 0.7524,
+       "ci95": [
+        0.6513,
+        0.8078
+       ],
+       "precision": 0.6384,
+       "recall": 0.916,
+       "water_km2": 2050.7904000000003,
+       "water_acres": 506761.39699559374,
+       "minus_engine_S": -0.0661,
+       "minus_engine_S_ci95": [
+        -0.111,
+        -0.0437
+       ]
+      },
+      "engine_S": {
+       "f1": 0.8185,
+       "ci95": [
+        0.7565,
+        0.861
+       ],
+       "precision": 0.7437,
+       "recall": 0.9101,
+       "water_km2": 1749.0816,
+       "water_acres": 432207.5210978597,
+       "minus_engine_L": 0.0661,
+       "minus_engine_L_ci95": [
+        0.0437,
+        0.111
+       ]
+      },
+      "rf_L__dswx": {
+       "f1": 0.7956,
+       "ci95": [
+        0.7178,
+        0.8456
+       ],
+       "precision": 0.6699,
+       "recall": 0.9793,
+       "water_km2": 2089.3376000000003,
+       "water_acres": 516286.6185503019,
+       "minus_engine_L": 0.0431,
+       "minus_engine_L_ci95": [
+        0.0249,
+        0.0838
+       ],
+       "minus_engine_S": -0.0229,
+       "minus_engine_S_ci95": [
+        -0.0471,
+        -0.0057
+       ]
+      },
+      "rf_LS__dswx": {
+       "f1": 0.8388,
+       "ci95": [
+        0.7831,
+        0.8826
+       ],
+       "precision": 0.7285,
+       "recall": 0.9885,
+       "water_km2": 1939.1744,
+       "water_acres": 479180.47985893255,
+       "minus_engine_L": 0.0864,
+       "minus_engine_L_ci95": [
+        0.0592,
+        0.1423
+       ],
+       "minus_engine_S": 0.0203,
+       "minus_engine_S_ci95": [
+        0.0073,
+        0.0403
+       ]
+      },
+      "mlp_L__dswx": {
+       "f1": 0.7976,
+       "ci95": [
+        0.721,
+        0.847
+       ],
+       "precision": 0.6719,
+       "recall": 0.9812,
+       "water_km2": 2087.1104,
+       "water_acres": 515736.2653872538,
+       "minus_engine_L": 0.0452,
+       "minus_engine_L_ci95": [
+        0.0278,
+        0.0813
+       ],
+       "minus_engine_S": -0.0209,
+       "minus_engine_S_ci95": [
+        -0.0432,
+        -0.0049
+       ]
+      },
+      "mlp_LS__dswx": {
+       "f1": 0.8464,
+       "ci95": [
+        0.7951,
+        0.8856
+       ],
+       "precision": 0.7401,
+       "recall": 0.9882,
+       "water_km2": 1908.2688,
+       "water_acres": 471543.53898433753,
+       "minus_engine_L": 0.0939,
+       "minus_engine_L_ci95": [
+        0.0653,
+        0.1497
+       ],
+       "minus_engine_S": 0.0279,
+       "minus_engine_S_ci95": [
+        0.0145,
+        0.0466
+       ]
+      },
+      "rf_L__s2": {
+       "f1": 0.7718,
+       "ci95": [
+        0.6983,
+        0.8218
+       ],
+       "precision": 0.6391,
+       "recall": 0.974,
+       "water_km2": 2178.1824,
+       "water_acres": 538240.6490371786,
+       "minus_engine_L": 0.0194,
+       "minus_engine_L_ci95": [
+        -0.0006,
+        0.0642
+       ],
+       "minus_engine_S": -0.0467,
+       "minus_engine_S_ci95": [
+        -0.0659,
+        -0.0297
+       ]
+      },
+      "rf_LS__s2": {
+       "f1": 0.7927,
+       "ci95": [
+        0.7308,
+        0.8413
+       ],
+       "precision": 0.6629,
+       "recall": 0.9857,
+       "water_km2": 2125.1776,
+       "water_acres": 525142.8763464774,
+       "minus_engine_L": 0.0403,
+       "minus_engine_L_ci95": [
+        0.016,
+        0.0923
+       ],
+       "minus_engine_S": -0.0258,
+       "minus_engine_S_ci95": [
+        -0.0392,
+        -0.0096
+       ]
+      },
+      "mlp_L__s2": {
+       "f1": 0.769,
+       "ci95": [
+        0.7023,
+        0.8188
+       ],
+       "precision": 0.6547,
+       "recall": 0.9316,
+       "water_km2": 2033.5488,
+       "water_acres": 502500.9044057906,
+       "minus_engine_L": 0.0166,
+       "minus_engine_L_ci95": [
+        -0.004,
+        0.0608
+       ],
+       "minus_engine_S": -0.0495,
+       "minus_engine_S_ci95": [
+        -0.0652,
+        -0.0345
+       ]
+      },
+      "mlp_LS__s2": {
+       "f1": 0.8125,
+       "ci95": [
+        0.7559,
+        0.8574
+       ],
+       "precision": 0.6974,
+       "recall": 0.9731,
+       "water_km2": 1994.4256,
+       "water_acres": 492833.3501365011,
+       "minus_engine_L": 0.0601,
+       "minus_engine_L_ci95": [
+        0.0329,
+        0.1146
+       ],
+       "minus_engine_S": -0.006,
+       "minus_engine_S_ci95": [
+        -0.0166,
+        0.0105
+       ]
+      }
+     }
+    },
+    "s2": {
+     "pixels": 516699,
+     "km2": 3306.8736000000004,
+     "acres": 817146.3476832387,
+     "water_share": 0.14129502863369195,
+     "runs": {
+      "engine_L": {
+       "f1": 0.8766,
+       "ci95": [
+        0.6825,
+        0.9233
+       ],
+       "precision": 0.8446,
+       "recall": 0.9111,
+       "water_km2": 504.0256,
+       "water_acres": 124547.4511571452,
+       "minus_engine_S": -0.0265,
+       "minus_engine_S_ci95": [
+        -0.0838,
+        -0.0093
+       ]
+      },
+      "engine_S": {
+       "f1": 0.9031,
+       "ci95": [
+        0.7653,
+        0.9343
+       ],
+       "precision": 0.9186,
+       "recall": 0.8881,
+       "water_km2": 451.76320000000004,
+       "water_acres": 111633.12952079345,
+       "minus_engine_L": 0.0265,
+       "minus_engine_L_ci95": [
+        0.0093,
+        0.0838
+       ]
+      },
+      "rf_L__dswx": {
+       "f1": 0.9106,
+       "ci95": [
+        0.7626,
+        0.9475
+       ],
+       "precision": 0.8723,
+       "recall": 0.9524,
+       "water_km2": 510.15040000000005,
+       "water_acres": 126060.92235552738,
+       "minus_engine_L": 0.034,
+       "minus_engine_L_ci95": [
+        0.0216,
+        0.0798
+       ],
+       "minus_engine_S": 0.0075,
+       "minus_engine_S_ci95": [
+        -0.0186,
+        0.0217
+       ]
+      },
+      "rf_LS__dswx": {
+       "f1": 0.9339,
+       "ci95": [
+        0.8199,
+        0.9588
+       ],
+       "precision": 0.927,
+       "recall": 0.941,
+       "water_km2": 474.30400000000003,
+       "water_acres": 117203.0830847453,
+       "minus_engine_L": 0.0573,
+       "minus_engine_L_ci95": [
+        0.0347,
+        0.1394
+       ],
+       "minus_engine_S": 0.0308,
+       "minus_engine_S_ci95": [
+        0.0221,
+        0.0606
+       ]
+      },
+      "mlp_L__dswx": {
+       "f1": 0.9123,
+       "ci95": [
+        0.7644,
+        0.9478
+       ],
+       "precision": 0.8748,
+       "recall": 0.953,
+       "water_km2": 509.0176,
+       "water_acres": 125781.00135018396,
+       "minus_engine_L": 0.0357,
+       "minus_engine_L_ci95": [
+        0.022,
+        0.0879
+       ],
+       "minus_engine_S": 0.0092,
+       "minus_engine_S_ci95": [
+        -0.0138,
+        0.0253
+       ]
+      },
+      "mlp_LS__dswx": {
+       "f1": 0.935,
+       "ci95": [
+        0.8293,
+        0.9569
+       ],
+       "precision": 0.9358,
+       "recall": 0.9343,
+       "water_km2": 466.4832,
+       "water_acres": 115270.52111565127,
+       "minus_engine_L": 0.0585,
+       "minus_engine_L_ci95": [
+        0.0329,
+        0.1478
+       ],
+       "minus_engine_S": 0.0319,
+       "minus_engine_S_ci95": [
+        0.0205,
+        0.0683
+       ]
+      },
+      "rf_L__s2": {
+       "f1": 0.8978,
+       "ci95": [
+        0.7536,
+        0.9345
+       ],
+       "precision": 0.8402,
+       "recall": 0.964,
+       "water_km2": 536.0896,
+       "water_acres": 132470.63893550946,
+       "minus_engine_L": 0.0213,
+       "minus_engine_L_ci95": [
+        0.0067,
+        0.0807
+       ],
+       "minus_engine_S": -0.0053,
+       "minus_engine_S_ci95": [
+        -0.0278,
+        0.0145
+       ]
+      },
+      "rf_LS__s2": {
+       "f1": 0.9243,
+       "ci95": [
+        0.8153,
+        0.9492
+       ],
+       "precision": 0.8777,
+       "recall": 0.9761,
+       "water_km2": 519.6416,
+       "water_acres": 128406.24919690745,
+       "minus_engine_L": 0.0477,
+       "minus_engine_L_ci95": [
+        0.0254,
+        0.1335
+       ],
+       "minus_engine_S": 0.0212,
+       "minus_engine_S_ci95": [
+        0.0099,
+        0.0593
+       ]
+      },
+      "mlp_L__s2": {
+       "f1": 0.895,
+       "ci95": [
+        0.7541,
+        0.9285
+       ],
+       "precision": 0.8528,
+       "recall": 0.9415,
+       "water_km2": 515.8336,
+       "water_acres": 127465.27180606379,
+       "minus_engine_L": 0.0184,
+       "minus_engine_L_ci95": [
+        0.0035,
+        0.073
+       ],
+       "minus_engine_S": -0.0081,
+       "minus_engine_S_ci95": [
+        -0.0203,
+        0.0034
+       ]
+      },
+      "mlp_LS__s2": {
+       "f1": 0.9338,
+       "ci95": [
+        0.8318,
+        0.9535
+       ],
+       "precision": 0.9035,
+       "recall": 0.9662,
+       "water_km2": 499.66080000000005,
+       "water_acres": 123468.88547553954,
+       "minus_engine_L": 0.0572,
+       "minus_engine_L_ci95": [
+        0.0291,
+        0.1509
+       ],
+       "minus_engine_S": 0.0307,
+       "minus_engine_S_ci95": [
+        0.015,
+        0.0732
+       ]
+      }
+     }
+    }
+   }
+  },
+  "shift125": {
+   "test_blocks": 56,
+   "test_pixels": 2752184,
+   "train": {
+    "dswx": {
+     "train_water": 40000,
+     "train_dry": 40000
+    },
+    "s2": {
+     "train_water": 40000,
+     "train_dry": 40000
+    }
+   },
+   "judges": {
+    "dswx": {
+     "pixels": 2752184,
+     "km2": 17613.977600000002,
+     "acres": 4352509.108305313,
+     "water_share": 0.07106901282763071,
+     "runs": {
+      "engine_L": {
+       "f1": 0.7078,
+       "ci95": [
+        0.6033,
+        0.768
+       ],
+       "precision": 0.5812,
+       "recall": 0.905,
+       "water_km2": 1949.2672,
+       "water_acres": 481674.4653133198,
+       "minus_engine_S": -0.072,
+       "minus_engine_S_ci95": [
+        -0.11,
+        -0.0467
+       ]
+      },
+      "engine_S": {
+       "f1": 0.7798,
+       "ci95": [
+        0.7084,
+        0.8286
+       ],
+       "precision": 0.6861,
+       "recall": 0.9032,
+       "water_km2": 1647.7888,
+       "water_acres": 407177.5225014184,
+       "minus_engine_L": 0.072,
+       "minus_engine_L_ci95": [
+        0.0467,
+        0.11
+       ]
+      },
+      "rf_L__dswx": {
+       "f1": 0.7657,
+       "ci95": [
+        0.6707,
+        0.8258
+       ],
+       "precision": 0.6298,
+       "recall": 0.9762,
+       "water_km2": 1940.288,
+       "water_acres": 479455.6564404565,
+       "minus_engine_L": 0.0578,
+       "minus_engine_L_ci95": [
+        0.0371,
+        0.0917
+       ],
+       "minus_engine_S": -0.0142,
+       "minus_engine_S_ci95": [
+        -0.043,
+        0.011
+       ]
+      },
+      "rf_LS__dswx": {
+       "f1": 0.812,
+       "ci95": [
+        0.7362,
+        0.8608
+       ],
+       "precision": 0.6905,
+       "recall": 0.9855,
+       "water_km2": 1786.5984,
+       "water_acres": 441478.1252409278,
+       "minus_engine_L": 0.1042,
+       "minus_engine_L_ci95": [
+        0.0766,
+        0.151
+       ],
+       "minus_engine_S": 0.0322,
+       "minus_engine_S_ci95": [
+        0.015,
+        0.0551
+       ]
+      },
+      "mlp_L__dswx": {
+       "f1": 0.7762,
+       "ci95": [
+        0.6863,
+        0.8353
+       ],
+       "precision": 0.6457,
+       "recall": 0.9727,
+       "water_km2": 1885.76,
+       "water_acres": 465981.49279341794,
+       "minus_engine_L": 0.0683,
+       "minus_engine_L_ci95": [
+        0.0452,
+        0.1063
+       ],
+       "minus_engine_S": -0.0037,
+       "minus_engine_S_ci95": [
+        -0.0322,
+        0.0222
+       ]
+      },
+      "mlp_LS__dswx": {
+       "f1": 0.8372,
+       "ci95": [
+        0.7749,
+        0.8769
+       ],
+       "precision": 0.7331,
+       "recall": 0.9757,
+       "water_km2": 1666.0608,
+       "water_acres": 411692.6325028615,
+       "minus_engine_L": 0.1293,
+       "minus_engine_L_ci95": [
+        0.094,
+        0.1827
+       ],
+       "minus_engine_S": 0.0573,
+       "minus_engine_S_ci95": [
+        0.0389,
+        0.0838
+       ]
+      },
+      "rf_L__s2": {
+       "f1": 0.7258,
+       "ci95": [
+        0.6244,
+        0.7897
+       ],
+       "precision": 0.5773,
+       "recall": 0.9771,
+       "water_km2": 2118.6240000000003,
+       "water_acres": 523523.4463494625,
+       "minus_engine_L": 0.018,
+       "minus_engine_L_ci95": [
+        0.0032,
+        0.0433
+       ],
+       "minus_engine_S": -0.054,
+       "minus_engine_S_ci95": [
+        -0.0849,
+        -0.0285
+       ]
+      },
+      "rf_LS__s2": {
+       "f1": 0.7517,
+       "ci95": [
+        0.6694,
+        0.8114
+       ],
+       "precision": 0.6064,
+       "recall": 0.9883,
+       "water_km2": 2040.0768,
+       "water_acres": 504114.0085043797,
+       "minus_engine_L": 0.0438,
+       "minus_engine_L_ci95": [
+        0.0232,
+        0.0821
+       ],
+       "minus_engine_S": -0.0282,
+       "minus_engine_S_ci95": [
+        -0.0438,
+        -0.0106
+       ]
+      },
+      "mlp_L__s2": {
+       "f1": 0.7341,
+       "ci95": [
+        0.6459,
+        0.7911
+       ],
+       "precision": 0.6006,
+       "recall": 0.9441,
+       "water_km2": 1967.8656,
+       "water_acres": 486270.23051969236,
+       "minus_engine_L": 0.0263,
+       "minus_engine_L_ci95": [
+        0.0108,
+        0.0553
+       ],
+       "minus_engine_S": -0.0457,
+       "minus_engine_S_ci95": [
+        -0.068,
+        -0.0261
+       ]
+      },
+      "mlp_LS__s2": {
+       "f1": 0.7788,
+       "ci95": [
+        0.7042,
+        0.8295
+       ],
+       "precision": 0.6439,
+       "recall": 0.9852,
+       "water_km2": 1915.3344000000002,
+       "water_acres": 473289.4869498693,
+       "minus_engine_L": 0.071,
+       "minus_engine_L_ci95": [
+        0.044,
+        0.1143
+       ],
+       "minus_engine_S": -0.0011,
+       "minus_engine_S_ci95": [
+        -0.0165,
+        0.0147
+       ]
+      }
+     }
+    },
+    "s2": {
+     "pixels": 514973,
+     "km2": 3295.8272,
+     "acres": 814416.7225124888,
+     "water_share": 0.13157388833977704,
+     "runs": {
+      "engine_L": {
+       "f1": 0.8458,
+       "ci95": [
+        0.6905,
+        0.9009
+       ],
+       "precision": 0.8034,
+       "recall": 0.8929,
+       "water_km2": 481.9712,
+       "water_acres": 119097.6896632843,
+       "minus_engine_S": -0.0367,
+       "minus_engine_S_ci95": [
+        -0.0826,
+        -0.017
+       ]
+      },
+      "engine_S": {
+       "f1": 0.8824,
+       "ci95": [
+        0.7696,
+        0.9241
+       ],
+       "precision": 0.8918,
+       "recall": 0.8733,
+       "water_km2": 424.608,
+       "water_acres": 104922.93276558396,
+       "minus_engine_L": 0.0367,
+       "minus_engine_L_ci95": [
+        0.017,
+        0.0826
+       ]
+      },
+      "rf_L__dswx": {
+       "f1": 0.8714,
+       "ci95": [
+        0.7494,
+        0.927
+       ],
+       "precision": 0.8455,
+       "recall": 0.8989,
+       "water_km2": 461.0496,
+       "water_acres": 113927.84917476679,
+       "minus_engine_L": 0.0256,
+       "minus_engine_L_ci95": [
+        -0.0026,
+        0.0643
+       ],
+       "minus_engine_S": -0.011,
+       "minus_engine_S_ci95": [
+        -0.0506,
+        0.018
+       ]
+      },
+      "rf_LS__dswx": {
+       "f1": 0.901,
+       "ci95": [
+        0.8046,
+        0.9428
+       ],
+       "precision": 0.9026,
+       "recall": 0.8994,
+       "water_km2": 432.0896,
+       "water_acres": 106771.67658053561,
+       "minus_engine_L": 0.0552,
+       "minus_engine_L_ci95": [
+        0.0287,
+        0.1134
+       ],
+       "minus_engine_S": 0.0185,
+       "minus_engine_S_ci95": [
+        -0.0039,
+        0.0452
+       ]
+      },
+      "mlp_L__dswx": {
+       "f1": 0.8726,
+       "ci95": [
+        0.753,
+        0.9281
+       ],
+       "precision": 0.8556,
+       "recall": 0.8904,
+       "water_km2": 451.29600000000005,
+       "water_acres": 111517.68187452188,
+       "minus_engine_L": 0.0269,
+       "minus_engine_L_ci95": [
+        -0.0075,
+        0.077
+       ],
+       "minus_engine_S": -0.0098,
+       "minus_engine_S_ci95": [
+        -0.0485,
+        0.0226
+       ]
+      },
+      "mlp_LS__dswx": {
+       "f1": 0.8922,
+       "ci95": [
+        0.8085,
+        0.9283
+       ],
+       "precision": 0.9224,
+       "recall": 0.864,
+       "water_km2": 406.18240000000003,
+       "water_acres": 100369.86737358583,
+       "minus_engine_L": 0.0465,
+       "minus_engine_L_ci95": [
+        0.0108,
+        0.1161
+       ],
+       "minus_engine_S": 0.0098,
+       "minus_engine_S_ci95": [
+        -0.0196,
+        0.0467
+       ]
+      },
+      "rf_L__s2": {
+       "f1": 0.8694,
+       "ci95": [
+        0.7453,
+        0.9197
+       ],
+       "precision": 0.8035,
+       "recall": 0.9471,
+       "water_km2": 511.0976,
+       "water_acres": 126294.98059728343,
+       "minus_engine_L": 0.0236,
+       "minus_engine_L_ci95": [
+        0.0112,
+        0.0532
+       ],
+       "minus_engine_S": -0.013,
+       "minus_engine_S_ci95": [
+        -0.0499,
+        0.0106
+       ]
+      },
+      "rf_LS__s2": {
+       "f1": 0.8993,
+       "ci95": [
+        0.8069,
+        0.9383
+       ],
+       "precision": 0.8424,
+       "recall": 0.9644,
+       "water_km2": 496.4032,
+       "water_acres": 122663.91490085144,
+       "minus_engine_L": 0.0535,
+       "minus_engine_L_ci95": [
+        0.033,
+        0.114
+       ],
+       "minus_engine_S": 0.0168,
+       "minus_engine_S_ci95": [
+        -0.0024,
+        0.0464
+       ]
+      },
+      "mlp_L__s2": {
+       "f1": 0.8642,
+       "ci95": [
+        0.7596,
+        0.9141
+       ],
+       "precision": 0.8181,
+       "recall": 0.9158,
+       "water_km2": 485.4848,
+       "water_acres": 119965.9192222308,
+       "minus_engine_L": 0.0184,
+       "minus_engine_L_ci95": [
+        0.0012,
+        0.0664
+       ],
+       "minus_engine_S": -0.0183,
+       "minus_engine_S_ci95": [
+        -0.0398,
+        0.0039
+       ]
+      },
+      "mlp_LS__s2": {
+       "f1": 0.9102,
+       "ci95": [
+        0.8315,
+        0.9413
+       ],
+       "precision": 0.8687,
+       "recall": 0.9559,
+       "water_km2": 477.184,
+       "water_acres": 117914.74665765227,
+       "minus_engine_L": 0.0644,
+       "minus_engine_L_ci95": [
+        0.0358,
+        0.1438
+       ],
+       "minus_engine_S": 0.0277,
+       "minus_engine_S_ci95": [
+        0.009,
+        0.0678
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

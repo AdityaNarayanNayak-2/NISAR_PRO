@@ -1,0 +1,14 @@
+[package]
+name = "covclass"
+version = "0.1.0"
+edition = "2021"
+description = "Covariance-matrix forest-type classifiers (Wishart, Bures-Wasserstein, geometric-median filter, Potts MRF) on the InGARSS 2026 Phase II setup"
+
+[dependencies]
+num-complex = "0.4"
+rayon = "1.8"
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+debug = false

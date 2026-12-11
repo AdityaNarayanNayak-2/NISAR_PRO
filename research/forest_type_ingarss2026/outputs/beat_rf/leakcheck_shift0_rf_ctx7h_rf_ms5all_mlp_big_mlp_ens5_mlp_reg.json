@@ -1,0 +1,188 @@
+{
+ "design": "Leak-proof check of the selected method against the hackathon random forest.\n\nWhy: on the hackathon chessboard every 5 km test square touches training squares on all four sides. With windows up to\n61 px (4.9 km) a test pixel near an edge sees almost the same landscape as training pixels just across it, so a model\ncan partly copy a nearby training label. The selected method scored 0.344 raw on validation (squares that touch only at\ncorners) but 0.498 raw on test, a much bigger jump than the RF's (0.209 -> 0.272).\n\nDesign (fixed before running):\n  * Blocks of 4 x 4 hackathon squares (about 20 km). Test = dark blocks; training pool = light-block pixels at least\n    BUFFER px (chessboard distance) from any test-block pixel, so no window of up to 61 px reaches a test block.\n  * Up to 3,000 training pixels per class, numpy seed 0, the same pixels for every method.\n  * Methods: hackathon RF (ctx7h) raw; RF + Gaussian 12 strict; selected MLP (mlp_big) raw; selected MLP + Gaussian 12\n    strict (the selected post-processing). Strict = smoothing sources only inside test blocks.\n  * Score: macro-F1 on all labelled valid test-block pixels; paired block bootstrap over test blocks (1000 replicates,\n    splitmix64 seed 0). Win = interval of (method minus RF raw) above 0.\n",
+ "block_squares": 4,
+ "buffer_px": 32,
+ "train_pixels": 28981,
+ "test_pixels": 461014,
+ "test_blocks": 28,
+ "per_class": {
+  "5": {
+   "train": 3000,
+   "test": 142076
+  },
+  "14": {
+   "train": 3000,
+   "test": 71299
+  },
+  "16": {
+   "train": 3000,
+   "test": 18043
+  },
+  "29": {
+   "train": 452,
+   "test": 345
+  },
+  "33": {
+   "train": 565,
+   "test": 10860
+  },
+  "34": {
+   "train": 3000,
+   "test": 25413
+  },
+  "36": {
+   "train": 3000,
+   "test": 106930
+  },
+  "37": {
+   "train": 3000,
+   "test": 26285
+  },
+  "83": {
+   "train": 1209,
+   "test": 12338
+  },
+  "85": {
+   "train": 3000,
+   "test": 10475
+  },
+  "90": {
+   "train": 747,
+   "test": 610
+  },
+  "93": {
+   "train": 1524,
+   "test": 7903
+  },
+  "126": {
+   "train": 3000,
+   "test": 25545
+  },
+  "127": {
+   "train": 484,
+   "test": 2892
+  }
+ },
+ "runs": {
+  "rf_ctx7h__raw": {
+   "macro_f1": 0.1992,
+   "ci95": [
+    0.1509,
+    0.218
+   ],
+   "minus_rf_raw": 0.0,
+   "minus_rf_raw_ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "rf_ctx7h__gauss12_strict": {
+   "macro_f1": 0.2223,
+   "ci95": [
+    0.1629,
+    0.2402
+   ],
+   "minus_rf_raw": 0.0231,
+   "minus_rf_raw_ci95": [
+    -0.0095,
+    0.0466
+   ]
+  },
+  "rf_ms5all__raw": {
+   "macro_f1": 0.2064,
+   "ci95": [
+    0.1652,
+    0.2295
+   ],
+   "minus_rf_raw": 0.0072,
+   "minus_rf_raw_ci95": [
+    -0.0193,
+    0.0467
+   ]
+  },
+  "rf_ms5all__gauss12_strict": {
+   "macro_f1": 0.2275,
+   "ci95": [
+    0.1637,
+    0.2523
+   ],
+   "minus_rf_raw": 0.0283,
+   "minus_rf_raw_ci95": [
+    -0.0205,
+    0.0725
+   ]
+  },
+  "mlp_big__raw": {
+   "macro_f1": 0.2557,
+   "ci95": [
+    0.1813,
+    0.2751
+   ],
+   "minus_rf_raw": 0.0565,
+   "minus_rf_raw_ci95": [
+    0.0172,
+    0.0794
+   ]
+  },
+  "mlp_big__gauss12_strict": {
+   "macro_f1": 0.2277,
+   "ci95": [
+    0.1702,
+    0.2525
+   ],
+   "minus_rf_raw": 0.0285,
+   "minus_rf_raw_ci95": [
+    -0.0112,
+    0.0705
+   ]
+  },
+  "mlp_ens5__raw": {
+   "macro_f1": 0.2718,
+   "ci95": [
+    0.1926,
+    0.2974
+   ],
+   "minus_rf_raw": 0.0725,
+   "minus_rf_raw_ci95": [
+    0.0292,
+    0.1013
+   ]
+  },
+  "mlp_ens5__gauss12_strict": {
+   "macro_f1": 0.2606,
+   "ci95": [
+    0.1766,
+    0.2879
+   ],
+   "minus_rf_raw": 0.0613,
+   "minus_rf_raw_ci95": [
+    0.0082,
+    0.1004
+   ]
+  },
+  "mlp_reg__raw": {
+   "macro_f1": 0.2658,
+   "ci95": [
+    0.1817,
+    0.2884
+   ],
+   "minus_rf_raw": 0.0666,
+   "minus_rf_raw_ci95": [
+    0.0208,
+    0.0892
+   ]
+  },
+  "mlp_reg__gauss12_strict": {
+   "macro_f1": 0.2623,
+   "ci95": [
+    0.176,
+    0.2876
+   ],
+   "minus_rf_raw": 0.0631,
+   "minus_rf_raw_ci95": [
+    0.0094,
+    0.099
+   ]
+  }
+ }
+}

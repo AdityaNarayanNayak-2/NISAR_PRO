@@ -84,17 +84,17 @@ function SinceLast({ periods, run }) {
     return (
       <tr key={label}>
         <td>{label}</td>
-        <td className="num">{formatArea(b.km2, b.acres).km2}</td>
-        <td className="num">{formatArea(a.km2, a.acres).km2}</td>
-        <td className="num"><b>{d >= 0 ? '+' : '−'}{f.km2}</b><span className="area-cell"><span className="a">{d >= 0 ? '+' : '−'}{f.acres}</span></span></td>
+        <td className="num sl-pair"><span>{formatArea(b.km2, b.acres).km2}</span><span>→ {formatArea(a.km2, a.acres).km2}</span></td>
+        <td className="num sl-change"><b>{d >= 0 ? '+' : '−'}{f.km2}</b><span className="a">{d >= 0 ? '+' : '−'}{f.acres}</span></td>
       </tr>
     )
   }
   return (
     <div className="sec">
       <h3>Since the last period <span className="muted">computed</span></h3>
-      <table className="ctable">
-        <thead><tr><th /><th>{formatShortDate(prev.from)} → {formatShortDate(prev.to)}</th><th>{formatShortDate(cur.from)} → {formatShortDate(cur.to)}</th><th>Change</th></tr></thead>
+      <p className="sl-periods">{formatShortDate(prev.from)} → {formatShortDate(prev.to)}, then {formatShortDate(cur.from)} → {formatShortDate(cur.to)}</p>
+      <table className="ctable since-last">
+        <thead><tr><th /><th>Before → now</th><th>Change</th></tr></thead>
         <tbody>
           {row('Flood extent', cur.gain, prev.gain)}
           {row('Water loss', cur.loss, prev.loss)}
@@ -111,12 +111,14 @@ export function TimeSeriesView({ run }) {
   const runs = useRunStore((s) => s.runs)
   const open = useRunStore((s) => s.open)
   const periods = useMemo(() => periodsFor(runs, run), [runs, run])
+  const longer = useMemo(() => periodsFor(runs, run, { all: true }).filter((p) => !periods.some((q) => q.id === p.id)), [runs, run, periods])
   return withReport(rep, (r) => (
     <>
       <SinceLast periods={periods} run={run} />
       <div className="sec">
         <h3>Flood extent over time <span className="muted">{r.band}-band, this frame</span></h3>
         {periods.length >= 2 ? <TrendChart periods={periods} openId={run.id} /> : <div className="muted">A trend needs two periods on this frame. Process another pair of the same track and frame.</div>}
+        {longer.length > 0 && <div className="foot">Left out so periods do not overlap: {longer.map((p) => `${formatShortDate(p.from)} → ${formatShortDate(p.to)}`).join(', ')} (skips a pass). Runs with other settings are not mixed in.</div>}
       </div>
       {periods.length > 0 && (
         <div className="sec">

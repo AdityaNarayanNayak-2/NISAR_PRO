@@ -1,0 +1,49 @@
+{
+ "box_order": "west, south, east, north",
+ "boxes": [
+  [
+   84.44491804529946,
+   23.216529471090816,
+   87.8837752386451,
+   26.279522433274863
+  ],
+  [
+   84.45268783805057,
+   23.242631817856857,
+   87.87636946564655,
+   26.25351795099769
+  ],
+  [
+   92.53090988999728,
+   25.460531468618647,
+   95.37965271492976,
+   27.413629189069436
+  ],
+  [
+   93.29806701795977,
+   26.12461492405657,
+   96.15283709858792,
+   28.054349229994944
+  ]
+ ],
+ "dem": [
+  "Copernicus_DSM_COG_10_N26_00_E093_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N26_00_E094_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N26_00_E095_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N26_00_E096_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N27_00_E093_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N27_00_E094_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N27_00_E095_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N27_00_E096_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N28_00_E093_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N28_00_E094_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N28_00_E095_00_DEM.tif",
+  "Copernicus_DSM_COG_10_N28_00_E096_00_DEM.tif"
+ ],
+ "encoding": "terrarium",
+ "maxzoom": 10,
+ "minzoom": 6,
+ "note": "Surface heights (trees and buildings included), not NISAR data.",
+ "source": "Copernicus DEM GLO-30 (ESA, AWS Open Data) or the DEM files given",
+ "tile_size": 256
+}

@@ -618,6 +618,21 @@ pub fn png_ramp(path: &Path, a: &Array2<f32>, lo: f32, hi: f32, stops: &[(f32, [
     Ok(())
 }
 
+/// Value PNG for software, not for eyes: centimetres as R·256 + G (0–655.35 m), alpha 255 where
+/// the value is finite, 0 elsewhere. The dashboard reads it back for colouring and the cursor readout.
+pub fn png_value_cm(path: &Path, a: &Array2<f32>) -> Result<()> {
+    let (h, w) = a.dim();
+    let mut img = image::RgbaImage::new(w as u32, h as u32);
+    for ((r, c), &v) in a.indexed_iter() {
+        if v.is_finite() {
+            let cm = (v.max(0.0) * 100.0).round().min(65535.0) as u32;
+            img.put_pixel(c as u32, r as u32, image::Rgba([(cm >> 8) as u8, (cm & 255) as u8, 0, 255]));
+        }
+    }
+    img.save(path).with_context(|| format!("cannot write {}", path.display()))?;
+    Ok(())
+}
+
 /// Class PNG: value -> RGBA; values not listed are transparent.
 pub fn png_classes(path: &Path, a: &Array2<u8>, palette: &[(u8, [u8; 4])]) -> Result<()> {
     let (h, w) = a.dim();
@@ -709,5 +724,70 @@ pub fn dem_on_grid(paths: &[std::path::PathBuf], g: &Grid) -> Result<Array2<f32>
             };
         });
     }
+    Ok(out)
+}
+
+// ───────────────────────────── class maps (reference labels) ─────────────────────────────
+
+/// Class codes from a reference GeoTIFF, nearest neighbour at the pixel centres of `g`. The map
+/// may be on the grid's EPSG, EPSG:4326 or any UTM zone (e.g. a zone-44 map under a zone-43 radar
+/// grid). Pixels outside the map, or equal to its nodata value, are 255.
+pub fn classes_on_grid(path: &Path, g: &Grid) -> Result<Array2<u8>> {
+    let info = tif_info(path).with_context(|| format!("reference map {}", path.display()))?;
+    let dg = info.grid;
+    let utm = match dg.epsg {
+        e if e == g.epsg => None,
+        4326 => Some(None),
+        32601..=32660 => Some(Some((dg.epsg - 32600) as i32)),
+        32701..=32760 => Some(Some(-((dg.epsg - 32700) as i32))),
+        e => bail!("reference map {} is EPSG:{e}; give it on EPSG:{}, EPSG:4326 or a UTM zone", path.display(), g.epsg),
+    };
+    let pos: Vec<(f64, f64)> = (0..g.rows * g.cols)
+        .into_par_iter()
+        .map(|i| {
+            let (r, c) = ((i / g.cols) as f64 + 0.5, (i % g.cols) as f64 + 0.5);
+            let (x, y) = match utm {
+                None => (g.x_ul + c * g.dx, g.y_ul - r * g.dy),
+                Some(z) => match g.latlon(r, c) {
+                    None => (f64::NAN, f64::NAN),
+                    Some((la, lo)) => match z {
+                        None => (lo, la),
+                        Some(zone) => {
+                            let (x, mut y) = latlon_to_utm(la, lo, zone.abs());
+                            if zone < 0 && y < 0.0 {
+                                y += 10_000_000.0;
+                            }
+                            (x, y)
+                        }
+                    },
+                },
+            };
+            ((dg.y_ul - y) / dg.dy, (x - dg.x_ul) / dg.dx)
+        })
+        .collect();
+    let inside = |q: &(f64, f64)| q.0 >= 0.0 && q.1 >= 0.0 && q.0 < dg.rows as f64 && q.1 < dg.cols as f64;
+    let mut out = Array2::<u8>::from_elem((g.rows, g.cols), 255);
+    let (mut r0, mut r1, mut c0, mut c1) = (usize::MAX, 0usize, usize::MAX, 0usize);
+    for q in pos.iter().filter(|q| inside(q)) {
+        r0 = r0.min(q.0 as usize);
+        r1 = r1.max(q.0 as usize + 1);
+        c0 = c0.min(q.1 as usize);
+        c1 = c1.max(q.1 as usize + 1);
+    }
+    if r0 >= r1 {
+        bail!("reference map {} does not overlap the radar area", path.display());
+    }
+    let win = tif_read(path, &info, r0, r1, c0, c1)?;
+    let wc = c1 - c0;
+    let nod = info.nodata;
+    out.as_slice_mut().expect("standard layout").par_iter_mut().zip(pos.par_iter()).for_each(|(o, q)| {
+        if !inside(q) {
+            return;
+        }
+        let v = win[(q.0 as usize - r0) * wc + (q.1 as usize - c0)];
+        if v.is_finite() && (0.0..255.0).contains(&v) && nod.is_none_or(|nd| (v as f64 - nd).abs() > 1e-9) {
+            *o = v as u8;
+        }
+    });
     Ok(out)
 }

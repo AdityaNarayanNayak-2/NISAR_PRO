@@ -1,0 +1,313 @@
+{
+ "source": "InGARSS 2026 Phase II hackathon (4 Dec 2026) and after-hackathon tests; research/forest_type_ingarss2026",
+ "area": "Western Ghats, Karnataka",
+ "grid_m": 80,
+ "classes_n": 14,
+ "train_pixels": 36380,
+ "test_pixels": 434447,
+ "split": "chessboard of about 5 km squares: training pixels only from light squares, scores only on dark squares",
+ "score": "macro-F1 agreement with the organisers' forest-type map (not a field survey); 95 % interval from 1,000 resamples of the 276 test squares",
+ "channels_rf": [
+  {
+   "key": "L_DP_0902",
+   "label": "L-band HH+HV, 2 Sep",
+   "macro_f1": 0.1524,
+   "ci95": [
+    0.1299,
+    0.1668
+   ]
+  },
+  {
+   "key": "S_DP_0902",
+   "label": "S-band HH+HV, 2 Sep",
+   "macro_f1": 0.1566,
+   "ci95": [
+    0.1325,
+    0.1717
+   ]
+  },
+  {
+   "key": "LS_DP_0902",
+   "label": "L + S, 2 Sep",
+   "macro_f1": 0.2722,
+   "ci95": [
+    0.2289,
+    0.294
+   ]
+  },
+  {
+   "key": "L_DPfromFP_0918",
+   "label": "L-band HH+HV from full-pol, 18 Sep",
+   "macro_f1": 0.1629,
+   "ci95": [
+    0.1362,
+    0.1801
+   ]
+  },
+  {
+   "key": "L_FP_0918",
+   "label": "L-band full-pol, 18 Sep",
+   "macro_f1": 0.2444,
+   "ci95": [
+    0.205,
+    0.266
+   ]
+  }
+ ],
+ "methods_ls": [
+  {
+   "key": "rf",
+   "label": "Random forest, 7\u00d77 window (hackathon)",
+   "macro_f1": 0.2722,
+   "ci95": [
+    0.2289,
+    0.294
+   ]
+  },
+  {
+   "key": "tsqda",
+   "label": "Tangent-space QDA (covariance matrix)",
+   "macro_f1": 0.2006,
+   "ci95": [
+    0.1688,
+    0.221
+   ]
+  },
+  {
+   "key": "wishart",
+   "label": "Wishart classifier (covariance matrix)",
+   "macro_f1": 0.1644,
+   "ci95": [
+    0.1364,
+    0.1809
+   ]
+  },
+  {
+   "key": "bw",
+   "label": "Bures-Wasserstein nearest centre",
+   "macro_f1": 0.1584,
+   "ci95": [
+    0.1324,
+    0.1739
+   ]
+  },
+  {
+   "key": "gemini",
+   "label": "Geometric median + MRF pipeline",
+   "macro_f1": 0.1329,
+   "ci95": [
+    0.1113,
+    0.1485
+   ]
+  }
+ ],
+ "classes_rf_ls": [
+  {
+   "code": 5,
+   "name": "West Coast tropical evergreen",
+   "colour": "#00441b",
+   "f1": 0.57,
+   "test_pixels": 133764,
+   "train_pixels": 3000
+  },
+  {
+   "code": 14,
+   "name": "West Coast semi-evergreen",
+   "colour": "#238b45",
+   "f1": 0.259,
+   "test_pixels": 66032,
+   "train_pixels": 3000
+  },
+  {
+   "code": 16,
+   "name": "Secondary evergreen Dipterocarp",
+   "colour": "#74c476",
+   "f1": 0.33,
+   "test_pixels": 15966,
+   "train_pixels": 3000
+  },
+  {
+   "code": 29,
+   "name": "Lateritic semi-evergreen",
+   "colour": "#c7e9c0",
+   "f1": 0.218,
+   "test_pixels": 586,
+   "train_pixels": 451
+  },
+  {
+   "code": 33,
+   "name": "Very moist teak",
+   "colour": "#8c510a",
+   "f1": 0.27,
+   "test_pixels": 6008,
+   "train_pixels": 3000
+  },
+  {
+   "code": 34,
+   "name": "Moist teak",
+   "colour": "#bf812d",
+   "f1": 0.2,
+   "test_pixels": 16057,
+   "train_pixels": 3000
+  },
+  {
+   "code": 36,
+   "name": "Southern moist mixed deciduous",
+   "colour": "#dfc27d",
+   "f1": 0.306,
+   "test_pixels": 119178,
+   "train_pixels": 3000
+  },
+  {
+   "code": 37,
+   "name": "Secondary moist mixed deciduous",
+   "colour": "#f6e8c3",
+   "f1": 0.274,
+   "test_pixels": 28100,
+   "train_pixels": 3000
+  },
+  {
+   "code": 83,
+   "name": "Dry teak",
+   "colour": "#e31a1c",
+   "f1": 0.354,
+   "test_pixels": 8704,
+   "train_pixels": 3000
+  },
+  {
+   "code": 85,
+   "name": "Southern dry mixed deciduous",
+   "colour": "#fb9a99",
+   "f1": 0.359,
+   "test_pixels": 10063,
+   "train_pixels": 3000
+  },
+  {
+   "code": 90,
+   "name": "Dry deciduous scrub",
+   "colour": "#ff7f00",
+   "f1": 0.091,
+   "test_pixels": 1050,
+   "train_pixels": 797
+  },
+  {
+   "code": 93,
+   "name": "Dry grassland",
+   "colour": "#ffff99",
+   "f1": 0.217,
+   "test_pixels": 6758,
+   "train_pixels": 3000
+  },
+  {
+   "code": 126,
+   "name": "Nilgiri subtropical hill",
+   "colour": "#1f78b4",
+   "f1": 0.205,
+   "test_pixels": 19824,
+   "train_pixels": 3000
+  },
+  {
+   "code": 127,
+   "name": "Sub-tropical hill savannah",
+   "colour": "#a6cee3",
+   "f1": 0.156,
+   "test_pixels": 2357,
+   "train_pixels": 2132
+  }
+ ],
+ "after_hackathon": {
+  "test": "20 km blocks; training pixels at least 2.6 km from every test block; all methods retrained on the same pixels",
+  "layouts": [
+   {
+    "layout": "blocks as made",
+    "train_pixels": 28981,
+    "test_pixels": 461014,
+    "test_blocks": 28,
+    "rows": [
+     {
+      "key": "rf",
+      "label": "Random forest, 7\u00d77 window (hackathon)",
+      "macro_f1": 0.1992,
+      "ci95": [
+       0.1509,
+       0.218
+      ]
+     },
+     {
+      "key": "rfms",
+      "label": "Random forest, multi-scale features",
+      "macro_f1": 0.2064,
+      "ci95": [
+       0.1652,
+       0.2295
+      ],
+      "minus_rf": 0.0072,
+      "minus_rf_ci95": [
+       -0.0193,
+       0.0467
+      ]
+     },
+     {
+      "key": "mlp",
+      "label": "Neural network (MLP), multi-scale features",
+      "macro_f1": 0.2557,
+      "ci95": [
+       0.1813,
+       0.2751
+      ],
+      "minus_rf": 0.0565,
+      "minus_rf_ci95": [
+       0.0172,
+       0.0794
+      ]
+     }
+    ]
+   },
+   {
+    "layout": "blocks shifted by 2 squares",
+    "train_pixels": 33942,
+    "test_pixels": 444474,
+    "test_blocks": 26,
+    "rows": [
+     {
+      "key": "rf",
+      "label": "Random forest, 7\u00d77 window (hackathon)",
+      "macro_f1": 0.1744,
+      "ci95": [
+       0.1258,
+       0.189
+      ]
+     },
+     {
+      "key": "rfms",
+      "label": "Random forest, multi-scale features",
+      "macro_f1": 0.195,
+      "ci95": [
+       0.1504,
+       0.1997
+      ],
+      "minus_rf": 0.0206,
+      "minus_rf_ci95": [
+       -0.0078,
+       0.0395
+      ]
+     },
+     {
+      "key": "mlp",
+      "label": "Neural network (MLP), multi-scale features",
+      "macro_f1": 0.2236,
+      "ci95": [
+       0.1649,
+       0.2347
+      ],
+      "minus_rf": 0.0492,
+      "minus_rf_ci95": [
+       0.0176,
+       0.0645
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

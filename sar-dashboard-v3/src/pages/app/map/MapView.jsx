@@ -11,12 +11,14 @@ import AreaCard from './AreaCard'
 import { regionList, hotspots } from '../lib/regions'
 import { mapHandle, fitBbox, freePadding } from './mapHandle'
 import { granuleTrackFrame } from '../lib/report'
+import { localTerrain } from '../lib/depth'
 import { runStatus } from '../lib/gateway'
 
 // Dark satellite basemap: Esri World Imagery, desaturated and dimmed so the flood classes carry
 // the colour, with Esri boundaries and place names on top. "Plain" hides the imagery.
 // Offline, tiles simply don't load; the dark background and our layers still work.
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services'
+const HILLSHADE_PAINT = { 'hillshade-shadow-color': 'rgba(0,0,0,0.55)', 'hillshade-highlight-color': 'rgba(255,255,255,0.10)', 'hillshade-accent-color': 'rgba(0,0,0,0.25)', 'hillshade-exaggeration': 0.45 }
 const STYLE = {
   version: 8,
   sources: {
@@ -30,7 +32,7 @@ const STYLE = {
   layers: [
     { id: 'background', type: 'background', paint: { 'background-color': '#0b0c0e' } },
     { id: 'imagery', type: 'raster', source: 'imagery', paint: { 'raster-brightness-max': 0.55, 'raster-contrast': 0.22, 'raster-saturation': -0.72, 'raster-fade-duration': 150 } },
-    { id: 'hillshade', type: 'hillshade', source: 'demShade', layout: { visibility: 'none' }, paint: { 'hillshade-shadow-color': 'rgba(0,0,0,0.55)', 'hillshade-highlight-color': 'rgba(255,255,255,0.10)', 'hillshade-accent-color': 'rgba(0,0,0,0.25)', 'hillshade-exaggeration': 0.45 } },
+    { id: 'hillshade', type: 'hillshade', source: 'demShade', layout: { visibility: 'none' }, paint: HILLSHADE_PAINT },
     { id: 'labels', type: 'raster', source: 'labels', paint: { 'raster-opacity': 0.5, 'raster-fade-duration': 150 } },
   ],
 }
@@ -76,7 +78,7 @@ export default function MapView() {
   const run = useRunStore((s) => s.runs.find((r) => r.id === s.openId))
   const regions = useRunStore((s) => (s.openId ? s.regions[s.openId] : null))
   const loadRegions = useRunStore((s) => s.loadRegions)
-  const { phase, layers, opacity, selectedRegionId, selectRegion, setCursor, resetForRun, setViewBounds, picking, preview, aoi, basemap, labels, facilities, terrain, exaggeration, hydroImage } = useMapStore()
+  const { phase, layers, opacity, selectedRegionId, selectRegion, setCursor, resetForRun, setViewBounds, picking, preview, aoi, basemap, labels, facilities, terrain, exaggeration, hydroImage, depthImage, setTerrainInfo } = useMapStore()
   const fitted = useRef(null)
   const classUrl = useRef(null)
 
@@ -95,7 +97,7 @@ export default function MapView() {
     m.on('error', () => {}) // missing basemap tiles (offline) are not an error for the user
     m.on('load', () => setMap(m))
     m.on('zoomend', () => {
-      for (const id of ['run-radar', 'run-classes']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-resampling', resampling(m))
+      for (const id of ['run-radar', 'run-classes', 'depth-img']) if (m.getLayer(id)) m.setPaintProperty(id, 'raster-resampling', resampling(m))
     })
     mapHandle.current = m
     let raf = 0
@@ -117,12 +119,34 @@ export default function MapView() {
   }, [map, labels])
 
   // 3D: terrain mesh + hill shading + sky, map tilted; right-drag (or Ctrl+drag) rotates and tilts.
+  // Elevation: local Copernicus DEM GLO-30 tiles when a depth run made them for this place (same DEM
+  // as the depth estimate, works offline), else Mapzen's SRTM tiles from the internet.
   // 2D stays exactly as before (flat, north up, no rotation).
+  const runBboxKey = run?.bbox ? [run.bbox.west, run.bbox.south, run.bbox.east, run.bbox.north].join(',') : ''
   useEffect(() => {
     if (!map) return
+    let cancelled = false
+    const hide = () => { for (const id of ['hillshade', 'hillshade-local']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none') }
     if (terrain) {
-      map.setTerrain({ source: 'dem', exaggeration })
-      if (map.getLayer('hillshade')) map.setLayoutProperty('hillshade', 'visibility', 'visible')
+      const [w, so, e, n] = runBboxKey ? runBboxKey.split(',').map(Number) : []
+      localTerrain(runBboxKey ? { west: w, south: so, east: e, north: n } : null, mode).then((local) => {
+        if (cancelled) return
+        const key = local ? `${local.tiles}|${local.bounds.join(',')}` : null
+        if (local && map.getSource('demLocal')?._ws_key !== key) {
+          if (map.getTerrain()?.source === 'demLocal') map.setTerrain(null)
+          if (map.getLayer('hillshade-local')) map.removeLayer('hillshade-local')
+          for (const id of ['demLocal', 'demLocalShade']) if (map.getSource(id)) map.removeSource(id)
+          const src = { type: 'raster-dem', tiles: [local.tiles], encoding: 'terrarium', tileSize: 256, minzoom: local.minzoom, maxzoom: local.maxzoom, bounds: local.bounds }
+          map.addSource('demLocal', { ...src, attribution: 'Elevation: Copernicus DEM GLO-30 (ESA, AWS Open Data)' })
+          map.addSource('demLocalShade', { ...src })
+          map.getSource('demLocal')._ws_key = key
+          map.addLayer({ id: 'hillshade-local', type: 'hillshade', source: 'demLocalShade', layout: { visibility: 'none' }, paint: HILLSHADE_PAINT }, 'hillshade')
+        }
+        hide()
+        map.setTerrain({ source: local ? 'demLocal' : 'dem', exaggeration })
+        map.setLayoutProperty(local ? 'hillshade-local' : 'hillshade', 'visibility', 'visible')
+        setTerrainInfo({ local: !!local, label: local ? 'Copernicus DEM GLO-30' : 'SRTM (Mapzen terrain tiles, internet)' })
+      })
       map.setSky?.({ 'sky-color': '#0b0c0e', 'horizon-color': '#1b1d22', 'fog-color': '#0b0c0e', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.4 })
       map.setMaxPitch(80)
       map.dragRotate.enable()
@@ -130,12 +154,13 @@ export default function MapView() {
       if (map.getPitch() < 30) map.easeTo({ pitch: 62, bearing: -18, duration: 1200 })
     } else {
       map.setTerrain(null)
-      if (map.getLayer('hillshade')) map.setLayoutProperty('hillshade', 'visibility', 'none')
+      hide()
       map.dragRotate.disable()
       map.touchZoomRotate.disableRotation()
       if (map.getPitch() > 0 || map.getBearing() !== 0) map.easeTo({ pitch: 0, bearing: 0, duration: 800 })
     }
-  }, [map, terrain, exaggeration])
+    return () => { cancelled = true }
+  }, [map, terrain, exaggeration, runBboxKey, mode, depthImage, setTerrainInfo])
 
   // New run: reset view state, fetch regions, fit bounds once.
   useEffect(() => {
@@ -233,8 +258,9 @@ export default function MapView() {
     if (!map) return
     const a = run?.artifacts || {}
     const url = phase === 'baseline' ? a.baseline_preview : a.active_preview
-    setImage(map, 'run-radar', gatewayUrl(url, mode), run?.bbox, phase === 'detected' ? 0.65 : 1, layers.radar !== false || phase !== 'detected')
-  }, [map, run, phase, layers.radar, mode])
+    // Under the depth colours the radar is only context, so it steps back.
+    setImage(map, 'run-radar', gatewayUrl(url, mode), run?.bbox, phase === 'detected' ? (depthImage ? 0.32 : 0.65) : 1, layers.radar !== false || phase !== 'detected')
+  }, [map, run, phase, layers.radar, mode, depthImage])
 
   // Class overlay, repainted when classes are switched.
   useEffect(() => {
@@ -249,7 +275,7 @@ export default function MapView() {
     paintClasses(url, visible)
       .then((blobUrl) => {
         if (cancelled) return URL.revokeObjectURL(blobUrl)
-        setImage(map, 'run-classes', blobUrl, run.bbox, opacity, phase === 'detected')
+        setImage(map, 'run-classes', blobUrl, run.bbox, opacity, phase === 'detected' && !useMapStore.getState().depthImage)
         if (classUrl.current) setTimeout(((old) => () => URL.revokeObjectURL(old))(classUrl.current), 1000)
         classUrl.current = blobUrl
       })
@@ -262,8 +288,19 @@ export default function MapView() {
   useEffect(() => {
     if (!map?.getLayer('run-classes')) return
     map.setPaintProperty('run-classes', 'raster-opacity', opacity)
-    map.setLayoutProperty('run-classes', 'visibility', phase === 'detected' ? 'visible' : 'none')
-  }, [map, opacity, phase])
+    map.setLayoutProperty('run-classes', 'visibility', phase === 'detected' && !depthImage ? 'visible' : 'none')
+  }, [map, opacity, phase, depthImage])
+
+  // Depth view: the coloured depth estimate (already on Web Mercator, see lib/depth.js) in place of the classes.
+  useEffect(() => {
+    if (!map) return
+    const src = map.getSource('depth-img')
+    if (src && depthImage?.url && src._ws_url !== depthImage.url) {
+      if (map.getLayer('depth-img')) map.removeLayer('depth-img')
+      map.removeSource('depth-img')
+    }
+    setImage(map, 'depth-img', depthImage?.url || null, depthImage?.bbox, depthImage?.opacity ?? 0.92, !!depthImage && phase === 'detected')
+  }, [map, depthImage, phase])
 
   // Hydro tools: one nisar_hydro picture (already re-gridded to Web Mercator by lib/hydroWarp.js).
   useEffect(() => {
@@ -287,11 +324,11 @@ export default function MapView() {
     else {
       map.addSource('regions', { type: 'geojson', data, promoteId: 'region_id' })
       map.addLayer({ id: 'regions-hit', type: 'fill', source: 'regions', paint: { 'fill-color': CLASS_COLOR, 'fill-opacity': 0 } }, beforeId(map))
-      // Crisp class-coloured edges once zoomed in, like vector polygons, over the pixel layer.
-      map.addLayer({ id: 'regions-edge', type: 'line', source: 'regions', minzoom: 9, paint: { 'line-color': CLASS_COLOR, 'line-width': 0.8, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 11, 0.9] } }, beforeId(map))
-      map.addLayer({ id: 'regions-hover', type: 'line', source: 'regions', paint: { 'line-color': '#ffffff', 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 1.5, 0] } }, beforeId(map))
-      map.addLayer({ id: 'regions-selected-halo', type: 'line', source: 'regions', filter: ['==', ['get', 'region_id'], ''], paint: { 'line-color': '#07090d', 'line-width': 5 } }, beforeId(map))
-      map.addLayer({ id: 'regions-selected', type: 'line', source: 'regions', filter: ['==', ['get', 'region_id'], ''], paint: { 'line-color': '#ffffff', 'line-width': 2 } }, beforeId(map))
+      // The engine writes each area as one-pixel-high row strips (a MultiPolygon), so outlines would
+      // draw a line on every 80 m row. Hover and selection are therefore fills, without antialiasing
+      // so the strips meet without seams; the pixel layer itself gives the crisp edges.
+      map.addLayer({ id: 'regions-hover', type: 'fill', source: 'regions', paint: { 'fill-antialias': false, 'fill-color': '#ffffff', 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.22, 0] } }, beforeId(map))
+      map.addLayer({ id: 'regions-selected', type: 'fill', source: 'regions', filter: ['==', ['get', 'region_id'], ''], paint: { 'fill-antialias': false, 'fill-color': '#ffffff', 'fill-opacity': 0.34 } }, beforeId(map))
       let hovered = null
       map.on('mousemove', 'regions-hit', (e) => {
         const f = e.features?.[0]
@@ -324,7 +361,7 @@ export default function MapView() {
     const on = phase === 'detected'
     const visibleCodes = [2, 3, 4].filter((c) => layers[c])
     const filter = ['in', ['get', 'class_code'], ['literal', visibleCodes]]
-    for (const id of ['regions-hit', 'regions-edge', 'regions-hover']) {
+    for (const id of ['regions-hit', 'regions-hover']) {
       map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
       map.setFilter(id, filter)
     }
@@ -334,8 +371,9 @@ export default function MapView() {
     if (!map?.getLayer('regions-selected')) return
     const f = ['==', ['get', 'region_id'], selectedRegionId || '']
     map.setFilter('regions-selected', f)
-    map.setFilter('regions-selected-halo', f)
-  }, [map, selectedRegionId, regions])
+    // Over the depth colours a light veil, so the depth of the selected area stays readable.
+    map.setPaintProperty('regions-selected', 'fill-opacity', depthImage ? 0.14 : 0.34)
+  }, [map, selectedRegionId, regions, depthImage])
 
   // Numbered pins at the centres of the 10 largest areas (same ranking as the panel lists).
   const regionRows = useMemo(() => (regions?.status === 'ok' ? regionList(regions.data) : []), [regions])
@@ -352,7 +390,19 @@ export default function MapView() {
       el.addEventListener('click', (e) => { e.stopPropagation(); useMapStore.getState().selectRegion(r.id) })
       return new maplibregl.Marker({ element: el }).setLngLat([r.lon, r.lat]).addTo(map)
     })
-    return () => markers.forEach((m) => m.remove())
+    // Zoomed out, pins of nearby areas pile up: keep the higher-ranked one, hide the others.
+    const declutter = () => {
+      const shown = []
+      markers.forEach((mk, i) => {
+        const p = map.project([top[i].lon, top[i].lat])
+        const clash = shown.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 28)
+        mk.getElement().style.visibility = clash ? 'hidden' : ''
+        if (!clash) shown.push(p)
+      })
+    }
+    declutter()
+    map.on('moveend', declutter)
+    return () => { map.off('moveend', declutter); markers.forEach((m) => m.remove()) }
   }, [map, top, phase, layers])
   const selected = useMemo(() => regionRows.find((r) => r.id === selectedRegionId) || null, [regionRows, selectedRegionId])
   const selectedRank = selected ? top.findIndex((r) => r.id === selected.id) + 1 : 0
@@ -388,10 +438,15 @@ export default function MapView() {
         'line-width': 1.5,
         'line-dasharray': [2, 2],
       } })
+      // Points in the preview (Watch river points): small rings.
+      map.addLayer({ id: 'shapes-pt', type: 'circle', source: 'shapes', filter: ['==', ['geometry-type'], 'Point'], paint: {
+        'circle-radius': 5, 'circle-color': '#3987e5', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
+      } })
     }
     const box = (b) => ({ type: 'Polygon', coordinates: [[[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south], [b.west, b.north]]] })
     const feats = []
-    if (preview) feats.push({ type: 'Feature', properties: { kind: 'preview' }, geometry: preview })
+    if (preview?.type === 'FeatureCollection') feats.push(...preview.features.map((f) => ({ ...f, properties: { ...f.properties, kind: 'preview' } })))
+    else if (preview) feats.push({ type: 'Feature', properties: { kind: 'preview' }, geometry: preview })
     if (aoi && openId) feats.push({ type: 'Feature', properties: { kind: 'aoi' }, geometry: box(aoi) })
     map.getSource('shapes').setData({ type: 'FeatureCollection', features: feats })
   }, [map, preview, aoi, openId])

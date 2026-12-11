@@ -65,3 +65,14 @@ Docs/walkthrough_build/
 
 # The submission package must ship its class rasters (listed in provenance_manifest.json)
 !ingarss_2026/results/**/*.tif
+
+# Organisers' InGARSS 2026 Phase II forest-type map (and figures drawn from it): not public until they allow it
+research/forest_type_ingarss2026/paper/fig/*
+!research/forest_type_ingarss2026/paper/fig/radar_rgb.png
+sar-dashboard-v3/public/research/forest/fig/*
+!sar-dashboard-v3/public/research/forest/fig/radar_rgb.png
+
+# Local agent files
+.claude/
+skills-lock.json
+__pycache__/

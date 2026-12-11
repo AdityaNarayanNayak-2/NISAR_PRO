@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { formatArea, formatShortDate, formatNumber } from '../lib/units'
 
 const W = 352
-const H = 132
-const M = { top: 14, right: 8, bottom: 30, left: 44 }
+const H = 140
+const M = { top: 22, right: 24, bottom: 30, left: 44 } // right: room for the last date label
 
 function niceMax(v) {
   if (!(v > 0)) return 1
@@ -47,7 +47,7 @@ export default function TrendChart({ periods, openId }) {
             <text x={M.left - 6} y={y(v) + 3} textAnchor="end" className="axis">{formatNumber(v)}</text>
           </g>
         ))}
-        <text x={4} y={M.top - 4} className="axis">km²</text>
+        <text x={4} y={9} className="axis">km²</text>
         {periods.map((p) => {
           if (!p.gain) return null
           const cx = (x(p.from) + x(p.to)) / 2

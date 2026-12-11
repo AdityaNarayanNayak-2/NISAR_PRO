@@ -5,7 +5,7 @@
 // Built for someone new to radar: start from a question, only offer scenes and polarisations that
 // can work, explain every picture and threshold, show the same command for PowerShell, and turn
 // tool errors into advice.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRunStore } from '../stores/useRunStore'
 import { useMapStore } from '../stores/useMapStore'
 import { gatewayBase } from '../lib/gateway'
@@ -16,14 +16,9 @@ import { fitBbox } from '../map/mapHandle'
 import { formatDate, formatNumber, formatShortDate } from '../lib/units'
 import Area from '../ui/Area'
 import Icon from '../ui/Icon'
+import ForestResult from './ForestResult'
+import { api, ago } from '../lib/hydroApi'
 
-const api = (p, init) => fetch(`${gatewayBase()}${p}`, init).then(async (r) => {
-  const text = await r.text()
-  let body = null
-  try { body = text ? JSON.parse(text) : null } catch { /* plain text */ }
-  if (!r.ok) throw new Error(body?.error || text || `${r.status}`)
-  return body
-})
 
 // Example answers are real results of these tools on the Bihar L-band scenes (track 98, frame 14).
 const TOOLS = [
@@ -33,17 +28,15 @@ const TOOLS = [
   { id: 'pol', q: 'What kind of surface is this?', name: 'Polarimetry', what: 'One date: HH and HV brightness, their ratio, the Radar Vegetation Index and classes.', eg: '20 km square, 12 Sep: median RVI 0.54.', min: 1, max: 1 },
   { id: 'inspect', q: 'Is this file OK, and what is inside?', name: 'Inspect', what: 'Product, band, dates, layers, grid and size. Text only, takes a second.', eg: '12 Sep file: 6.99 GB, L-band GCOV, track 98, frame 14, frequencies A and B.', min: 1, max: 12 },
 ]
-const toolOf = (id) => TOOLS.find((t) => t.id === id)
+// Forest runs share the runner but live in their own tab (Forest.jsx), so they are not a question tile here.
+const FOREST = { id: 'forest', q: 'Which forest type is where?', name: 'Forest types' }
+const toolOf = (id) => (id === 'forest' ? FOREST : TOOLS.find((t) => t.id === id))
 const POLS = ['HH', 'HV', 'VV', 'VH']
 const AREAS = [['full', 'Full scene'], ['square', 'Square'], ['view', 'Map view']]
 const fileName = (p) => p.split(/[\\/]/).pop()
 const folderOf = (p) => p.slice(0, Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')))
 const DAY = 86400000
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY)
-const ago = (t) => {
-  const m = Math.round((Date.now() / 1000 - t) / 60)
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`
-}
 const ymd = (d) => (d && d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : d)
 const fmtDate = (d) => formatDate(ymd(d))
 const db = (v) => (Number.isFinite(v) ? `${v.toFixed(1)} dB` : '—')
@@ -168,13 +161,18 @@ function progressOf(run) {
   if (!/^started$/m.test(log)) return { step: 'Waiting: the flood engine or another hydro run is using the processor. It starts by itself when that ends.', waiting: true }
   const read = (log.match(/^\s+read \d{8}/gm) || []).length
   if (run.command === 'inspect') return { step: 'Reading the file headers…' }
-  if (read < n) return { step: `Reading the radar data: ${read} of ${n} date${n > 1 ? 's' : ''} done` }
+  if (run.command === 'forest') {
+    const layers = (log.match(/^\s+read \d{8}/gm) || []).length
+    if (!/random forest:|features at/.test(log)) return { step: `Reading the radar layers: ${layers} done` }
+  } else if (read < n) return { step: `Reading the radar data: ${read} of ${n} date${n > 1 ? 's' : ''} done` }
+  if (run.command === 'forest') return { step: /random forest:/.test(log) ? 'Mapping every pixel and writing the pictures…' : 'Making features and training the random forest…' }
   return { step: 'Finding water and writing the pictures and files…' }
 }
 
 function Expected({ run }) {
   const r = run.request || {}
   if (run.command === 'inspect') return 'about a second'
+  if (run.command === 'forest') return 'about 5 to 10 minutes for a 20,000 km² area (L + S took 6.7 min on this PC)'
   if (r.center && r.km <= 50) return 'a second or two'
   const n = r.files?.length || 1
   // Measured on this PC, full L-band scenes: 1 date 10.2 s, 4 dates 47.6 s.
@@ -245,10 +243,10 @@ function Seg({ label, value, options, onChange, wide, disabled = [] }) {
   )
 }
 
-function NewRun({ onStarted, onCancel }) {
+function NewRun({ onStarted, onCancel, initialTool = 'water' }) {
   const { scenes, loadScenes } = useRunStore()
   const { viewBounds, picking, startPicking, setPreview } = useMapStore()
-  const [v, setV] = useState(INITIAL)
+  const [v, setV] = useState(() => ({ ...INITIAL, tool: initialTool }))
   const [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
@@ -577,7 +575,9 @@ function PolResult({ s }) {
   )
 }
 
-const RESULT = { water: WaterResult, change: ChangeResult, stack: StackResult, pol: PolResult }
+const RESULT = { water: WaterResult, change: ChangeResult, stack: StackResult, pol: PolResult, forest: ForestResult }
+// The picture put on the map as soon as a finished run opens (the user can switch to another).
+const MAIN_PICTURE = [/^forest_type\.png$/, /^change_classes\.png$/, /^landwater_classes\.png$/, /^water_classes\.png$/, /^water_\d{8}\.png$/, /^false_colour/]
 
 function Legend({ info }) {
   if (info.ramp) return <div className="hydro-legend"><span className="ramp" style={{ background: info.ramp }} /><span className="ends"><span>{info.lo}</span><span>{info.hi}</span></span></div>
@@ -606,6 +606,15 @@ function Pictures({ run }) {
       if (!old || old.key !== f.url) fitBbox(w.bbox)
     } catch (e) { toast(e.message, 'err') } finally { setBusy(null) }
   }, [s, setHydroImage, toast])
+  // Show the main picture on the map once, when the run opens.
+  const auto = useRef(false)
+  useEffect(() => {
+    if (auto.current || shown || !s.grid?.bounds_s_w_n_e) return
+    const main = MAIN_PICTURE.map((re) => pngs.find((f) => re.test(f.name))).find(Boolean)
+    if (!main) return
+    const t = setTimeout(() => { auto.current = true; place(main, false, 0.85) }, 0)
+    return () => clearTimeout(t)
+  }, [shown, s.grid, pngs, place])
   if (!pngs.length) return null
   const cur = pngs.find((f) => f.url === shown)
   const curInfo = cur && pictureInfo(cur.name, s)
@@ -653,7 +662,7 @@ function Elapsed({ since }) {
   return <span className="num">{Math.max(0, Math.round(now / 1000 - since))} s</span>
 }
 
-function Result({ id, onBack }) {
+export function Result({ id, onBack, backLabel = 'All hydro runs' }) {
   const toast = useRunStore((s) => s.toast)
   const setHydroImage = useMapStore((s) => s.setHydroImage)
   const [run, setRun] = useState(null)
@@ -686,8 +695,11 @@ function Result({ id, onBack }) {
   return (
     <>
       <div className="sec">
-        <button type="button" className="link-btn" onClick={onBack}><Icon name="back" size={13} /> All hydro runs</button>
-        <h3 style={{ marginTop: 8 }}>{t?.q || run.command} <span className="muted">· {t?.name}</span></h3>
+        <button type="button" className="link-btn" onClick={onBack}><Icon name="back" size={13} /> {backLabel}</button>
+        <div className="hydro-head">
+          <span className="kind">{t?.name || run.command}</span>
+          <h3>{t?.q || run.command}</h3>
+        </div>
         <div className="muted" style={{ fontSize: 12 }}>{run.status === 'running' ? 'Running' : run.status[0].toUpperCase() + run.status.slice(1)}{run.seconds != null ? ` in ${run.seconds} s` : ''} · {ago(run.created_at)}</div>
         {prog && (
           <div className="hydro-progress">
@@ -703,7 +715,7 @@ function Result({ id, onBack }) {
           </div>
         )}
       </div>
-      {run.status === 'completed' && <div className="sec"><NotFlood tool={run.command} /></div>}
+      {run.status === 'completed' && run.command !== 'forest' && <div className="sec"><NotFlood tool={run.command} /></div>}
       {run.status === 'completed' && s && Body && <Body s={s} />}
       {run.status === 'completed' && s?.note && <div className="sec"><div className="foot" style={{ marginTop: 0 }}>{s.note}</div></div>}
       {run.status === 'completed' && <Pictures run={run} />}
@@ -726,9 +738,13 @@ function Result({ id, onBack }) {
   )
 }
 
-function RunList({ runs, onOpen, onDelete, canAdmin }) {
-  if (!runs.length) return <div className="muted">No hydro runs yet. Press “New hydro run”.</div>
-  return runs.map((r) => {
+export function RunList({ runs, onOpen, onDelete, canAdmin, empty = 'No hydro runs yet.' }) {
+  const [showFailed, setShowFailed] = useState(false)
+  if (!runs.length) return <div className="muted">{empty}</div>
+  const bad = (r) => ['failed', 'cancelled', 'interrupted'].includes(r.status)
+  const nBad = runs.filter(bad).length
+  const shownRuns = showFailed ? runs : runs.filter((r) => !bad(r))
+  return (<>{shownRuns.map((r) => {
     const t = toolOf(r.command)
     const files = r.request.files
     const ds = r.dates || []
@@ -739,15 +755,17 @@ function RunList({ runs, onOpen, onDelete, canAdmin }) {
       <div key={r.id} className="hydro-run">
         <button type="button" className="job-row" data-status={r.status} onClick={() => onOpen(r.id)}>
           <span className="t">
-            <span className="t1">{t?.name || r.command}{r.band ? ` · ${r.band.toUpperCase()}-band` : ''}{area ? ` · ${area}` : ''}</span>
+            <span className="t1" title={`${t?.name || r.command}${r.band ? ` · ${r.band.toUpperCase()}-band` : ''}${area ? ` · ${area}` : ''}`}>{t?.name || r.command}{r.band ? ` · ${r.band.toUpperCase()}-band` : ''}{area ? ` · ${area}` : ''}</span>
             <span className="t2">{dates.length ? dates.join(r.command === 'change' ? ' → ' : ', ') : `${files.length} scene${files.length > 1 ? 's' : ''}`} · {r.status === 'running' ? 'running…' : r.status === 'completed' ? ago(r.created_at) : r.status}</span>
           </span>
           {h && <span className="v num"><b>{formatNumber(h.km2, 2)} km²</b><small>{formatNumber(h.acres)} acres</small></span>}
         </button>
-        {canAdmin && r.status !== 'running' && <button type="button" className="icon-btn xs" aria-label="Delete run" title="Delete run" onClick={() => onDelete(r.id)}><Icon name="close" size={12} /></button>}
+        {canAdmin && r.status !== 'running' && <button type="button" className="icon-btn xs del" aria-label="Delete run" title="Delete run" onClick={() => onDelete(r.id)}><Icon name="close" size={12} /></button>}
       </div>
     )
-  })
+  })}
+  {nBad > 0 && <button type="button" className="link-btn" style={{ marginTop: 10 }} onClick={() => setShowFailed((x) => !x)}>{showFailed ? 'Hide failed and cancelled' : `Show ${nBad} failed or cancelled`}</button>}
+  </>)
 }
 
 export default function HydroView() {
@@ -759,7 +777,8 @@ export default function HydroView() {
   const [status, setStatus] = useState(null)
   const [runs, setRuns] = useState([])
   const [page, setPage] = useState('list') // list | new | <run id>
-  const refresh = useCallback(() => api('/hydro').then(setRuns).catch(() => {}), [])
+  const [startTool, setStartTool] = useState('water')
+  const refresh = useCallback(() => api('/hydro').then((r) => setRuns(r.filter((x) => x.command !== 'forest'))).catch(() => {}), [])
   useEffect(() => {
     if (mode !== 'local') return
     api('/hydro/status').then(setStatus).catch(() => setStatus({ found: false, old: true }))
@@ -796,7 +815,7 @@ export default function HydroView() {
       </div>
     )
   }
-  if (page === 'new') return <NewRun onStarted={(id) => { refresh(); setPage(id) }} onCancel={() => setPage('list')} />
+  if (page === 'new') return <NewRun initialTool={startTool} onStarted={(id) => { refresh(); setPage(id) }} onCancel={() => setPage('list')} />
   if (page !== 'list') return <div className="insp-scroll"><Result id={page} onBack={() => { refresh(); setPage('list') }} /></div>
   const del = async (id) => {
     try { await api(`/hydro/${id}`, { method: 'DELETE' }); refresh() } catch (e) { toast(e.message, 'err') }
@@ -804,13 +823,20 @@ export default function HydroView() {
   return (
     <div className="insp-scroll">
       <div className="sec">
-        <p style={{ marginTop: 0 }}>Answer questions about water and land that the flood map does not: how much water is on a date, what changed, what the fields do over the season, what kind of surface it is.</p>
-        <div className="hydro-note" role="note"><b>Not the flood number.</b> The Flood extent card on the left is the main engine’s result (new water only). Hydro tools are a second tool; they never change it.</div>
-        {canAdmin && <button type="button" className="btn btn-accent btn-block" style={{ marginTop: 12 }} onClick={() => setPage('new')}><Icon name="plus" size={14} />New hydro run</button>}
+        <h3 style={{ marginTop: 0 }}>Ask a question</h3>
+        <div className="q-tiles">
+          {TOOLS.map((t) => (
+            <button key={t.id} type="button" className="q-tile" disabled={!canAdmin} onClick={() => { setStartTool(t.id); setPage('new') }}>
+              <span className="q">{t.q}</span>
+              <span className="n">{t.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="hint">A second tool next to the flood engine. Its numbers are not the flood extent and never change it.</div>
       </div>
       <div className="sec">
-        <h3>Hydro runs <span className="muted">{runs.length}</span></h3>
-        <RunList runs={listed} onOpen={setPage} onDelete={del} canAdmin={canAdmin} />
+        <h3>Your runs <span className="muted">{listed.filter((r) => !['failed', 'cancelled', 'interrupted'].includes(r.status)).length}</span></h3>
+        <RunList runs={listed} onOpen={setPage} onDelete={del} canAdmin={canAdmin} empty="No runs yet. Pick a question above." />
       </div>
     </div>
   )

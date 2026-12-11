@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seeing the 2026 Bihar flood with NISAR radar: the whole story</title>
+<link rel="stylesheet" href="paper.css">
+<style>.hero::before{background-image:url(fig/scene_aug_sep.png)}</style>
+</head>
+<body>
+<div class="progress" aria-hidden="true"><i></i></div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">NISAR Pro · InGARSS 2026 Phase I and after · Bihar, Ganga plain · Jul–Oct 2026</p>
+    <h1>Where did the water go? The 2026 Bihar flood, seen by radar from space.</h1>
+    <p class="lede">The whole flood story in simple words: how the radar sees water, how NISAR Pro decides what is new water,
+      L-band against S-band, how we checked it, and a new test of a learned model against our rules. Every result number on this page is read from the result files.</p>
+    <div class="hero-cards">
+      <div class="hc"><span class="n" data-v="runs/aug_sep/areas/total_flood_km2" data-f="km"></span><span class="l">km² flood extent, 31 Aug → 12 Sep<br><small><span data-v="runs/aug_sep/areas/total_flood_acres" data-f="int"></span> acres · L-band</small></span></div>
+      <div class="hc"><span class="n" data-v="s2/tests/water_12sep/results/ndwi_0.0/s_only/f1"></span><span class="l">agreement with Sentinel-2 water<br><small>S-band, 12–13 Sep (L-band <span data-v="s2/tests/water_12sep/results/ndwi_0.0/l_only/f1"></span>)</small></span></div>
+      <div class="hc win" id="hero-ml"><span class="n">…</span><span class="l">learned model vs our rules<br><small>see section 8</small></span></div>
+    </div>
+    <p class="hero-note">Flood extent = water detected by radar that was not there on the earlier date. Not confirmed on the ground. Scores are agreement with other products (F1: 0 = none, 1 = the same map), not accuracy.</p>
+  </div>
+</header>
+
+<nav class="toc wrap" aria-label="Contents">
+  <a href="#s1">1 · The question</a><a href="#s2">2 · Radar and water</a><a href="#s3">3 · Before / after</a><a href="#s4">4 · How we decide</a>
+  <a href="#s5">5 · The season</a><a href="#s6">6 · L vs S</a><a href="#s7">7 · Checking</a><a href="#s8">8 · Learned model</a>
+  <a href="#s9">9 · Phase II</a><a href="#s10">10 · What it means</a>
+</nav>
+
+<main class="wrap">
+
+<section class="reveal">
+  <h2 class="small-h">How it went</h2>
+  <ol class="timeline">
+    <li><b>Jul–Oct 2026</b><span>NISAR passes over Bihar (track 98, frame 14) on 26 Jul, 31 Aug, 12 Sep and 18 Oct. S-band also on 31 Aug and 12 Sep.</span></li>
+    <li><b>Nov 2026</b><span>InGARSS Phase I: map newly detected water between dates, and say what L-band and S-band each add. We built NISAR Pro: a Rust engine, a gateway and a dashboard.</span></li>
+    <li><b>Late Nov</b><span>Checks against Sentinel-2 (optical) and NASA's DSWx-S1 water map. The engine made faster: a full scene pair in under half a minute.</span></li>
+    <li><b>4 Dec</b><span>Phase II, live hackathon: a different task, forest types (section 9).</span></li>
+    <li><b>7 Dec</b><span>This page, and a new test: can a small learned model beat our hand-made rules on water?</span></li>
+  </ol>
+</section>
+
+<section id="s1" class="reveal">
+  <p class="num-h">1</p>
+  <h2>The question</h2>
+  <p>In the 2026 monsoon the Ganga and its tributaries flooded large parts of Bihar. NISAR, the NASA–ISRO radar satellite,
+    passed over the same strip every 12 days or so, day and night, through clouds. The question: <b>where is there water now that was not
+    there before?</b> And does NISAR's longer <b>L-band</b> wave or shorter <b>S-band</b> wave see it better?</p>
+  <div class="facts">
+    <div><b>4</b><span>NISAR dates used (Jul → Oct)</span></div>
+    <div><b data-v="runs/aug_sep/areas/valid_area_km2" data-f="int"></b><span>km² with good data, 31 Aug → 12 Sep (<i data-v="runs/aug_sep/areas/valid_area_acres" data-f="int"></i> acres)</span></div>
+    <div><b>80 m</b><span>map pixel (8 × 8 radar pixels)</span></div>
+    <div><b data-v="runs/aug_sep/regions" data-f="int"></b><span>separate flood areas found, 31 Aug → 12 Sep</span></div>
+  </div>
+</section>
+
+<section id="s2" class="reveal">
+  <p class="num-h">2</p>
+  <h2>How radar sees water</h2>
+  <p>A radar sends a pulse sideways and listens for the echo. Rough land, crops and towns scatter some of it back, so they look
+    bright. Calm water is like a mirror: the pulse bounces away and almost nothing comes back, so <b>water looks dark</b>.</p>
+  <figure class="fig svgfig">
+    <svg id="mirror" viewBox="0 0 720 240" role="img" aria-label="Radar pulse scatters back from rough land but bounces away from calm water"></svg>
+    <figcaption><b>Animation.</b> Left: rough land sends part of the pulse back (bright). Right: calm water reflects it away (dark). A drawing of the idea.</figcaption>
+  </figure>
+  <p>Each radar pixel is 10 m and noisy ("speckle"). NISAR Pro averages 8 × 8 pixels into one 80 m pixel. A full scene is
+    33,696 × 34,344 pixels, about 1.16 billion per date, and two dates must be read without running out of memory. The Rust engine
+    reads it in strips: about 21–28 seconds and about 1 GB of memory per pair (measured 23 Nov 2026 on a 4-core PC).</p>
+  <figure class="fig dark narrow">
+    <img src="fig/speckle.gif" alt="The same place as raw 10 m pixels and as 80 m averages" loading="lazy">
+    <figcaption><b>GIF, real data, L-band 12 Sep.</b> The same 6.4 km square as delivered (10 m) and after averaging (80 m). The river and a bridge across it are clear after averaging.</figcaption>
+  </figure>
+</section>
+
+<section id="s3" class="reveal">
+  <p class="num-h">3</p>
+  <h2>Before and after</h2>
+  <p>One date alone cannot tell a flood from a river or a pond. So we compare two dates of the same place, from the same orbit,
+    and look for pixels that <b>got much darker</b>.</p>
+  <figure class="fig dark narrow">
+    <img src="fig/before_after.gif" alt="31 Aug, 12 Sep, change and result for a flooded area" loading="lazy">
+    <figcaption><b>GIF, real data.</b> A <span data-v="crop_km" data-f="int"></span> km square by the Ganga: 31 Aug, 12 Sep, the change, and what NISAR Pro mapped.</figcaption>
+  </figure>
+</section>
+
+<section id="s4" class="reveal">
+  <p class="num-h">4</p>
+  <h2>How NISAR Pro decides</h2>
+  <p>For every pixel we take <b>12 Sep minus 31 Aug</b> in dB. Most pixels barely change (the tall hump around 0). New water sits in
+    the left tail. The engine uses two lines:</p>
+  <ul class="ticks">
+    <li><b>Seed</b>: darker by more than <span data-v="hist/seed" data-f="abs2"></span> dB. Almost sure to be new water.</li>
+    <li><b>Growth</b>: darker by more than <span data-v="hist/growth" data-f="abs1"></span> dB, and touching a seed. This fills in the edges.</li>
+    <li>Otsu's method (a classic automatic threshold) gives <span data-v="hist/otsu" data-f="f2"></span> dB on this pair. It is reported, and only used if it is stricter than the seed.</li>
+  </ul>
+  <div class="chart" id="c-hist"></div>
+  <p class="cap">Real change histogram, L-band HH, 31 Aug → 12 Sep, all good pixels. Hover a bar for its count.</p>
+  <figure class="fig dark narrow">
+    <img src="fig/grow.gif" alt="Seeds, candidates, growth and the engine result" loading="lazy">
+    <figcaption><b>GIF, real data, simplified.</b> Seeds, then candidates, then keep only candidates connected to a seed. The real engine also smooths speckle first, cleans small bits, and sorts out permanent water.</figcaption>
+  </figure>
+  <h3>The result has six kinds of pixel</h3>
+  <table class="classes" id="classes"><thead><tr><th>Class</th><th>Meaning</th><th class="r">31 Aug → 12 Sep</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section id="s5" class="reveal">
+  <p class="num-h">5</p>
+  <h2>The whole season</h2>
+  <p>Running every pair of dates shows the flood rise and fall. Each map is the change between two passes.</p>
+  <figure class="fig dark">
+    <img src="fig/periods.gif" alt="Flood extent for three periods, July to October" loading="lazy">
+    <figcaption><b>GIF, full scene.</b> Light blues = newly detected water, deep blue = water on both dates, amber = water that went away.</figcaption>
+  </figure>
+  <div class="chart" id="c-season"></div>
+  <p class="cap">Flood extent (newly detected water) per period, L-band, km². Amber bars: water that went away in the same period.</p>
+</section>
+
+<section id="s6" class="reveal">
+  <p class="num-h">6</p>
+  <h2>L-band, S-band, or both?</h2>
+  <p>NISAR has both radars, and on 31 Aug and 12 Sep both looked at Bihar within seconds. We ran each alone, then combined them with simple
+    rules (L + S fused). All three are counted on the same common area of <span data-v="fused/ls_fused/total_valid_km2" data-f="km"></span> km².</p>
+  <figure class="fig dark narrow">
+    <img src="fig/l_s_fused.gif" alt="The same place mapped with L-band, S-band and both" loading="lazy">
+    <figcaption><b>GIF, real data.</b> Same place as section 3. S-band finds more flooded fields at the bottom; the fused map takes some of both.</figcaption>
+  </figure>
+  <div class="chart" id="c-ls"></div>
+  <p class="cap">Flood extent 31 Aug → 12 Sep on the common area, km² (acres in the tooltip).</p>
+  <div class="chart" id="c-ls-s2"></div>
+  <p class="cap">Agreement with Sentinel-2 water on 13 Sep (cloud-free pixels, <span data-v="s2/tests/water_12sep/scored_km2" data-f="int"></span> km²). Higher is better.</p>
+  <div class="callout"><b>The main result of Phase I:</b> L + S does better than L alone, but not better than S alone. S-band was the best single
+    choice for open water here. We say this plainly; we do not claim the fusion wins.</div>
+</section>
+
+<section id="s7" class="reveal">
+  <p class="num-h">7</p>
+  <h2>How do we know it is right?</h2>
+  <p>No one walked the fields, so we compare with two other maps made in completely different ways. Neither is the truth. When several agree, we trust it more.</p>
+  <ul class="ticks">
+    <li><b>Sentinel-2</b> (ESA, optical camera): water is where the NDWI index is above 0, only on cloud-free pixels. Monsoon clouds hide most of Bihar, so it covers only part.</li>
+    <li><b>NASA OPERA DSWx-S1</b>: NASA's own water map from the European Sentinel-1 radar, 12 Sep, about 23.5 hours before NISAR.</li>
+  </ul>
+  <div class="chart" id="c-s2"></div>
+  <p class="cap">Agreement with Sentinel-2 for each test. "Gain" = newly detected water vs water that appeared in Sentinel-2 between 29 Aug and 13 Sep: the hardest test, because clouds and timing differ.</p>
+  <div class="chart" id="c-dswx"></div>
+  <p class="cap">Agreement with NASA DSWx-S1 water on 12 Sep, the same <span data-v="dswx/rows/L/scored_km2" data-f="int"></span> km² for every row. "Sentinel-1" is our own engine run on the European radar, for comparison.</p>
+  <p>We also tried other ways to set the seed (Kittler–Illingworth, tiled Otsu, a 2-of-3 vote). They moved the flood extent by at most about 1.2 %
+    and barely changed the scores: the rules matter less than the radar band.</p>
+</section>
+
+<section id="s8" class="reveal">
+  <p class="num-h">8</p>
+  <h2>New: can a learned model beat our rules?</h2>
+  <p>Our engine uses hand-set rules. In the forest work (section 9) a small neural network beat our random forest. So we asked the same for water on
+    12 Sep: give a model the radar of both dates, both bands, and its surroundings, and let it learn.</p>
+  <ul class="ticks">
+    <li><b>Teacher:</b> NASA's DSWx-S1 water map, used only in training blocks.</li>
+    <li><b>Judge:</b> Sentinel-2 on 13 Sep, a camera, not a radar, so the model cannot just copy its teacher's habits.</li>
+    <li><b>Leak-proof:</b> 20 km test blocks; training pixels at least 2.6 km away; two block layouts. The rules were written before running.</li>
+    <li><b>Models:</b> random forest and a small neural network (256 + 128 neurons), with L only or L + S. Against: our engine with L, and with S.</li>
+    <li><b>Test area:</b> <span data-v="ml/layouts/shift0/test_pixels" data-f="int"></span> test pixels in <span data-v="ml/layouts/shift0/test_blocks" data-f="int"></span> blocks (layout A); Sentinel-2 is cloud-free on <span data-v="ml/layouts/shift0/judges/s2/km2" data-f="km"></span> km² (<span data-v="ml/layouts/shift0/judges/s2/acres" data-f="int"></span> acres) of them.</li>
+  </ul>
+  <figure class="fig dark narrow" id="ml-fig">
+    <img src="fig/ml_maps.gif" alt="Sentinel-2 judge, DSWx teacher, engine and neural network maps of one test area" loading="lazy">
+    <figcaption><b>GIF, one leak-proof test area.</b> The judge (Sentinel-2), the teacher (DSWx-S1), our engine, and the neural network that never saw this area. Black = clouds in Sentinel-2, or outside the test block.</figcaption>
+  </figure>
+  <div class="chart" id="c-ml"></div>
+  <p class="cap" id="c-ml-cap">Agreement with Sentinel-2 (the independent judge) in the test blocks, both layouts. Bars show the 95 % range.</p>
+  <div class="chart" id="c-ml-diff"></div>
+  <p class="cap">Neural network (L + S) minus our engine, with 95 % range. Right of the line = the network agrees better with Sentinel-2.</p>
+  <div class="callout" id="ml-verdict"><b>Result (the claim fixed before the run: neural net, L + S, taught by DSWx, judged by Sentinel-2):</b>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li><b>Against our L-band engine: a win in both layouts</b>, <span data-v="ml/layouts/shift0/judges/s2/runs/mlp_LS__dswx/minus_engine_L" data-f="d3"></span> (95 % <span data-v="ml/layouts/shift0/judges/s2/runs/mlp_LS__dswx/minus_engine_L_ci95" data-f="ci"></span>) and <span data-v="ml/layouts/shift125/judges/s2/runs/mlp_LS__dswx/minus_engine_L" data-f="d3"></span> (95 % <span data-v="ml/layouts/shift125/judges/s2/runs/mlp_LS__dswx/minus_engine_L_ci95" data-f="ci"></span>).</li>
+      <li><b>Against our S-band engine: a win in layout A</b>, <span data-v="ml/layouts/shift0/judges/s2/runs/mlp_LS__dswx/minus_engine_S" data-f="d3"></span> (95 % <span data-v="ml/layouts/shift0/judges/s2/runs/mlp_LS__dswx/minus_engine_S_ci95" data-f="ci"></span>), <b>but a tie in layout B</b>, <span data-v="ml/layouts/shift125/judges/s2/runs/mlp_LS__dswx/minus_engine_S" data-f="d3"></span> (95 % <span data-v="ml/layouts/shift125/judges/s2/runs/mlp_LS__dswx/minus_engine_S_ci95" data-f="ci"></span>).</li>
+    </ul>
+    <p style="margin:10px 0 0">So the learned model clearly beats our L-band rules, but it is not yet a clean win over our best rules (S-band).
+    Most of the gain needs S-band and the wider view: the models with L-band only did not beat the S-band engine.
+    Against the L-band engine the network mainly makes fewer false alarms: precision <span data-v="ml/layouts/shift0/judges/s2/runs/mlp_LS__dswx/precision"></span> against <span data-v="ml/layouts/shift0/judges/s2/runs/engine_L/precision"></span> in layout A, <span data-v="ml/layouts/shift125/judges/s2/runs/mlp_LS__dswx/precision"></span> against <span data-v="ml/layouts/shift125/judges/s2/runs/engine_L/precision"></span> in layout B.</p></div>
+</section>
+
+<section id="s9" class="reveal">
+  <p class="num-h">9</p>
+  <h2>And Phase II?</h2>
+  <p>Phase II (4 Dec, Hyderabad) was a live hackathon with a different task: tell 14 forest types apart in the Western Ghats from NISAR L- and S-band.
+    We built a random forest, showed L + S beats either alone, then after the event tested fancier maths (it lost) and found a small neural network
+    that beats the random forest in a leak-proof test. It has its own illustrated page.</p>
+  <p><a class="btn-link" id="forest-link" href="../forest/index.html">Read the forest story →</a></p>
+</section>
+
+<section id="s10" class="reveal">
+  <p class="num-h">10</p>
+  <h2>What it all means</h2>
+  <div class="cards">
+    <div><h3>✔ What holds up</h3><ul>
+      <li>Change between two radar dates finds new water day or night, through clouds.</li>
+      <li>S-band agreed best with Sentinel-2 and DSWx for open water here; L + S beats L, not S.</li>
+      <li>A full scene pair runs in under half a minute on a normal PC.</li></ul></div>
+    <div><h3>✘ What is hard</h3><ul>
+      <li>Water under crops or trees is hard for every method, including the optical check.</li>
+      <li>Newly detected water vs Sentinel-2 change agrees much less than water on one date: timing and clouds differ.</li></ul></div>
+    <div><h3>! Honest limits</h3><ul>
+      <li>Nothing is checked on the ground. All scores are agreement with other maps.</li>
+      <li>One region, one season. The seed and growth thresholds were set by us, not fitted.</li>
+      <li>Rule names describe intent, not verified surfaces.</li></ul></div>
+  </div>
+</section>
+
+<section class="reveal glossary">
+  <h2 class="small-h">Words used</h2>
+  <dl>
+    <dt>dB</dt><dd>A log scale for radar brightness. −3 dB is half as bright.</dd>
+    <dt>L / S-band</dt><dd>NISAR's two radars: waves about 24 cm and 10 cm long.</dd>
+    <dt>HH</dt><dd>Sent horizontal, received horizontal.</dd>
+    <dt>F1</dt><dd>One number for how well two water maps match: misses and false alarms together. 1 = identical.</dd>
+    <dt>Leak-proof</dt><dd>Test areas kept far from training areas, so a model cannot copy nearby answers.</dd>
+  </dl>
+  <p class="note">Files: <code>ingarss_2026/</code> (Phase I package), <code>scripts/dswx_check/README.md</code> (checks),
+    <code>research/flood_ml_bihar/</code> (the learned-model test), <code>research/flood_paper/make_figures.py</code> (rebuilds this page's pictures and numbers).</p>
+</section>
+</main>
+<footer class="wrap foot">NISAR Pro · Aditya Narayan Nayak, Karnak Oza · Data: NISAR L2 GCOV (NASA/ISRO), Sentinel-2 (ESA Copernicus), OPERA DSWx-S1 (NASA JPL).</footer>
+<div id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script src="paper.js"></script>
+</body>
+</html>

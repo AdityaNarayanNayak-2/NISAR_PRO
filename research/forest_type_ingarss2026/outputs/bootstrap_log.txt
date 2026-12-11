@@ -1,0 +1,153 @@
+LS_DP_0902.bw_box7                         macro-F1 0.158  95% CI 0.132-0.174
+LS_DP_0902.bw_px                           macro-F1 0.073  95% CI 0.065-0.079
+LS_DP_0902.bwgauss_box7                    macro-F1 0.138  95% CI 0.117-0.152
+LS_DP_0902.bwgauss_gm5                     macro-F1 0.129  95% CI 0.109-0.144
+LS_DP_0902.bwgauss_gm5_mrf                 macro-F1 0.133  95% CI 0.111-0.148
+LS_DP_0902.bwgauss_px                      macro-F1 0.049  95% CI 0.041-0.056
+LS_DP_0902.tsqda_box7                      macro-F1 0.201  95% CI 0.169-0.221
+LS_DP_0902.tsqda_px                        macro-F1 0.078  95% CI 0.066-0.086
+LS_DP_0902.wishart_box7                    macro-F1 0.164  95% CI 0.136-0.181
+LS_DP_0902.wishart_box7_mrf                macro-F1 0.168  95% CI 0.137-0.186
+LS_DP_0902.wishart_px                      macro-F1 0.083  95% CI 0.072-0.090
+L_DP_0902.bw_box7                          macro-F1 0.083  95% CI 0.071-0.093
+L_DP_0902.bw_px                            macro-F1 0.050  95% CI 0.044-0.055
+L_DP_0902.bwgauss_box7                     macro-F1 0.089  95% CI 0.075-0.099
+L_DP_0902.bwgauss_gm5                      macro-F1 0.076  95% CI 0.064-0.085
+L_DP_0902.bwgauss_gm5_mrf                  macro-F1 0.076  95% CI 0.064-0.085
+L_DP_0902.bwgauss_px                       macro-F1 0.043  95% CI 0.036-0.049
+L_DP_0902.tsqda_box7                       macro-F1 0.084  95% CI 0.069-0.095
+L_DP_0902.tsqda_px                         macro-F1 0.044  95% CI 0.036-0.051
+L_DP_0902.wishart_box7                     macro-F1 0.086  95% CI 0.074-0.096
+L_DP_0902.wishart_box7_mrf                 macro-F1 0.083  95% CI 0.071-0.093
+L_DP_0902.wishart_px                       macro-F1 0.053  95% CI 0.047-0.059
+L_DPfromFP_0918.bw_box7                    macro-F1 0.099  95% CI 0.084-0.111
+L_DPfromFP_0918.bw_px                      macro-F1 0.060  95% CI 0.053-0.066
+L_DPfromFP_0918.bwgauss_box7               macro-F1 0.086  95% CI 0.066-0.101
+L_DPfromFP_0918.bwgauss_gm5                macro-F1 0.089  95% CI 0.070-0.103
+L_DPfromFP_0918.bwgauss_gm5_mrf            macro-F1 0.089  95% CI 0.070-0.103
+L_DPfromFP_0918.bwgauss_px                 macro-F1 0.050  95% CI 0.040-0.059
+L_DPfromFP_0918.tsqda_box7                 macro-F1 0.121  95% CI 0.101-0.136
+L_DPfromFP_0918.tsqda_px                   macro-F1 0.054  95% CI 0.044-0.061
+L_DPfromFP_0918.wishart_box7               macro-F1 0.103  95% CI 0.087-0.116
+L_DPfromFP_0918.wishart_box7_mrf           macro-F1 0.104  95% CI 0.088-0.118
+L_DPfromFP_0918.wishart_px                 macro-F1 0.064  95% CI 0.056-0.071
+L_FP_0918.bw_box7                          macro-F1 0.140  95% CI 0.120-0.155
+L_FP_0918.bw_px                            macro-F1 0.075  95% CI 0.065-0.083
+L_FP_0918.bwgauss_box7                     macro-F1 0.096  95% CI 0.075-0.111
+L_FP_0918.bwgauss_gm5                      macro-F1 0.096  95% CI 0.076-0.110
+L_FP_0918.bwgauss_gm5_mrf                  macro-F1 0.096  95% CI 0.076-0.110
+L_FP_0918.bwgauss_px                       macro-F1 0.052  95% CI 0.041-0.062
+L_FP_0918.tsqda_box7                       macro-F1 0.171  95% CI 0.140-0.191
+L_FP_0918.tsqda_px                         macro-F1 0.067  95% CI 0.054-0.077
+L_FP_0918.wishart_box7                     macro-F1 0.138  95% CI 0.115-0.154
+L_FP_0918.wishart_box7_mrf                 macro-F1 0.139  95% CI 0.115-0.156
+L_FP_0918.wishart_px                       macro-F1 0.077  95% CI 0.066-0.087
+RF.LS_DP_0902                              macro-F1 0.097  95% CI 0.084-0.106
+RF.LS_DP_0902_ctx7                         macro-F1 0.272  95% CI 0.229-0.294
+RF.L_DP_0902                               macro-F1 0.067  95% CI 0.060-0.071
+RF.L_DP_0902_ctx7                          macro-F1 0.152  95% CI 0.130-0.167
+RF.L_DPfromFP_0918                         macro-F1 0.072  95% CI 0.064-0.078
+RF.L_DPfromFP_0918_ctx7                    macro-F1 0.163  95% CI 0.136-0.180
+RF.L_FP4pow_0918                           macro-F1 0.082  95% CI 0.072-0.089
+RF.L_FP4pow_0918_ctx7                      macro-F1 0.210  95% CI 0.176-0.229
+RF.L_FP_0918                               macro-F1 0.091  95% CI 0.079-0.100
+RF.L_FP_0918_ctx7                          macro-F1 0.244  95% CI 0.205-0.266
+RF.S_DP_0902                               macro-F1 0.068  95% CI 0.061-0.073
+RF.S_DP_0902_ctx7                          macro-F1 0.157  95% CI 0.133-0.172
+S_DP_0902.bw_box7                          macro-F1 0.120  95% CI 0.101-0.133
+S_DP_0902.bw_px                            macro-F1 0.053  95% CI 0.047-0.058
+S_DP_0902.bwgauss_box7                     macro-F1 0.092  95% CI 0.074-0.105
+S_DP_0902.bwgauss_gm5                      macro-F1 0.090  95% CI 0.074-0.102
+S_DP_0902.bwgauss_gm5_mrf                  macro-F1 0.090  95% CI 0.074-0.102
+S_DP_0902.bwgauss_px                       macro-F1 0.033  95% CI 0.026-0.039
+S_DP_0902.tsqda_box7                       macro-F1 0.148  95% CI 0.121-0.165
+S_DP_0902.tsqda_px                         macro-F1 0.049  95% CI 0.040-0.055
+S_DP_0902.wishart_box7                     macro-F1 0.123  95% CI 0.102-0.137
+S_DP_0902.wishart_box7_mrf                 macro-F1 0.125  95% CI 0.102-0.141
+S_DP_0902.wishart_px                       macro-F1 0.053  95% CI 0.046-0.058
+LS_DP_0902.bw_box7 minus RF.LS_DP_0902_ctx7                                      -0.114  (-0.130 to -0.087)
+LS_DP_0902.bw_px minus RF.LS_DP_0902                                             -0.024  (-0.029 to -0.018)
+LS_DP_0902.bwgauss_box7 minus RF.LS_DP_0902_ctx7                                 -0.134  (-0.149 to -0.105)
+LS_DP_0902.bwgauss_gm5 minus RF.LS_DP_0902_ctx7                                  -0.143  (-0.157 to -0.113)
+LS_DP_0902.bwgauss_gm5_mrf minus LS_DP_0902.wishart_box7                         -0.032  (-0.044 to -0.015)
+LS_DP_0902.bwgauss_gm5_mrf minus RF.LS_DP_0902_ctx7                              -0.139  (-0.154 to -0.109)
+LS_DP_0902.bwgauss_px minus RF.LS_DP_0902                                        -0.048  (-0.053 to -0.041)
+LS_DP_0902.tsqda_box7 minus LS_DP_0902.wishart_box7                              +0.036  (+0.019 to +0.055)
+LS_DP_0902.tsqda_box7 minus RF.LS_DP_0902_ctx7                                   -0.071  (-0.085 to -0.048)
+LS_DP_0902.tsqda_px minus LS_DP_0902.wishart_px                                  -0.005  (-0.011 to +0.001)
+LS_DP_0902.tsqda_px minus RF.LS_DP_0902                                          -0.019  (-0.024 to -0.014)
+LS_DP_0902.wishart_box7 minus LS_DP_0902.bw_box7                                 +0.006  (+0.000 to +0.011)
+LS_DP_0902.wishart_box7 minus RF.LS_DP_0902_ctx7                                 -0.108  (-0.126 to -0.082)
+LS_DP_0902.wishart_box7_mrf minus LS_DP_0902.wishart_box7                        +0.003  (+0.001 to +0.005)
+LS_DP_0902.wishart_box7_mrf minus RF.LS_DP_0902_ctx7                             -0.104  (-0.123 to -0.078)
+LS_DP_0902.wishart_px minus LS_DP_0902.bw_px                                     +0.010  (+0.008 to +0.012)
+LS_DP_0902.wishart_px minus RF.LS_DP_0902                                        -0.014  (-0.019 to -0.009)
+L_DP_0902.bw_box7 minus RF.L_DP_0902_ctx7                                        -0.070  (-0.081 to -0.053)
+L_DP_0902.bw_px minus RF.L_DP_0902                                               -0.017  (-0.021 to -0.012)
+L_DP_0902.bwgauss_box7 minus RF.L_DP_0902_ctx7                                   -0.063  (-0.073 to -0.050)
+L_DP_0902.bwgauss_gm5 minus RF.L_DP_0902_ctx7                                    -0.076  (-0.088 to -0.060)
+L_DP_0902.bwgauss_gm5_mrf minus L_DP_0902.wishart_box7                           -0.010  (-0.019 to -0.001)
+L_DP_0902.bwgauss_gm5_mrf minus RF.L_DP_0902_ctx7                                -0.076  (-0.088 to -0.060)
+L_DP_0902.bwgauss_px minus RF.L_DP_0902                                          -0.024  (-0.027 to -0.020)
+L_DP_0902.tsqda_box7 minus L_DP_0902.wishart_box7                                -0.001  (-0.011 to +0.008)
+L_DP_0902.tsqda_box7 minus RF.L_DP_0902_ctx7                                     -0.068  (-0.078 to -0.054)
+L_DP_0902.tsqda_px minus L_DP_0902.wishart_px                                    -0.009  (-0.013 to -0.005)
+L_DP_0902.tsqda_px minus RF.L_DP_0902                                            -0.022  (-0.026 to -0.019)
+L_DP_0902.wishart_box7 minus L_DP_0902.bw_box7                                   +0.003  (-0.001 to +0.006)
+L_DP_0902.wishart_box7 minus RF.L_DP_0902_ctx7                                   -0.067  (-0.077 to -0.052)
+L_DP_0902.wishart_box7_mrf minus L_DP_0902.wishart_box7                          -0.003  (-0.004 to -0.001)
+L_DP_0902.wishart_box7_mrf minus RF.L_DP_0902_ctx7                               -0.069  (-0.081 to -0.053)
+L_DP_0902.wishart_px minus L_DP_0902.bw_px                                       +0.004  (+0.001 to +0.006)
+L_DP_0902.wishart_px minus RF.L_DP_0902                                          -0.013  (-0.017 to -0.009)
+L_DPfromFP_0918.bw_box7 minus RF.L_DPfromFP_0918_ctx7                            -0.064  (-0.075 to -0.048)
+L_DPfromFP_0918.bw_px minus RF.L_DPfromFP_0918                                   -0.012  (-0.017 to -0.007)
+L_DPfromFP_0918.bwgauss_box7 minus RF.L_DPfromFP_0918_ctx7                       -0.077  (-0.089 to -0.059)
+L_DPfromFP_0918.bwgauss_gm5 minus RF.L_DPfromFP_0918_ctx7                        -0.074  (-0.086 to -0.055)
+L_DPfromFP_0918.bwgauss_gm5_mrf minus L_DPfromFP_0918.wishart_box7               -0.014  (-0.027 to -0.003)
+L_DPfromFP_0918.bwgauss_gm5_mrf minus RF.L_DPfromFP_0918_ctx7                    -0.074  (-0.086 to -0.055)
+L_DPfromFP_0918.bwgauss_px minus RF.L_DPfromFP_0918                              -0.022  (-0.027 to -0.017)
+L_DPfromFP_0918.tsqda_box7 minus L_DPfromFP_0918.wishart_box7                    +0.018  (+0.007 to +0.028)
+L_DPfromFP_0918.tsqda_box7 minus RF.L_DPfromFP_0918_ctx7                         -0.042  (-0.054 to -0.027)
+L_DPfromFP_0918.tsqda_px minus L_DPfromFP_0918.wishart_px                        -0.010  (-0.015 to -0.006)
+L_DPfromFP_0918.tsqda_px minus RF.L_DPfromFP_0918                                -0.018  (-0.022 to -0.015)
+L_DPfromFP_0918.wishart_box7 minus L_DPfromFP_0918.bw_box7                       +0.004  (+0.001 to +0.007)
+L_DPfromFP_0918.wishart_box7 minus RF.L_DPfromFP_0918_ctx7                       -0.060  (-0.071 to -0.044)
+L_DPfromFP_0918.wishart_box7_mrf minus L_DPfromFP_0918.wishart_box7              +0.001  (-0.000 to +0.002)
+L_DPfromFP_0918.wishart_box7_mrf minus RF.L_DPfromFP_0918_ctx7                   -0.059  (-0.069 to -0.043)
+L_DPfromFP_0918.wishart_px minus L_DPfromFP_0918.bw_px                           +0.004  (+0.002 to +0.006)
+L_DPfromFP_0918.wishart_px minus RF.L_DPfromFP_0918                              -0.008  (-0.012 to -0.004)
+L_FP_0918.bw_box7 minus RF.L_FP_0918_ctx7                                        -0.104  (-0.118 to -0.081)
+L_FP_0918.bw_px minus RF.L_FP_0918                                               -0.016  (-0.020 to -0.012)
+L_FP_0918.bwgauss_box7 minus RF.L_FP_0918_ctx7                                   -0.148  (-0.164 to -0.121)
+L_FP_0918.bwgauss_gm5 minus RF.L_FP_0918_ctx7                                    -0.148  (-0.163 to -0.120)
+L_FP_0918.bwgauss_gm5_mrf minus L_FP_0918.wishart_box7                           -0.042  (-0.051 to -0.031)
+L_FP_0918.bwgauss_gm5_mrf minus RF.L_FP_0918_ctx7                                -0.148  (-0.163 to -0.120)
+L_FP_0918.bwgauss_px minus RF.L_FP_0918                                          -0.038  (-0.043 to -0.033)
+L_FP_0918.tsqda_box7 minus L_FP_0918.wishart_box7                                +0.033  (+0.020 to +0.044)
+L_FP_0918.tsqda_box7 minus RF.L_FP_0918_ctx7                                     -0.073  (-0.085 to -0.055)
+L_FP_0918.tsqda_px minus L_FP_0918.wishart_px                                    -0.010  (-0.016 to -0.005)
+L_FP_0918.tsqda_px minus RF.L_FP_0918                                            -0.024  (-0.028 to -0.020)
+L_FP_0918.wishart_box7 minus L_FP_0918.bw_box7                                   -0.002  (-0.007 to +0.002)
+L_FP_0918.wishart_box7 minus RF.L_FP_0918_ctx7                                   -0.107  (-0.121 to -0.085)
+L_FP_0918.wishart_box7_mrf minus L_FP_0918.wishart_box7                          +0.001  (-0.000 to +0.003)
+L_FP_0918.wishart_box7_mrf minus RF.L_FP_0918_ctx7                               -0.105  (-0.120 to -0.084)
+L_FP_0918.wishart_px minus L_FP_0918.bw_px                                       +0.002  (+0.000 to +0.005)
+L_FP_0918.wishart_px minus RF.L_FP_0918                                          -0.013  (-0.018 to -0.009)
+RF.LS_DP_0902_ctx7 minus RF.L_DP_0902_ctx7                                       +0.120  (+0.095 to +0.133)
+S_DP_0902.bw_box7 minus RF.S_DP_0902_ctx7                                        -0.036  (-0.049 to -0.021)
+S_DP_0902.bw_px minus RF.S_DP_0902                                               -0.015  (-0.019 to -0.012)
+S_DP_0902.bwgauss_box7 minus RF.S_DP_0902_ctx7                                   -0.065  (-0.076 to -0.048)
+S_DP_0902.bwgauss_gm5 minus RF.S_DP_0902_ctx7                                    -0.067  (-0.077 to -0.051)
+S_DP_0902.bwgauss_gm5_mrf minus RF.S_DP_0902_ctx7                                -0.067  (-0.077 to -0.051)
+S_DP_0902.bwgauss_gm5_mrf minus S_DP_0902.wishart_box7                           -0.033  (-0.044 to -0.018)
+S_DP_0902.bwgauss_px minus RF.S_DP_0902                                          -0.035  (-0.040 to -0.030)
+S_DP_0902.tsqda_box7 minus RF.S_DP_0902_ctx7                                     -0.009  (-0.026 to +0.009)
+S_DP_0902.tsqda_box7 minus S_DP_0902.wishart_box7                                +0.025  (+0.011 to +0.038)
+S_DP_0902.tsqda_px minus RF.S_DP_0902                                            -0.020  (-0.024 to -0.016)
+S_DP_0902.tsqda_px minus S_DP_0902.wishart_px                                    -0.004  (-0.010 to +0.002)
+S_DP_0902.wishart_box7 minus RF.S_DP_0902_ctx7                                   -0.034  (-0.048 to -0.017)
+S_DP_0902.wishart_box7 minus S_DP_0902.bw_box7                                   +0.003  (-0.003 to +0.007)
+S_DP_0902.wishart_box7_mrf minus RF.S_DP_0902_ctx7                               -0.032  (-0.048 to -0.014)
+S_DP_0902.wishart_box7_mrf minus S_DP_0902.wishart_box7                          +0.002  (-0.001 to +0.005)
+S_DP_0902.wishart_px minus RF.S_DP_0902                                          -0.015  (-0.019 to -0.012)
+S_DP_0902.wishart_px minus S_DP_0902.bw_px                                       -0.000  (-0.002 to +0.001)

@@ -80,6 +80,13 @@ function Dswx({ d, band }) {
   )
 }
 
+// The illustrated Bihar flood paper (public/research/flood, made by research/flood_paper/make_figures.py)
+const PaperLink = () => (
+  <div className="sec">
+    <a className="btn paper-link" href={`${import.meta.env.BASE_URL}research/flood/index.html`} target="_blank" rel="noreferrer">The whole Bihar flood story, with pictures ↗</a>
+  </div>
+)
+
 export default function Validation({ run }) {
   const rep = useRunStore((s) => s.reports[run.id])
   const [ref, setRef] = useState(null)
@@ -100,6 +107,7 @@ export default function Validation({ run }) {
           <p>Scores exist only for the study scenes (track 98, frame 14) on 31 Aug, 12 Sep and 18 Oct 2026.</p>
         </div>
         <Compare run={run} />
+        <PaperLink />
       </>
     )
   }
@@ -125,6 +133,7 @@ export default function Validation({ run }) {
       </>}
       {dswx && <Dswx d={dswx} band={r.band} />}
       <Compare run={run} />
+      <PaperLink />
     </>
   )
 }

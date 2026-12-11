@@ -1,0 +1,309 @@
+{
+ "job": "run-45b7940a",
+ "class_tif": "run-45b7940a_flood_class.tif",
+ "pixel_km2": 0.0064,
+ "flood_total_km2": 401.86,
+ "flood_total_acres": 99301,
+ "outside_listed_districts_km2": 0.47,
+ "districts_source": "geoBoundaries IND ADM2 (Pathways Data / lgdirectory.gov.in, 2021), ODbL",
+ "rule": "class 2 + 3 pixels, counted in the district holding the pixel centre",
+ "note": "Water detected by radar between the two passes; not confirmed on the ground. seen_km2 = district area inside the run grid (may include strips outside the radar swath).",
+ "districts": [
+  {
+   "district": "Jorhat",
+   "flood_km2": 107.08,
+   "flood_acres": 26461,
+   "pixels": 16732,
+   "seen_km2": 1894.55,
+   "share_of_seen_pct": 5.65
+  },
+  {
+   "district": "Golaghat",
+   "flood_km2": 98.87,
+   "flood_acres": 24432,
+   "pixels": 15449,
+   "seen_km2": 2619.0,
+   "share_of_seen_pct": 3.78
+  },
+  {
+   "district": "Sivasagar",
+   "flood_km2": 85.49,
+   "flood_acres": 21125,
+   "pixels": 13358,
+   "seen_km2": 1524.13,
+   "share_of_seen_pct": 5.61
+  },
+  {
+   "district": "Tinsukia",
+   "flood_km2": 22.25,
+   "flood_acres": 5499,
+   "pixels": 3477,
+   "seen_km2": 3901.9,
+   "share_of_seen_pct": 0.57
+  },
+  {
+   "district": "Lakhimpur",
+   "flood_km2": 19.04,
+   "flood_acres": 4705,
+   "pixels": 2975,
+   "seen_km2": 2855.63,
+   "share_of_seen_pct": 0.67
+  },
+  {
+   "district": "Majuli",
+   "flood_km2": 15.8,
+   "flood_acres": 3903,
+   "pixels": 2468,
+   "seen_km2": 1248.33,
+   "share_of_seen_pct": 1.27
+  },
+  {
+   "district": "Biswanath",
+   "flood_km2": 14.7,
+   "flood_acres": 3633,
+   "pixels": 2297,
+   "seen_km2": 1110.33,
+   "share_of_seen_pct": 1.32
+  },
+  {
+   "district": "Dibrugarh",
+   "flood_km2": 11.67,
+   "flood_acres": 2883,
+   "pixels": 1823,
+   "seen_km2": 3343.9,
+   "share_of_seen_pct": 0.35
+  },
+  {
+   "district": "Namsai",
+   "flood_km2": 9.28,
+   "flood_acres": 2293,
+   "pixels": 1450,
+   "seen_km2": 858.18,
+   "share_of_seen_pct": 1.08
+  },
+  {
+   "district": "Dhemaji",
+   "flood_km2": 7.26,
+   "flood_acres": 1793,
+   "pixels": 1134,
+   "seen_km2": 2636.81,
+   "share_of_seen_pct": 0.28
+  },
+  {
+   "district": "Charaideo",
+   "flood_km2": 3.94,
+   "flood_acres": 973,
+   "pixels": 615,
+   "seen_km2": 1050.0,
+   "share_of_seen_pct": 0.37
+  },
+  {
+   "district": "Lower Siang",
+   "flood_km2": 3.76,
+   "flood_acres": 930,
+   "pixels": 588,
+   "seen_km2": 1412.81,
+   "share_of_seen_pct": 0.27
+  },
+  {
+   "district": "Changlang",
+   "flood_km2": 2.25,
+   "flood_acres": 557,
+   "pixels": 352,
+   "seen_km2": 1728.27,
+   "share_of_seen_pct": 0.13
+  },
+  {
+   "district": "Lohit",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 521.26,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "West Siang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 25.93,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Upper Subansiri",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1206.16,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Longding",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 848.55,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Lower Subansiri",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1355.46,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "East Kameng",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 143.35,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Siang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2.19,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Kurung Kumey",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1412.34,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Lower Dibang Valley",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 375.99,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Papum Pare",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 3354.75,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Karbi Anglong East",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2456.94,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Nagaon",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 11.11,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Mon",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2166.16,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Tuensang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1268.19,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Mokokchung",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1622.28,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Longleng",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 509.54,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Wokha",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 876.88,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Zunheboto",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 283.62,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Tirap",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1200.23,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "East Siang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1503.73,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Kra Daadi",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1081.38,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Pakke Kessang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 177.36,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Kamle",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1434.09,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Leparada",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 721.04,
+   "share_of_seen_pct": 0.0
+  }
+ ]
+}

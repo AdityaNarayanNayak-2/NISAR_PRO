@@ -1,6 +1,6 @@
 // Card for the selected flood area, pinned to its centre on the map: place, area, confidence,
 // and its centre in three coordinate formats for field teams. Values from the regions file.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRunStore } from '../stores/useRunStore'
 import { useMapStore } from '../stores/useMapStore'
 import { placeFor, placeLabel } from '../lib/places'
@@ -14,6 +14,14 @@ export default function AreaCard({ map, region, rank, run }) {
   const selectRegion = useMapStore((s) => s.selectRegion)
   const [pos, setPos] = useState(null)
   const [place, setPlace] = useState({ id: null, p: null })
+  // Depth view: estimated depth inside this area, from the depth picture on the map.
+  const statsIn = useMapStore((s) => s.depthImage?.statsIn)
+  const regions = useRunStore((s) => (s.openId ? s.regions[s.openId] : null))
+  const depth = useMemo(() => {
+    if (!statsIn || regions?.status !== 'ok' || !region) return null
+    const f = regions.data.features.find((x) => x.properties?.region_id === region.id)
+    return f ? statsIn(f.geometry) : null
+  }, [statsIn, regions, region])
 
   useEffect(() => {
     if (!map || !region) return
@@ -52,6 +60,14 @@ export default function AreaCard({ map, region, rank, run }) {
         {region.low > 0 && <i style={{ flexGrow: region.low, background: '#c2dbf7' }} />}
       </div>
       <div className="ac-conf">High {pct(region.high)} · medium {pct(region.med)}{region.low ? ` · low ${pct(region.low)}` : ''}</div>
+      {depth && (
+        <div className="ac-depth" title="Estimate from the flood edge and the Copernicus DEM. Not measured.">
+          <span>Depth, estimate</span>
+          <b className="num">{depth.median.toFixed(2)} m</b><small>median</small>
+          <b className="num">{depth.p90.toFixed(2)} m</b><small>9 in 10 under</small>
+          <b className="num">{depth.max.toFixed(2)} m</b><small>max</small>
+        </div>
+      )}
       <div className="ac-coords">
         {rows.map(([k, v]) => (
           <div key={k} className="ac-coord"><span className="k">{k}</span><span className="mono">{v}</span>

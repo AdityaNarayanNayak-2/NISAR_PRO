@@ -8,6 +8,8 @@ import Validation from './Validation'
 import ImpactView from './Impact'
 import WatchView from './Watch'
 import HydroView from './Hydro'
+import ForestView from './Forest'
+import DepthView from './Depth'
 import ProcessPanel from '../form/ProcessPanel'
 import Home from './Home'
 import { FloodCard, RunsCard } from '../shell/LeftStack'
@@ -68,8 +70,8 @@ function Failed({ run, onShowLog }) {
   )
 }
 
-const TITLES = { map: 'Live map', timeseries: 'Time series', regions: 'Regions', impact: 'Impact', reports: 'Reports', processing: 'Processing', hydro: 'Hydro tools', watch: 'Watch', evaluation: 'Evaluation hub' }
-const RUN_BODY = { map: LiveMapView, timeseries: TimeSeriesView, regions: RegionsView, impact: ImpactView, reports: ReportsView, evaluation: Validation }
+const TITLES = { map: 'Live map', timeseries: 'Time series', regions: 'Regions', depth: 'Depth & 3D', impact: 'Impact', reports: 'Reports', processing: 'Processing', hydro: 'Hydro tools', forest: 'Forest types', watch: 'Watch', evaluation: 'Evaluation hub' }
+const RUN_BODY = { map: LiveMapView, timeseries: TimeSeriesView, regions: RegionsView, depth: DepthView, impact: ImpactView, reports: ReportsView, evaluation: Validation }
 
 function PickRun() {
   return (
@@ -100,6 +102,8 @@ export default function Inspector({ onClose }) {
     )
   } else if (view === 'hydro') {
     body = <HydroView />
+  } else if (view === 'forest') {
+    body = <ForestView />
   } else if (view === 'watch') {
     body = <div className="insp-scroll" ref={scroll}><WatchView /></div>
   } else if (!run) {
@@ -126,13 +130,14 @@ export default function Inspector({ onClose }) {
       <div className="insp-head">
         <div className="t">
           <div className="t1">{TITLES[view]}</div>
-          {view === 'watch' && <div className="t2">New passes, processed on their own</div>}
-          {view === 'hydro' && <div className="t2">nisar_hydro: water, change, crops, polarimetry</div>}
-          {run && !['processing', 'watch', 'hydro'].includes(view) && <div className="t2">{info.band && <span className="badge sm">{info.band}</span>}{info.dates || run.id}</div>}
+          {view === 'watch' && <div className="t2">Rivers before, radar during and after</div>}
+          {view === 'hydro' && <div className="t2">Water, change, crops and surface type</div>}
+          {view === 'forest' && <div className="t2">Forest types from radar, learned from a reference map</div>}
+          {run && !['processing', 'watch', 'hydro', 'forest'].includes(view) && <div className="t2">{info.band && <span className="badge sm">{info.band}</span>}{info.dates || run.id}</div>}
           {view === 'processing' && <div className="t2">Water change between two passes</div>}
         </div>
         {mode === 'local' && view === 'processing' && <button type="button" className="chip sm" aria-pressed={logOpen} onClick={() => toggleLog()}><Icon name="log" size={13} />Log</button>}
-        {run && !['processing', 'watch', 'hydro'].includes(view) && <button type="button" className="icon-btn" onClick={() => useRunStore.getState().close()} aria-label="Close run" title="Close run"><Icon name="back" /></button>}
+        {run && !['processing', 'watch', 'hydro', 'forest'].includes(view) && <button type="button" className="icon-btn" onClick={() => useRunStore.getState().close()} aria-label="Close run" title="Close run"><Icon name="back" /></button>}
         <button type="button" className="icon-btn hide-mobile" onClick={onClose} aria-label="Hide panel" title="Hide panel  ]"><Icon name="close" /></button>
       </div>
       {body}

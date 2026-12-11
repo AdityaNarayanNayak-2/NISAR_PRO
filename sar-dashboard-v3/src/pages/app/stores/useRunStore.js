@@ -17,8 +17,8 @@ const STAGES = [
 ]
 export { STAGES }
 // Tabs in the nav pill. Run tabs show an empty state until a run is open.
-export const VIEWS = ['map', 'timeseries', 'regions', 'impact', 'reports', 'processing', 'hydro', 'watch', 'evaluation']
-export const RUN_VIEWS = ['timeseries', 'regions', 'impact', 'reports', 'evaluation']
+export const VIEWS = ['map', 'timeseries', 'regions', 'depth', 'impact', 'reports', 'processing', 'hydro', 'forest', 'watch', 'evaluation']
+export const RUN_VIEWS = ['timeseries', 'regions', 'depth', 'impact', 'reports', 'evaluation']
 
 function stageFromLine(line) {
   if (!line.includes('"event":"progress"')) return null
@@ -149,7 +149,7 @@ export const useRunStore = create((set, get) => ({
 
   /** Back to the workspace home: no run open, nothing drawn on the map. */
   close() {
-    set((s) => ({ openId: null, view: s.view === 'processing' || s.view === 'hydro' ? s.view : 'map' }))
+    set((s) => ({ openId: null, view: ['processing', 'hydro', 'forest'].includes(s.view) ? s.view : 'map' }))
     syncUrl(get())
   },
 
