@@ -1,0 +1,85 @@
+{
+ "areas": {
+  "new_inundation_high_acres": 115526.72000189776,
+  "new_inundation_high_km2": 467.5199999999999,
+  "new_inundation_low_acres": 0.0,
+  "new_inundation_low_km2": 0.0,
+  "new_inundation_medium_acres": 98986.07709293337,
+  "new_inundation_medium_km2": 400.58239999999995,
+  "permanent_water_acres": 373955.48544351466,
+  "permanent_water_km2": 1513.3439999999998,
+  "receded_water_acres": 135741.12842166857,
+  "receded_water_km2": 549.3248,
+  "stable_non_water_acres": 9100594.04139905,
+  "stable_non_water_km2": 36828.79359999999,
+  "total_area_acres": 14912100.455267001,
+  "total_area_km2": 60347.12319999999,
+  "total_flood_acres": 214512.79709483113,
+  "total_flood_km2": 868.1023999999999,
+  "valid_area_acres": 9824803.452359065,
+  "valid_area_km2": 39759.56479999999,
+  "valid_pixels": 6212432
+ },
+ "confidence_reasons": [
+  "calibrated_log_ratio_change_detection",
+  "otsus_method_on_change_image",
+  "region_growing_and_morphology",
+  "coherence_unavailable_default_medium_confidence"
+ ],
+ "crop": {
+  "center_lat": 25.5,
+  "center_lon": 86.5,
+  "preset": "full"
+ },
+ "flood_regions": 1591,
+ "georef_bbox": {
+  "east": 95.37965271492976,
+  "north": 27.413629189069436,
+  "south": 25.460531468618647,
+  "west": 92.53090988999728
+ },
+ "method": {
+  "coherence_used": false,
+  "detector": "log_ratio_change_detection",
+  "growth_threshold_db": -2.0,
+  "min_area_pixels": 8,
+  "min_change_db": -2.5,
+  "morphology": "open_3x3 + close_3x3 + cc_filter_8px",
+  "permanent_water_thresh_db": -12.0,
+  "raw_otsu_db": -3.641725540161133,
+  "region_growing": true,
+  "seed_threshold_db": -4.5,
+  "speckle_filter": "median_3x3",
+  "swath_edge_erosion_px": 40,
+  "threshold_db": -3.641725540161133,
+  "threshold_method": "otsu_on_change_image"
+ },
+ "overlay_crs": "EPSG:3857",
+ "product": {
+  "active_id": "S1D_IW_GRDH_1SDV_20260727T114810_20260727T114835_003859_006F53_rtc_VV.tif",
+  "baseline_id": "S1D_IW_GRDH_1SDV_20260715T114809_20260715T114834_003684_006956_rtc_VV.tif",
+  "center_frequency_hz": 5405000000.0,
+  "crs": "EPSG:32646",
+  "frequency": "C",
+  "instrument": "SENTINEL-1",
+  "pixel_spacing_x_m": 80.0,
+  "pixel_spacing_y_m": 80.0,
+  "polarization": "VV",
+  "radar_band": "C-band",
+  "wavelength_m": 0.055465764662349676
+ },
+ "replay": {
+  "active_preview": "results/jobs/run-3b10f48c/run-3b10f48c_flood_active.png",
+  "available": true,
+  "baseline_preview": "results/jobs/run-3b10f48c/run-3b10f48c_flood_baseline.png",
+  "columns": 3521,
+  "intermediate_observations": false,
+  "mask_preview": "results/jobs/run-3b10f48c/run-3b10f48c_flood.png",
+  "observation_model": "two_observations_plus_derived_detection",
+  "row_order": "north_to_south",
+  "rows": 2678
+ },
+ "warnings": [
+  "Full-scene swath coverage: 65.9% valid pixels (rotated track within UTM bounding grid)"
+ ]
+}

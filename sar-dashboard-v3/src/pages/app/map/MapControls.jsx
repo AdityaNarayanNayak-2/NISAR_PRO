@@ -1,5 +1,5 @@
 // Controls that sit on the map, in fixed slots (zoom and basemap, layers legend, replay, timeline).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRunStore } from '../stores/useRunStore'
 import { useMapStore } from '../stores/useMapStore'
 import { CLASSES, granuleTime } from '../lib/report'
@@ -7,12 +7,12 @@ import { formatShortDate, formatDate, formatNumber } from '../lib/units'
 import { mapHandle, fitBbox } from './mapHandle'
 import Icon from '../ui/Icon'
 import Timeline from './Timeline'
+import { DEPTH_BANDS } from '../lib/depth'
 
-function Legend({ report, narrow }) {
+function Legend({ report }) {
   const { layers, toggleLayer, setLayers, opacity, setOpacity, phase } = useMapStore()
-  // null = follow the map width; a click pins the user's choice.
-  const [pinned, setOpen] = useState(null)
-  const open = pinned ?? !narrow
+  // Starts as a chip so the run itself has the map; a click opens it.
+  const [open, setOpen] = useState(false)
   const rows = CLASSES.filter((c) => c.code !== 0)
   if (!open) {
     return (
@@ -65,9 +65,9 @@ function PassChip({ report }) {
   const days = Math.floor((now - at.getTime()) / 86400000)
   const age = days < 1 ? `${Math.max(0, Math.round((now - at.getTime()) / 3600000))} h ago` : `${formatNumber(days)} day${days === 1 ? '' : 's'} ago`
   return (
-    <div className="mctl pass-chip" title="Later radar pass of this run. Older than 7 days is marked amber.">
+    <div className="mctl pass-chip" title={`Later radar pass of this run: ${formatDate(at.toISOString().slice(0, 10))}, ${at.toISOString().slice(11, 16)} UTC. Older than 7 days is marked amber.`}>
       <span className={`dot ${days > 7 ? 'warn' : 'ok'}`} />
-      Radar pass {formatDate(at.toISOString().slice(0, 10))} · {at.toISOString().slice(11, 16)} UTC · <b>{age}</b>
+      Pass {formatShortDate(at.toISOString().slice(0, 10))} {at.toISOString().slice(11, 16)} UTC · <b>{age}</b>
     </div>
   )
 }
@@ -105,10 +105,26 @@ function Replay({ report }) {
   )
 }
 
+/** Depth view: colour key of the depth bands and the estimate under the cursor. */
+function DepthLegend() {
+  const at = useMapStore((s) => s.depthImage?.at)
+  const cursor = useMapStore((s) => s.cursor)
+  const v = cursor && at ? at(cursor.lon, cursor.lat) : null
+  return (
+    <div className="mctl legend depth-legend" data-map-ctl>
+      <h4>Water depth <span className="muted">estimate</span></h4>
+      <div className="dl-ramp" aria-hidden="true">{DEPTH_BANDS.map((b) => <span key={b.band} style={{ background: b.color }} />)}</div>
+      <div className="dl-ticks" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span><span>2</span><span>3</span><span>m</span></div>
+      <p className="dl-cursor">Under the cursor <b className="num">{v == null ? '—' : `${v.toFixed(2)} m`}</b></p>
+    </div>
+  )
+}
+
 /** Shown in 3D only: vertical scale and an honest note about what the relief is. */
 function TerrainCard() {
   const exaggeration = useMapStore((s) => s.exaggeration)
   const setExaggeration = useMapStore((s) => s.setExaggeration)
+  const info = useMapStore((s) => s.terrainInfo)
   return (
     <div className="mctl terrain-card" data-map-ctl>
       <div className="tc-row">
@@ -117,7 +133,7 @@ function TerrainCard() {
           {[1, 3, 10].map((x) => <button key={x} type="button" aria-pressed={exaggeration === x} onClick={() => setExaggeration(x)}>×{x}</button>)}
         </div>
       </div>
-      <p className="tc-note">Terrain from SRTM elevation tiles, not from NISAR. Heights × {exaggeration}. Right-drag to tilt and turn.</p>
+      <p className="tc-note">Terrain from {info?.label || 'elevation tiles'}, not from NISAR. Heights × {exaggeration}. Right-drag to tilt and turn.</p>
     </div>
   )
 }
@@ -131,19 +147,11 @@ export default function MapControls() {
   const toggleLabels = useMapStore((s) => s.toggleLabels)
   const terrain = useMapStore((s) => s.terrain)
   const setTerrain = useMapStore((s) => s.setTerrain)
+  const depthOn = useMapStore((s) => !!s.depthImage)
+  const view = useRunStore((s) => s.view)
   const hasReplay = !!(run?.artifacts?.active_preview && run?.artifacts?.baseline_preview && run?.bbox)
-  // Narrow map: legend starts as a chip and replay moves to the top, so they never meet.
-  const [narrow, setNarrow] = useState(false)
-  const slots = useRef(null)
-  useEffect(() => {
-    const el = slots.current
-    if (!el) return
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < 640))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
   return (
-    <div className="map-slots" ref={slots}>
+    <div className="map-slots">
       <div className="mctl zoom" data-map-ctl>
         <button type="button" aria-label="Zoom in" onClick={() => mapHandle.current?.zoomIn()}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => mapHandle.current?.zoomOut()}>−</button>
@@ -152,14 +160,14 @@ export default function MapControls() {
         <button type="button" aria-label={labels ? 'Hide place names' : 'Show place names'} title={labels ? 'Hide place names' : 'Show place names'} aria-pressed={labels} onClick={toggleLabels} className="lbl-btn">Aa</button>
         <button type="button" aria-label={terrain ? 'Back to flat 2D map' : 'Show 3D terrain'} title={terrain ? '2D map' : '3D terrain (right-drag to tilt and turn)'} aria-pressed={terrain} onClick={() => setTerrain(!terrain)} className="lbl-btn">3D</button>
       </div>
-      {terrain && <TerrainCard />}
-      {run?.artifacts?.overlay && <Legend report={report} narrow={narrow} />}
+      {terrain && view !== 'depth' && <TerrainCard />}
+      {depthOn ? <DepthLegend /> : run?.artifacts?.overlay && <Legend report={report} />}
       <div className="bottom-stack">
         <div className="bs-row">
           {report && <PassChip report={report} />}
           {hasReplay && <Replay report={report} />}
         </div>
-        <Timeline />
+        {view !== 'watch' && <Timeline />}
       </div>
     </div>
   )

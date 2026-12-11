@@ -21,7 +21,7 @@ sar_science_processor/target/release/sar_science_processor --mode flood --crop-p
   --input  $D/S1D_IW_GRDH_1SDV_20260912T001128_20260912T001153_004537_008704_rtc_VV.tif \
   --slave  $D/S1D_IW_GRDH_1SDV_20260831T001127_20260831T001152_004362_0080EC_rtc_VV.tif
 
-# 3. Scores (NISAR maps come from the gateway reference runs run-8fc6be56 (L) and run-cbdd2efd (S))
+# 3. Scores (NISAR maps come from the gateway reference runs run-8fc6be56 (L) and run-a3496444 (S); same output as the earlier run-cbdd2efd, re-run 7 Dec 2026)
 python3 scripts/dswx_check/compare_dswx.py    # -> dswx_s1_agreement.json
 python3 scripts/dswx_check/context_split.py   # -> context_split.json / .md (HAND, slope, land cover, distance to water)
 python3 scripts/dswx_check/tiebreak_s2.py     # -> tiebreak_s2.json (Sentinel-2 13 Sep, package method)

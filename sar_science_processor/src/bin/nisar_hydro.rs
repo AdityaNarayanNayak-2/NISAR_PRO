@@ -7,7 +7,9 @@ use clap::{Args, Parser, Subcommand};
 use ndarray::{Array2, Zip};
 use sar_science_processor::hydro::algo::{self, area_of, area_of_class, AreaKm2, ThrRule};
 use sar_science_processor::hydro::h5::{self, Part, H5};
-use sar_science_processor::hydro::raster::{self, png_classes, png_db, png_ramp, to_db, write_tif_f32, write_tif_u8, Area, Grid, Input, Pick, Resample, Scale};
+use sar_science_processor::hydro::terrain;
+use sar_science_processor::hydro::raster::{self, png_classes, png_db, png_ramp, png_value_cm, to_db, write_tif_f32, write_tif_u8, Area, Grid, Input, Pick, Resample, Scale};
+use rayon::prelude::*;
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -189,6 +191,20 @@ enum Cmd {
         #[arg(long, default_value = "hydro_out")]
         out: PathBuf,
     },
+    /// Terrain tiles for 3D maps (Terrarium PNG, Web Mercator z/x/y, as MapLibre raster-dem reads) from DEM GeoTIFFs
+    Terrain {
+        /// DEM GeoTIFF in EPSG:4326 (repeat per tile), e.g. Copernicus GLO-30 from kit/get_dem.py
+        #[arg(long = "dem", action = clap::ArgAction::Append, required = true)]
+        dem: Vec<PathBuf>,
+        /// Box to cover: S,W,N,E in degrees (default: all the DEM tiles)
+        #[arg(long, allow_hyphen_values = true)]
+        bbox: Option<String>,
+        /// Zoom levels, e.g. 6-11 (11 is about 70 m per pixel at 25 degrees N)
+        #[arg(long, default_value = "6-11")]
+        zoom: String,
+        #[arg(long, default_value = "terrain")]
+        out: PathBuf,
+    },
     /// Height Above Nearest Drainage from a DEM on the grid of a NISAR file or GeoTIFF: flood-prone
     /// low ground, streams, upstream area (no radar needed)
     Hand {
@@ -196,6 +212,53 @@ enum Cmd {
         file: PathBuf,
         #[command(flatten)]
         c: Common,
+    },
+    /// Map classes (e.g. forest types) with a random forest trained on a reference class map. Training
+    /// pixels come only from the light squares of a chessboard; agreement with the reference is
+    /// measured only on the dark squares
+    Forest {
+        /// NISAR GCOV HDF5 files on one grid (e.g. L-band and S-band of the same date). HH, HV
+        /// (and VV, VH when present) are read from each
+        files: Vec<PathBuf>,
+        #[command(flatten)]
+        c: Common,
+        /// Reference class map GeoTIFF (codes 0-254; its nodata value is skipped); any UTM zone or EPSG:4326
+        #[arg(long)]
+        labels: PathBuf,
+        /// Class names: CSV with the code in the first column and the name in the last
+        #[arg(long)]
+        names: Option<PathBuf>,
+        /// Classes to map, e.g. 5,14,16 (default: every code with at least --min-class-px pixels, minus --ignore)
+        #[arg(long)]
+        classes: Option<String>,
+        /// Codes that are not classes (background)
+        #[arg(long, default_value = "0")]
+        ignore: String,
+        /// Smallest class kept by default, in output pixels
+        #[arg(long, default_value_t = 2000)]
+        min_class_px: usize,
+        /// Window sizes in pixels for the features; 1 = the pixel itself (e.g. 1,3,7,15,31)
+        #[arg(long, default_value = "7")]
+        scales: String,
+        /// Chessboard square side in km
+        #[arg(long, default_value_t = 5.0)]
+        square_km: f64,
+        /// Training pixels per class at most (random, from light squares)
+        #[arg(long, default_value_t = 3000)]
+        per_class: usize,
+        #[arg(long, default_value_t = 300)]
+        trees: usize,
+        #[arg(long, default_value_t = 2)]
+        min_leaf: usize,
+        /// Average class probabilities over about this many pixels (three box passes; 0 = off).
+        /// Training pixels are left out of the averaging
+        #[arg(long, default_value_t = 0)]
+        smooth: usize,
+        /// Map every valid pixel, not only where the reference map has a class
+        #[arg(long)]
+        map_all: bool,
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
     },
     /// Area per class or statistics of a raster inside polygons (GeoJSON) or a box
     Zonal {
@@ -227,6 +290,10 @@ fn main() {
         Cmd::Stack { files, c, pol2, thr, rise_db, dyn_db, k, min_px } => stack(&files, &c, pol2.as_deref(), &thr, rise_db, dyn_db, k, min_px),
         Cmd::Depth { water, dem, water_values, other_water, max_slope, smooth, out } => depth(&water, &dem, water_values.as_deref(), other_water.as_deref(), max_slope, smooth, &out),
         Cmd::Hand { file, c } => hand_cmd(&file, &c),
+        Cmd::Terrain { dem, bbox, zoom, out } => terrain_cmd(&dem, bbox.as_deref(), &zoom, &out),
+        Cmd::Forest { files, c, labels, names, classes, ignore, min_class_px, scales, square_km, per_class, trees, min_leaf, smooth, map_all, seed } => {
+            forest_cmd(&files, &c, &ForestOpts { labels, names, classes, ignore, min_class_px, scales, square_km, per_class, trees, min_leaf, smooth, map_all, seed })
+        }
         Cmd::Zonal { raster, geojson, bbox, classes, out } => zonal(&raster, geojson.as_deref(), bbox.as_deref(), classes, &out),
     };
     match r {
@@ -1244,6 +1311,7 @@ fn depth(water: &Path, dems: &[PathBuf], water_values: Option<&str>, other_water
     write_tif_f32(&out.join("depth_m.tif"), &d, &g)?;
     write_tif_f32(&out.join("water_level_m.tif"), &level, &g)?;
     write_tif_f32(&out.join("slope_pct.tif"), &slope, &g)?;
+    png_value_cm(&out.join("depth_cm.png"), &d)?;
     png_ramp(&out.join("depth_m.png"), &d, 0.0, 3.0, &[(0.0, [214, 230, 247]), (0.5, [90, 150, 215]), (1.0, [12, 44, 110])])?;
     let bands: [(f32, f32, &str); 5] = [(0.0, 0.5, "0-0.5 m"), (0.5, 1.0, "0.5-1 m"), (1.0, 2.0, "1-2 m"), (2.0, 3.0, "2-3 m"), (3.0, f32::INFINITY, "over 3 m")];
     println!("water map {} ({} m pixels), water values {:?}, other water {:?}", water.display(), g.dx, wv, ov);
@@ -1266,6 +1334,52 @@ fn depth(water: &Path, dems: &[PathBuf], water_values: Option<&str>, other_water
         "left_out_no_land_edge": a_json(&no_edge), "depth_m_median_p90_max": pr, "area_by_depth": by,
         "method": "FwDET (Cohen et al. 2018), simplified: water level = DEM height of the nearest flood-edge pixel (water touching land), averaged over the window; depth = level - DEM, at least 0. Slope limit as in Sadhwani & Eldho (slope < 7 %).",
         "note": "Estimate from radar water extent and a global DEM. Not measured, not confirmed on the ground. DEM height errors go straight into the depth."}))?;
+    println!("outputs in {}", out.display());
+    Ok(())
+}
+
+// ───────────────────────────── terrain tiles ─────────────────────────────
+
+fn terrain_cmd(dems: &[PathBuf], bbox: Option<&str>, zoom: &str, out: &Path) -> Result<()> {
+    let (zmin, zmax) = match zoom.split_once('-') {
+        Some((a, b)) => (a.trim().parse::<u32>()?, b.trim().parse::<u32>()?),
+        None => (zoom.trim().parse::<u32>()?, zoom.trim().parse::<u32>()?),
+    };
+    if zmin > zmax || zmax > 14 {
+        bail!("--zoom must be like 6-11 (at most 14)");
+    }
+    // Mosaic at about the pixel size of the deepest zoom (256 px tiles).
+    let res = 360.0 / (256.0 * (1u64 << zmax) as f64);
+    let (m, g) = terrain::mosaic(dems, res)?;
+    let [ds, dw, dn, de] = g.bounds_latlon().context("mosaic bounds")?;
+    let b = match bbox {
+        Some(t) => {
+            let Area::BBox { s, w, n, e } = Area::parse(None, 0.0, Some(t))? else { unreachable!() };
+            [s.max(ds), w.max(dw), n.min(dn), e.min(de)]
+        }
+        None => [ds, dw, dn, de],
+    };
+    if b[0] >= b[2] || b[1] >= b[3] {
+        bail!("the box does not overlap the DEM tiles");
+    }
+    mkdir(out)?;
+    let n = terrain::write_tiles(&m, &g, b, zmin, zmax, out)?;
+    let valid: Vec<f32> = m.iter().copied().filter(|v| v.is_finite()).collect();
+    let (lo, hi) = valid.iter().fold((f32::MAX, f32::MIN), |(a, z), &v| (a.min(v), z.max(v)));
+    // meta.json lists every box made so far, so the dashboard knows where local terrain exists.
+    let meta_p = out.join("meta.json");
+    let mut boxes: Vec<Value> = std::fs::read_to_string(&meta_p).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v["boxes"].as_array().cloned()).unwrap_or_default();
+    let this = json!([b[1], b[0], b[3], b[2]]);
+    if !boxes.contains(&this) {
+        boxes.push(this);
+    }
+    save_json(&meta_p, &json!({"encoding": "terrarium", "tile_size": terrain::TILE, "minzoom": zmin, "maxzoom": zmax,
+        "boxes": boxes, "box_order": "west, south, east, north",
+        "source": "Copernicus DEM GLO-30 (ESA, AWS Open Data) or the DEM files given",
+        "dem": dems.iter().map(|p| p.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()).collect::<Vec<_>>(),
+        "note": "Surface heights (trees and buildings included), not NISAR data."}))?;
+    println!("{n} tiles, zoom {zmin}-{zmax}, box S {:.3} W {:.3} N {:.3} E {:.3}, heights {lo:.1} to {hi:.1} m", b[0], b[1], b[2], b[3]);
     println!("outputs in {}", out.display());
     Ok(())
 }
@@ -1333,4 +1447,263 @@ fn zonal(rpath: &Path, geojson: Option<&Path>, bbox: Option<&str>, classes: bool
     std::io::stdout().flush()?;
     println!("outputs in {}", out.display());
     Ok(())
+}
+
+// ───────────────────────────── forest ─────────────────────────────
+
+struct ForestOpts {
+    labels: PathBuf,
+    names: Option<PathBuf>,
+    classes: Option<String>,
+    ignore: String,
+    min_class_px: usize,
+    scales: String,
+    square_km: f64,
+    per_class: usize,
+    trees: usize,
+    min_leaf: usize,
+    smooth: usize,
+    map_all: bool,
+    seed: u64,
+}
+
+/// Same order as the InGARSS 2026 forest maps for the first 14; no cyan.
+const CLASS_COLOURS: [[u8; 3]; 20] = [
+    [0, 68, 27], [35, 139, 69], [116, 196, 118], [199, 233, 192], [140, 81, 10], [191, 129, 45], [223, 194, 125], [246, 232, 195],
+    [227, 26, 28], [251, 154, 153], [255, 127, 0], [255, 255, 153], [31, 120, 180], [166, 206, 227], [106, 61, 154], [202, 178, 214],
+    [177, 89, 40], [153, 153, 153], [82, 82, 82], [253, 191, 111],
+];
+
+fn read_names(p: &Path) -> Result<std::collections::HashMap<u8, String>> {
+    let t = std::fs::read_to_string(p).with_context(|| format!("cannot read {}", p.display()))?;
+    let mut m = std::collections::HashMap::new();
+    for line in t.lines() {
+        let line = line.trim_start_matches('\u{feff}');
+        let parts: Vec<&str> = line.split(',').collect();
+        if parts.len() >= 2 {
+            if let Ok(code) = parts[0].trim().parse::<u8>() {
+                m.insert(code, parts[parts.len() - 1].trim().trim_matches('"').to_string());
+            }
+        }
+    }
+    Ok(m)
+}
+
+fn forest_cmd(files: &[PathBuf], c: &Common, o: &ForestOpts) -> Result<()> {
+    use sar_science_processor::hydro::forest::{self as fo, Forest, ForestParams, Rng};
+    mkdir(&c.out)?;
+    if files.is_empty() {
+        bail!("give at least one NISAR GCOV file");
+    }
+    // HH, HV (VV, VH) of every file, one plan
+    let mut inputs = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for f in files {
+        if raster::is_tif(f) {
+            bail!("forest reads NISAR GCOV HDF5 files ({} is a GeoTIFF)", f.display());
+        }
+        let h = H5::open(f)?;
+        let band = if h5::resolve_dataset(&h, None, "HH", &c.freq).map(|d| d.contains("SSAR")).unwrap_or(false) { "S" } else { "L" };
+        let tag = format!("{band}{}", fmt_date(&raster::Input::open(f, &Pick { dataset: None, pol: "HH".into(), freq: c.freq.clone(), part: Part::Power })?.date).replace('-', ""));
+        for pp in ["HH", "HV", "VV", "VH"] {
+            if h5::resolve_dataset(&h, None, pp, &c.freq).is_ok() {
+                inputs.push(Input::open(f, &Pick { dataset: None, pol: pp.into(), freq: c.freq.clone(), part: Part::Power })?);
+                names.push(format!("{tag}_{pp}"));
+            }
+        }
+    }
+    // default area: the reference map's extent (no need to read radar where there are no labels)
+    let area = match area_arg(c)? {
+        raster::Area::Full => {
+            let b = raster::tif_info(&o.labels)?.grid.bounds_latlon().context("reference map: unknown projection")?;
+            raster::Area::BBox { s: b[0], w: b[1], n: b[2], e: b[3] }
+        }
+        a => a,
+    };
+    let plan = raster::plan(&inputs, c.looks, area)?;
+    let g = plan.grid;
+    let lin = raster::read_all(&mut inputs, &plan, Scale::Power, Resample::Mean)?;
+    let valid = edge_valid(&and_all(&lin.iter().map(valid).collect::<Vec<_>>()), c);
+    let (rows, cols) = (g.rows, g.cols);
+    let n = rows * cols;
+    // base features: dB powers and ratios to the co-pol of the same file
+    let mut base: Vec<(String, Vec<f32>, bool)> = Vec::new(); // (name, values, is_power)
+    for (i, nm) in names.iter().enumerate() {
+        let db: Vec<f32> = lin[i].iter().zip(valid.iter()).map(|(&v, &ok)| if ok && v > 0.0 { 10.0 * v.log10() } else { f32::NAN }).collect();
+        base.push((format!("{nm}_dB"), db, true));
+    }
+    let nb = base.len();
+    for i in 0..nb {
+        let nm = &names[i];
+        if nm.ends_with("_HH") {
+            continue;
+        }
+        let pre = &nm[..nm.len() - 2];
+        if let Some(j) = names.iter().position(|x| x == &format!("{pre}HH")) {
+            let r: Vec<f32> = base[i].1.iter().zip(&base[j].1).map(|(a, b)| a - b).collect();
+            base.push((format!("{nm}_minus_HH_dB"), r, false));
+        }
+    }
+    let scales: Vec<usize> = o.scales.split(',').map(|s| s.trim().parse::<usize>().context("bad --scales")).collect::<Result<_>>()?;
+    let mut feat: Vec<(String, Vec<f32>)> = Vec::new();
+    for &w in &scales {
+        for (nm, v, pw) in &base {
+            if w <= 1 {
+                feat.push((nm.clone(), v.clone()));
+                continue;
+            }
+            let (m, s) = fo::window_mean_std(v, rows, cols, w | 1);
+            feat.push((format!("{nm}_mean{w}"), m));
+            if *pw {
+                feat.push((format!("{nm}_std{w}"), s));
+            }
+        }
+    }
+    drop(base);
+    let nf = feat.len();
+    eprintln!("  {nf} features at {} m, {} valid pixels", g.dx, valid.iter().filter(|v| **v).count());
+    // labels and classes
+    let lab = raster::classes_on_grid(&o.labels, &g)?;
+    let ignore: Vec<u8> = o.ignore.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+    let mut hist = [0usize; 256];
+    for (&l, &ok) in lab.iter().zip(valid.iter()) {
+        if ok {
+            hist[l as usize] += 1;
+        }
+    }
+    let classes: Vec<u8> = match &o.classes {
+        Some(s) => s.split(',').map(|x| x.trim().parse::<u8>().context("bad --classes")).collect::<Result<_>>()?,
+        None => (0..255u8).filter(|&v| hist[v as usize] >= o.min_class_px && !ignore.contains(&v)).collect(),
+    };
+    if classes.len() < 2 {
+        bail!("fewer than 2 classes with enough pixels under the radar area; check --labels / --classes / --min-class-px");
+    }
+    if classes.len() > CLASS_COLOURS.len() {
+        bail!("at most {} classes", CLASS_COLOURS.len());
+    }
+    let k = classes.len();
+    let mut ci = [255u8; 256];
+    for (i, &v) in classes.iter().enumerate() {
+        ci[v as usize] = i as u8;
+    }
+    let names_map = match &o.names {
+        Some(p) => read_names(p)?,
+        None => Default::default(),
+    };
+    // chessboard
+    let sq = ((o.square_km * 1000.0 / g.dx).round() as usize).max(4);
+    let dark = |i: usize| ((i / cols) / sq + (i % cols) / sq) % 2 == 0;
+    let labs = lab.as_slice().expect("standard layout");
+    let vs = valid.as_slice().expect("standard layout");
+    let row_of = |i: usize, out: &mut [f32]| {
+        for (j, f) in feat.iter().enumerate() {
+            out[j] = f.1[i];
+        }
+    };
+    let ok_feat = |i: usize| feat.iter().all(|f| f.1[i].is_finite());
+    let mut rng = Rng(o.seed);
+    let mut train: Vec<usize> = Vec::new();
+    let mut counts = vec![(0usize, 0usize, 0usize); k]; // (light pool, used, dark test)
+    for (ki, &cv) in classes.iter().enumerate() {
+        let mut pool: Vec<usize> = (0..n).filter(|&i| vs[i] && labs[i] == cv && !dark(i) && ok_feat(i)).collect();
+        counts[ki].0 = pool.len();
+        let take = pool.len().min(o.per_class);
+        for j in 0..take {
+            let r = j + rng.below(pool.len() - j);
+            pool.swap(j, r);
+        }
+        pool.truncate(take);
+        counts[ki].1 = take;
+        train.extend(pool);
+    }
+    train.sort_unstable();
+    let mut x = vec![0f32; train.len() * nf];
+    let y: Vec<u8> = train.iter().map(|&i| ci[labs[i] as usize]).collect();
+    for (t, &i) in train.iter().enumerate() {
+        row_of(i, &mut x[t * nf..(t + 1) * nf]);
+    }
+    let t0 = Instant::now();
+    let model = Forest::fit(&x, &y, k, &ForestParams { trees: o.trees, min_leaf: o.min_leaf, seed: o.seed });
+    eprintln!("  random forest: {} trees on {} training pixels in {:.1} s", o.trees, train.len(), t0.elapsed().as_secs_f64());
+    // probabilities for every valid pixel
+    let pos: Vec<usize> = (0..n).filter(|&i| vs[i] && ok_feat(i)).collect();
+    let mut prob = vec![0f32; pos.len() * k];
+    prob.par_chunks_mut(k).zip(pos.par_iter()).for_each_init(|| vec![0f32; nf], |buf, (p, &i)| {
+        row_of(i, buf);
+        model.proba(buf, p);
+    });
+    if o.smooth > 1 {
+        let mut is_train = vec![false; n];
+        for &i in &train {
+            is_train[i] = true;
+        }
+        let src: Vec<bool> = pos.iter().map(|&i| !is_train[i]).collect();
+        fo::smooth_probs(&mut prob, k, &pos, &src, rows, cols, o.smooth | 1);
+    }
+    let arg: Vec<u8> = prob.par_chunks(k).map(|p| p.iter().enumerate().fold((0usize, f32::MIN), |b, (j, &v)| if v > b.1 { (j, v) } else { b }).0 as u8).collect();
+    let conf: Vec<f32> = prob.par_chunks(k).map(|p| p.iter().cloned().fold(f32::MIN, f32::max)).collect();
+    // outputs
+    let mut map = Array2::<u8>::from_elem((rows, cols), 255);
+    let mut cmap = Array2::<f32>::from_elem((rows, cols), f32::NAN);
+    let ms = map.as_slice_mut().unwrap();
+    let cs = cmap.as_slice_mut().unwrap();
+    let in_ref = |l: u8| l != 255 && !ignore.contains(&l);
+    for (t, &i) in pos.iter().enumerate() {
+        if o.map_all || in_ref(labs[i]) {
+            ms[i] = classes[arg[t] as usize];
+            cs[i] = conf[t];
+        }
+    }
+    let (mut rc, mut mc) = (Vec::new(), Vec::new());
+    for (t, &i) in pos.iter().enumerate() {
+        if dark(i) && ci[labs[i] as usize] != 255 {
+            rc.push(ci[labs[i] as usize]);
+            mc.push(arg[t]);
+            counts[ci[labs[i] as usize] as usize].2 += 1;
+        }
+    }
+    let ag = fo::agreement(&rc, &mc, k);
+    let palette: Vec<(u8, [u8; 4])> = classes.iter().enumerate().map(|(i, &v)| (v, [CLASS_COLOURS[i][0], CLASS_COLOURS[i][1], CLASS_COLOURS[i][2], 255])).collect();
+    write_tif_u8(&c.out.join("forest_type.tif"), &map, &g, Some(255))?;
+    png_classes(&c.out.join("forest_type.png"), &map, &palette)?;
+    write_tif_f32(&c.out.join("confidence.tif"), &cmap, &g)?;
+    png_ramp(&c.out.join("confidence.png"), &cmap, 0.0, 1.0, &[(0.0, [140, 81, 10]), (0.5, [246, 232, 195]), (1.0, [27, 120, 55])])?;
+    let mut refmap = Array2::<u8>::from_elem((rows, cols), 255);
+    for ((r, cc), v) in refmap.indexed_iter_mut() {
+        let l = lab[[r, cc]];
+        if valid[[r, cc]] && ci[l as usize] != 255 {
+            *v = l;
+        }
+    }
+    png_classes(&c.out.join("reference_on_grid.png"), &refmap, &palette)?;
+    // printed table + summary
+    println!("forest types: {k} classes, {} training pixels (light squares), {} check pixels (dark squares, {} km squares)", train.len(), rc.len(), o.square_km);
+    println!("agreement with the reference map on the dark squares: macro-F1 {:.3}, overall {:.3}, kappa {:.3}", ag.macro_f1, ag.overall, ag.kappa);
+    let mut cl = Vec::new();
+    for (i, &v) in classes.iter().enumerate() {
+        let ar = area_of_class(&map, v, &g);
+        let nm = names_map.get(&v).cloned().unwrap_or_else(|| format!("class {v}"));
+        println!("  {v:>3} {nm:<48} F1 {:.3}  mapped {}", ag.per_class[i].2, ar.text());
+        cl.push(json!({"code": v, "name": nm, "colour": format!("#{:02x}{:02x}{:02x}", CLASS_COLOURS[i][0], CLASS_COLOURS[i][1], CLASS_COLOURS[i][2]),
+            "train_pool_pixels": counts[i].0, "train_pixels": counts[i].1, "check_pixels": counts[i].2,
+            "precision": round3(ag.per_class[i].0), "recall": round3(ag.per_class[i].1), "f1": round3(ag.per_class[i].2), "mapped": a_json(&ar)}));
+    }
+    let imp: Vec<Value> = feat.iter().zip(&model.importance).map(|(f, v)| json!({"feature": f.0, "importance": round3(*v)})).collect();
+    let mapped = area_of(&map.mapv(|v| v != 255), &g);
+    let summary = json!({"command": "forest", "input": inputs_json(&inputs), "grid": grid_json(&g), "valid": a_json(&area_of(&valid, &g)), "mapped": a_json(&mapped),
+        "labels": o.labels.display().to_string(),
+        "settings": {"scales": scales, "square_km": o.square_km, "per_class": o.per_class, "trees": o.trees, "min_leaf": o.min_leaf, "smooth_px": o.smooth,
+                     "map_all": o.map_all, "seed": o.seed, "looks": c.looks, "edge_px": c.edge, "features": nf},
+        "agreement": {"what": "agreement with the reference map on dark chessboard squares never used for training; the reference is a map, not a field survey",
+                      "macro_f1": round3(ag.macro_f1), "overall": round3(ag.overall), "kappa": round3(ag.kappa), "check_pixels": rc.len(),
+                      "confusion_rows_reference_cols_map": ag.confusion},
+        "classes": cl, "feature_importance": imp,
+        "note": "Mapped from radar backscatter with a model trained on the reference map. Not confirmed on the ground."});
+    save_json(&c.out.join("forest_summary.json"), &summary)?;
+    println!("outputs in {}", c.out.display());
+    Ok(())
+}
+
+fn round3(x: f64) -> f64 {
+    (x * 1000.0).round() / 1000.0
 }

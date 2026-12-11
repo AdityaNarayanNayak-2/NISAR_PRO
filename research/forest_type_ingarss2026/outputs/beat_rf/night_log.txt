@@ -1,0 +1,459 @@
+[15:34:33] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5
+rf_ms5           val macro-F1 raw 0.3092  best smooth25 0.3347  (179 s)
+[15:37:34] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5
+[15:37:34] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5
+hgb_ms5          val macro-F1 raw 0.3184  best smooth25 0.3507  (2638 s)
+[16:21:33] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5
+[16:21:33] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only et_ms5
+et_ms5           val macro-F1 raw 0.3120  best smooth25 0.3324  (134 s)
+[16:23:48] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only et_ms5
+[16:23:48] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5coh
+rf_ms5coh        val macro-F1 raw 0.3242  best smooth25 0.3479  (134 s)
+[16:26:03] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5coh
+[16:26:03] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5coh
+hgb_ms5coh       val macro-F1 raw 0.3210  best smooth25 0.3457  (625 s)
+[16:36:28] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5coh
+[16:36:28] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5all
+rf_ms5all        val macro-F1 raw 0.3233  best smooth25 0.3455  (135 s)
+[16:38:44] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5all
+[16:38:44] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5all
+hgb_ms5all       val macro-F1 raw 0.3257  best smooth25 0.3527  (644 s)
+[16:49:29] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5all
+[16:49:29] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only et_ms5all
+et_ms5all        val macro-F1 raw 0.3248  best smooth25 0.3444  (128 s)
+[16:51:38] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only et_ms5all
+[16:51:38] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5mean
+rf_ms5mean       val macro-F1 raw 0.2635  best smooth25 0.2876  (121 s)
+[16:53:40] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5mean
+[16:53:40] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only lda_ms5all
+lda_ms5all       val macro-F1 raw 0.2844  best smooth25 0.3048  (37 s)
+[16:54:17] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only lda_ms5all
+[16:54:17] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only qda_ms5all
+Traceback (most recent call last):
+  File "/home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py", line 441, in <module>
+    main()
+  File "/home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py", line 437, in main
+    {"bank": cmd_bank, "cv": cmd_cv, "select": cmd_select, "test": cmd_test, "boot": cmd_boot}[a.cmd](a)
+  File "/home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py", line 324, in cmd_cv
+    P = fit_predict(nm, fit_pix)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py", line 305, in fit_predict
+    m.fit(Xtr, y)
+  File "/home/aditya/.local/lib/python3.12/site-packages/sklearn/base.py", line 1403, in wrapper
+    return fit_method(estimator, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aditya/.local/lib/python3.12/site-packages/sklearn/pipeline.py", line 645, in fit
+    self._final_estimator.fit(Xt, y, **last_step_params["fit"])
+  File "/home/aditya/.local/lib/python3.12/site-packages/sklearn/base.py", line 1403, in wrapper
+    return fit_method(estimator, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aditya/.local/lib/python3.12/site-packages/sklearn/discriminant_analysis.py", line 1132, in fit
+    raise linalg.LinAlgError(
+numpy.linalg.LinAlgError: The covariance matrix of class 29 is not full rank. When using `solver='svd'` the number of samples in each class should be more than the number of features, but class 29 has 22 samples and 80 features. Try using `solver='eigen'` and setting the parameter `shrinkage` for regularization.
+[16:54:20] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only qda_ms5all
+[16:54:20] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only logreg_ms5all
+logreg_ms5all    val macro-F1 raw 0.2852  best smooth15 0.3012  (60 s)
+[16:55:20] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only logreg_ms5all
+[16:55:20] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only mlp_ms5all
+mlp_ms5all       val macro-F1 raw 0.3358  best smooth25 0.3690  (52 s)
+[16:56:13] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only mlp_ms5all
+[16:56:13] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5all_big
+hgb_ms5all_big   val macro-F1 raw 0.3306  best smooth25 0.3462  (1942 s)
+[17:28:36] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only hgb_ms5all_big
+[17:28:36] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5all_600
+rf_ms5all_600    val macro-F1 raw 0.3235  best smooth25 0.3444  (315 s)
+[17:33:52] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only rf_ms5all_600
+[17:33:52] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/fcn.py cv --seeds 1 --steps 2500
+    seed 0 step 0 loss 2.689 (0 s)
+    seed 0 step 500 loss 1.270 (191 s)
+    seed 0 step 1000 loss 1.197 (363 s)
+    seed 0 step 1500 loss 0.824 (526 s)
+    seed 0 step 2000 loss 0.765 (728 s)
+  fold 0: raw 0.1968
+    seed 0 step 0 loss 2.701 (0 s)
+    seed 0 step 500 loss 1.304 (204 s)
+    seed 0 step 1000 loss 0.800 (398 s)
+    seed 0 step 1500 loss 0.820 (539 s)
+    seed 0 step 2000 loss 0.560 (717 s)
+  fold 1: raw 0.2164
+fcn              val macro-F1 raw 0.2066  smooth25 0.2007
+[18:05:21] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/fcn.py cv --seeds 1 --steps 2500
+[18:05:21] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only svm_ms5all
+svm_ms5all       val macro-F1 raw 0.2973  best smooth25 0.3333  (1262 s)
+[18:26:24] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/beat_rf.py cv --only svm_ms5all
+[18:26:24] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py rank
+candidates: ['mlp_ens5', 'mlp_reg', 'mlp_big', 'mlp_ms5all', 'mlp_deep', 'mlp_ens5+mlp_reg', 'mlp_ens5+mlp_reg+mlp_big', 'rf_ctx7h']
+[18:29:25] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py rank
+[18:29:25] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py postcv
+mlp_ens5                       none                   0.3588  (0 s)
+mlp_ens5                       box25                  0.3858  (4 s)
+mlp_ens5                       box45                  0.4005  (4 s)
+mlp_ens5                       box61                  0.3880  (4 s)
+mlp_ens5                       box81                  0.3932  (5 s)
+mlp_ens5                       gauss8                 0.3865  (13 s)
+mlp_ens5                       gauss12                0.4049  (17 s)
+mlp_ens5                       gauss16                0.4107  (21 s)
+mlp_ens5                       gauss24                0.3939  (30 s)
+mlp_ens5                       gauss32                0.3935  (43 s)
+/home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/post.py:86: RuntimeWarning: Got image with third dimension of 6. This image will be interpreted as a multichannel 2d image, which may not be intended.
+  lab = felzenszwalb(img.reshape(H, W, 6), scale=2 * ms, sigma=0, min_size=ms, channel_axis=-1)
+  superpixels size 15: 5480 segments
+mlp_ens5                       sp15                   0.3966  (29 s)
+  superpixels size 25: 1042 segments
+mlp_ens5                       sp25                   0.3504  (30 s)
+mlp_ens5                       sp15_gauss16           0.4163  (27 s)
+mlp_ens5                       sp25_gauss16           0.3746  (22 s)
+mlp_reg                        none                   0.3484  (0 s)
+mlp_reg                        box25                  0.3805  (4 s)
+mlp_reg                        box45                  0.3976  (4 s)
+mlp_reg                        box61                  0.3756  (4 s)
+mlp_reg                        box81                  0.3851  (4 s)
+mlp_reg                        gauss8                 0.3824  (11 s)
+mlp_reg                        gauss12                0.3964  (15 s)
+mlp_reg                        gauss16                0.3806  (18 s)
+mlp_reg                        gauss24                0.3863  (27 s)
+mlp_reg                        gauss32                0.3916  (38 s)
+mlp_reg                        sp15                   0.3931  (3 s)
+mlp_reg                        sp25                   0.3494  (3 s)
+mlp_reg                        sp15_gauss16           0.3988  (22 s)
+mlp_reg                        sp25_gauss16           0.3676  (22 s)
+mlp_big                        none                   0.3441  (0 s)
+mlp_big                        box25                  0.3759  (4 s)
+mlp_big                        box45                  0.3964  (4 s)
+mlp_big                        box61                  0.4039  (4 s)
+mlp_big                        box81                  0.3978  (4 s)
+mlp_big                        gauss8                 0.3776  (11 s)
+mlp_big                        gauss12                0.3960  (15 s)
+mlp_big                        gauss16                0.4012  (18 s)
+mlp_big                        gauss24                0.3963  (27 s)
+mlp_big                        gauss32                0.3966  (38 s)
+mlp_big                        sp15                   0.3868  (3 s)
+mlp_big                        sp25                   0.3325  (3 s)
+mlp_big                        sp15_gauss16           0.4089  (23 s)
+mlp_big                        sp25_gauss16           0.3497  (23 s)
+mlp_ms5all                     none                   0.3358  (0 s)
+mlp_ms5all                     box25                  0.3686  (4 s)
+mlp_ms5all                     box45                  0.3940  (5 s)
+mlp_ms5all                     box61                  0.3746  (5 s)
+mlp_ms5all                     box81                  0.3815  (5 s)
+mlp_ms5all                     gauss8                 0.3715  (12 s)
+mlp_ms5all                     gauss12                0.3875  (16 s)
+mlp_ms5all                     gauss16                0.4008  (19 s)
+mlp_ms5all                     gauss24                0.3803  (28 s)
+mlp_ms5all                     gauss32                0.3851  (39 s)
+mlp_ms5all                     sp15                   0.3717  (3 s)
+mlp_ms5all                     sp25                   0.3403  (3 s)
+mlp_ms5all                     sp15_gauss16           0.3850  (24 s)
+mlp_ms5all                     sp25_gauss16           0.3646  (23 s)
+mlp_deep                       none                   0.3416  (0 s)
+mlp_deep                       box25                  0.3639  (5 s)
+mlp_deep                       box45                  0.3794  (5 s)
+mlp_deep                       box61                  0.3808  (5 s)
+mlp_deep                       box81                  0.4018  (5 s)
+mlp_deep                       gauss8                 0.3665  (12 s)
+mlp_deep                       gauss12                0.3808  (16 s)
+mlp_deep                       gauss16                0.3856  (20 s)
+mlp_deep                       gauss24                0.3947  (28 s)
+mlp_deep                       gauss32                0.3765  (39 s)
+mlp_deep                       sp15                   0.3673  (4 s)
+mlp_deep                       sp25                   0.3098  (4 s)
+mlp_deep                       sp15_gauss16           0.3811  (28 s)
+mlp_deep                       sp25_gauss16           0.3540  (24 s)
+mlp_ens5+mlp_reg               none                   0.3564  (0 s)
+mlp_ens5+mlp_reg               box25                  0.3875  (6 s)
+mlp_ens5+mlp_reg               box45                  0.4000  (6 s)
+mlp_ens5+mlp_reg               box61                  0.3828  (6 s)
+mlp_ens5+mlp_reg               box81                  0.3941  (6 s)
+mlp_ens5+mlp_reg               gauss8                 0.3872  (13 s)
+mlp_ens5+mlp_reg               gauss12                0.4011  (17 s)
+mlp_ens5+mlp_reg               gauss16                0.3990  (20 s)
+mlp_ens5+mlp_reg               gauss24                0.3905  (28 s)
+mlp_ens5+mlp_reg               gauss32                0.3981  (39 s)
+mlp_ens5+mlp_reg               sp15                   0.4009  (5 s)
+mlp_ens5+mlp_reg               sp25                   0.3486  (4 s)
+mlp_ens5+mlp_reg               sp15_gauss16           0.4101  (32 s)
+mlp_ens5+mlp_reg               sp25_gauss16           0.3696  (32 s)
+mlp_ens5+mlp_reg+mlp_big       none                   0.3574  (0 s)
+mlp_ens5+mlp_reg+mlp_big       box25                  0.3762  (6 s)
+mlp_ens5+mlp_reg+mlp_big       box45                  0.4033  (6 s)
+mlp_ens5+mlp_reg+mlp_big       box61                  0.4213  (6 s)
+mlp_ens5+mlp_reg+mlp_big       box81                  0.3967  (6 s)
+mlp_ens5+mlp_reg+mlp_big       gauss8                 0.3778  (13 s)
+mlp_ens5+mlp_reg+mlp_big       gauss12                0.3986  (16 s)
+mlp_ens5+mlp_reg+mlp_big       gauss16                0.4164  (20 s)
+mlp_ens5+mlp_reg+mlp_big       gauss24                0.3965  (28 s)
+mlp_ens5+mlp_reg+mlp_big       gauss32                0.3978  (39 s)
+mlp_ens5+mlp_reg+mlp_big       sp15                   0.4059  (3 s)
+mlp_ens5+mlp_reg+mlp_big       sp25                   0.3463  (3 s)
+mlp_ens5+mlp_reg+mlp_big       sp15_gauss16           0.4138  (27 s)
+mlp_ens5+mlp_reg+mlp_big       sp25_gauss16           0.3721  (23 s)
+rf_ctx7h                       gauss32                0.3298  (39 s)
+rf_ctx7h                       sp15                   0.2953  (4 s)
+rf_ctx7h                       sp25                   0.3014  (4 s)
+rf_ctx7h                       sp15_gauss16           0.3326  (32 s)
+rf_ctx7h                       sp25_gauss16           0.3007  (32 s)
+mlp_ens5                       none                   0.3588  (0 s)
+mlp_ens5                       box25                  0.3673  (6 s)
+mlp_ens5                       box45                  0.3628  (6 s)
+mlp_ens5                       box61                  0.3519  (6 s)
+mlp_ens5                       box81                  0.3501  (6 s)
+mlp_ens5                       gauss8                 0.3682  (13 s)
+mlp_ens5                       gauss12                0.3747  (17 s)
+mlp_ens5                       gauss16                0.3771  (21 s)
+mlp_ens5                       gauss24                0.3523  (29 s)
+mlp_ens5                       gauss32                0.3511  (40 s)
+mlp_ens5                       sp15                   0.3628  (5 s)
+mlp_ens5                       sp25                   0.3102  (5 s)
+mlp_ens5                       sp15_gauss16           0.3550  (32 s)
+mlp_ens5                       sp25_gauss16           0.3089  (32 s)
+mlp_reg                        none                   0.3484  (0 s)
+mlp_reg                        box25                  0.3663  (6 s)
+mlp_reg                        box45                  0.3657  (6 s)
+mlp_reg                        box61                  0.3414  (6 s)
+mlp_reg                        box81                  0.3267  (6 s)
+mlp_reg                        gauss8                 0.3661  (13 s)
+mlp_reg                        gauss12                0.3718  (17 s)
+mlp_reg                        gauss16                0.3439  (20 s)
+mlp_reg                        gauss24                0.3392  (29 s)
+mlp_reg                        gauss32                0.3338  (40 s)
+mlp_reg                        sp15                   0.3501  (5 s)
+mlp_reg                        sp25                   0.3131  (4 s)
+mlp_reg                        sp15_gauss16           0.3477  (32 s)
+mlp_reg                        sp25_gauss16           0.3007  (32 s)
+mlp_big                        none                   0.3441  (0 s)
+mlp_big                        box25                  0.3610  (6 s)
+mlp_big                        box45                  0.3726  (6 s)
+mlp_big                        box61                  0.3717  (6 s)
+mlp_big                        box81                  0.3610  (6 s)
+mlp_big                        gauss8                 0.3629  (13 s)
+mlp_big                        gauss12                0.3772  (17 s)
+mlp_big                        gauss16                0.3742  (21 s)
+mlp_big                        gauss24                0.3763  (29 s)
+mlp_big                        gauss32                0.3667  (39 s)
+mlp_big                        sp15                   0.3628  (4 s)
+mlp_big                        sp25                   0.3227  (5 s)
+mlp_big                        sp15_gauss16           0.3738  (32 s)
+mlp_big                        sp25_gauss16           0.3349  (32 s)
+mlp_ms5all                     none                   0.3358  (0 s)
+mlp_ms5all                     box25                  0.3560  (6 s)
+mlp_ms5all                     box45                  0.3581  (6 s)
+mlp_ms5all                     box61                  0.3479  (6 s)
+mlp_ms5all                     box81                  0.3505  (6 s)
+mlp_ms5all                     gauss8                 0.3571  (13 s)
+mlp_ms5all                     gauss12                0.3554  (17 s)
+mlp_ms5all                     gauss16                0.3684  (21 s)
+mlp_ms5all                     gauss24                0.3534  (28 s)
+mlp_ms5all                     gauss32                0.3536  (39 s)
+mlp_ms5all                     sp15                   0.3671  (5 s)
+mlp_ms5all                     sp25                   0.3232  (4 s)
+mlp_ms5all                     sp15_gauss16           0.3616  (32 s)
+mlp_ms5all                     sp25_gauss16           0.3174  (32 s)
+mlp_deep                       none                   0.3416  (0 s)
+mlp_deep                       box25                  0.3529  (6 s)
+mlp_deep                       box45                  0.3522  (6 s)
+mlp_deep                       box61                  0.3466  (6 s)
+mlp_deep                       box81                  0.3507  (6 s)
+mlp_deep                       gauss8                 0.3557  (13 s)
+mlp_deep                       gauss12                0.3578  (17 s)
+mlp_deep                       gauss16                0.3582  (20 s)
+mlp_deep                       gauss24                0.3490  (28 s)
+mlp_deep                       gauss32                0.3422  (39 s)
+mlp_deep                       sp15                   0.3653  (5 s)
+mlp_deep                       sp25                   0.2848  (5 s)
+mlp_deep                       sp15_gauss16           0.3563  (32 s)
+mlp_deep                       sp25_gauss16           0.3050  (32 s)
+mlp_ens5+mlp_reg               none                   0.3564  (0 s)
+mlp_ens5+mlp_reg               box25                  0.3701  (5 s)
+mlp_ens5+mlp_reg               box45                  0.3686  (5 s)
+mlp_ens5+mlp_reg               box61                  0.3441  (4 s)
+mlp_ens5+mlp_reg               box81                  0.3403  (4 s)
+mlp_ens5+mlp_reg               gauss8                 0.3699  (11 s)
+mlp_ens5+mlp_reg               gauss12                0.3746  (15 s)
+mlp_ens5+mlp_reg               gauss16                0.3504  (18 s)
+mlp_ens5+mlp_reg               gauss24                0.3449  (26 s)
+mlp_ens5+mlp_reg               gauss32                0.3428  (37 s)
+mlp_ens5+mlp_reg               sp15                   0.3655  (3 s)
+mlp_ens5+mlp_reg               sp25                   0.3227  (3 s)
+mlp_ens5+mlp_reg               sp15_gauss16           0.3488  (22 s)
+mlp_ens5+mlp_reg               sp25_gauss16           0.3087  (22 s)
+mlp_ens5+mlp_reg+mlp_big       none                   0.3574  (0 s)
+mlp_ens5+mlp_reg+mlp_big       box25                  0.3605  (5 s)
+mlp_ens5+mlp_reg+mlp_big       box45                  0.3683  (4 s)
+mlp_ens5+mlp_reg+mlp_big       box61                  0.3693  (4 s)
+mlp_ens5+mlp_reg+mlp_big       box81                  0.3584  (4 s)
+mlp_ens5+mlp_reg+mlp_big       gauss8                 0.3633  (11 s)
+mlp_ens5+mlp_reg+mlp_big       gauss12                0.3674  (15 s)
+mlp_ens5+mlp_reg+mlp_big       gauss16                0.3732  (18 s)
+mlp_ens5+mlp_reg+mlp_big       gauss24                0.3599  (26 s)
+mlp_ens5+mlp_reg+mlp_big       gauss32                0.3630  (37 s)
+mlp_ens5+mlp_reg+mlp_big       sp15                   0.3697  (3 s)
+mlp_ens5+mlp_reg+mlp_big       sp25                   0.3151  (3 s)
+mlp_ens5+mlp_reg+mlp_big       sp15_gauss16           0.3634  (22 s)
+mlp_ens5+mlp_reg+mlp_big       sp25_gauss16           0.3170  (22 s)
+rf_ctx7h                       none                   0.2089  (0 s)
+rf_ctx7h                       box25                  0.2813  (4 s)
+rf_ctx7h                       box45                  0.2921  (4 s)
+rf_ctx7h                       box61                  0.2881  (4 s)
+rf_ctx7h                       box81                  0.2867  (4 s)
+rf_ctx7h                       gauss8                 0.2823  (11 s)
+rf_ctx7h                       gauss12                0.2908  (15 s)
+rf_ctx7h                       gauss16                0.2951  (18 s)
+rf_ctx7h                       gauss24                0.2903  (27 s)
+rf_ctx7h                       gauss32                0.2893  (37 s)
+rf_ctx7h                       sp15                   0.2678  (3 s)
+rf_ctx7h                       sp25                   0.2382  (3 s)
+rf_ctx7h                       sp15_gauss16           0.2918  (22 s)
+rf_ctx7h                       sp25_gauss16           0.2718  (22 s)
+[19:21:38] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py postcv
+[19:21:38] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py select
+selected: {'probs': 'mlp_big', 'post': 'gauss12', 'strict_validation': 0.3772, 'normal_validation': 0.396}
+[19:21:39] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py select
+[19:21:39] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py test
+  test posteriors mlp_ens5
+  test posteriors mlp_reg
+  test posteriors mlp_big
+  test posteriors mlp_ms5all
+  test posteriors mlp_deep
+  test posteriors rf_ctx7h
+mlp_ens5__gauss16 test macro-F1 0.5514
+mlp_ens5__gauss16__strict test macro-F1 0.5348
+mlp_ens5__none test macro-F1 0.5425
+mlp_ens5__sp15_gauss16 test macro-F1 0.5422
+mlp_reg__gauss12 test macro-F1 0.5597
+mlp_reg__gauss12__strict test macro-F1 0.5351
+mlp_reg__none test macro-F1 0.5101
+mlp_reg__sp15_gauss16 test macro-F1 0.5009
+mlp_big__gauss12 test macro-F1 0.5498
+mlp_big__gauss12__strict test macro-F1 0.5275
+mlp_big__none test macro-F1 0.4976
+mlp_big__sp15_gauss16 test macro-F1 0.5436
+mlp_ms5all__gauss16 test macro-F1 0.5282
+mlp_ms5all__gauss16__strict test macro-F1 0.5138
+mlp_ms5all__none test macro-F1 0.4957
+mlp_deep__box81 test macro-F1 0.5064
+mlp_deep__none test macro-F1 0.5175
+mlp_deep__sp15 test macro-F1 0.5400
+mlp_deep__sp15__strict test macro-F1 0.5237
+mlp_ens5+mlp_reg__gauss12 test macro-F1 0.5697
+mlp_ens5+mlp_reg__gauss12__strict test macro-F1 0.5479
+mlp_ens5+mlp_reg__none test macro-F1 0.5329
+mlp_ens5+mlp_reg__sp15_gauss16 test macro-F1 0.5211
+mlp_ens5+mlp_reg+mlp_big__box61 test macro-F1 0.5394
+mlp_ens5+mlp_reg+mlp_big__gauss16 test macro-F1 0.5590
+mlp_ens5+mlp_reg+mlp_big__gauss16__strict test macro-F1 0.5424
+mlp_ens5+mlp_reg+mlp_big__none test macro-F1 0.5308
+rf_ctx7h__gauss12 test macro-F1 0.4266
+rf_ctx7h__gauss12__strict test macro-F1 0.4142
+rf_ctx7h__gauss16 test macro-F1 0.4285
+rf_ctx7h__gauss16__strict test macro-F1 0.4101
+rf_ctx7h__none test macro-F1 0.2722
+rf_ctx7h__sp15_gauss16 test macro-F1 0.4267
+[19:30:41] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py test
+[19:30:41] START /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py boot
+== all (434447 test pixels)
+  mlp_ens5+mlp_reg__gauss12                               0.5697 [0.4962, 0.5988]  vs RF +0.2975 [0.2461, 0.3306] WIN
+  mlp_reg__gauss12                                        0.5597 [0.4902, 0.5844]  vs RF +0.2875 [0.2415, 0.3149] WIN
+  mlp_ens5+mlp_reg+mlp_big__gauss16                       0.5590 [0.4846, 0.5887]  vs RF +0.2868 [0.2342, 0.3221] WIN
+  mlp_ens5__gauss16                                       0.5514 [0.4746, 0.583]  vs RF +0.2792 [0.2255, 0.3156] WIN
+  mlp_big__gauss12                                        0.5498 [0.4818, 0.5772]  vs RF +0.2776 [0.2306, 0.3091] WIN
+  mlp_ens5+mlp_reg__gauss12__strict                       0.5479 [0.4692, 0.5801]  vs RF +0.2757 [0.2216, 0.3101] WIN
+  mlp_big__sp15_gauss16                                   0.5436 [0.4594, 0.5708]  vs RF +0.2714 [0.209, 0.2998] WIN
+  mlp_ens5__none                                          0.5425 [0.4752, 0.5657]  vs RF +0.2703 [0.2312, 0.2986] WIN
+  mlp_ens5+mlp_reg+mlp_big__gauss16__strict               0.5424 [0.4642, 0.5737]  vs RF +0.2703 [0.2148, 0.3048] WIN
+  mlp_ens5__sp15_gauss16                                  0.5422 [0.4604, 0.5684]  vs RF +0.2700 [0.2111, 0.299] WIN
+  mlp_deep__sp15                                          0.5400 [0.4593, 0.5626]  vs RF +0.2678 [0.2125, 0.292] WIN
+  mlp_ens5+mlp_reg+mlp_big__box61                         0.5394 [0.4683, 0.5675]  vs RF +0.2672 [0.2151, 0.2991] WIN
+  mlp_reg__gauss12__strict                                0.5351 [0.4632, 0.5608]  vs RF +0.2629 [0.2164, 0.2914] WIN
+  mlp_ens5__gauss16__strict                               0.5348 [0.4553, 0.5679]  vs RF +0.2626 [0.205, 0.2985] WIN
+  mlp_ens5+mlp_reg__none                                  0.5329 [0.4649, 0.5545]  vs RF +0.2607 [0.2223, 0.2866] WIN
+  mlp_ens5+mlp_reg+mlp_big__none                          0.5308 [0.4656, 0.5529]  vs RF +0.2586 [0.2209, 0.2845] WIN
+  mlp_ms5all__gauss16                                     0.5282 [0.4649, 0.5502]  vs RF +0.2560 [0.2155, 0.2813] WIN
+  mlp_big__gauss12__strict                                0.5275 [0.4569, 0.557]  vs RF +0.2553 [0.209, 0.2897] WIN
+  mlp_deep__sp15__strict                                  0.5237 [0.44, 0.5476]  vs RF +0.2515 [0.1956, 0.2735] WIN
+  mlp_ens5+mlp_reg__sp15_gauss16                          0.5211 [0.448, 0.5472]  vs RF +0.2489 [0.1963, 0.2815] WIN
+  mlp_deep__none                                          0.5175 [0.4518, 0.5378]  vs RF +0.2454 [0.2066, 0.2667] WIN
+  mlp_ms5all__gauss16__strict                             0.5138 [0.44, 0.5429]  vs RF +0.2416 [0.1921, 0.2738] WIN
+  mlp_reg__none                                           0.5101 [0.4433, 0.531]  vs RF +0.2380 [0.2015, 0.2618] WIN
+  mlp_deep__box81                                         0.5064 [0.4447, 0.54]  vs RF +0.2342 [0.1872, 0.2757] WIN
+  mlp_reg__sp15_gauss16                                   0.5009 [0.4278, 0.5225]  vs RF +0.2287 [0.1798, 0.2549] WIN
+  mlp_big__none                                           0.4976 [0.4357, 0.5198]  vs RF +0.2254 [0.1915, 0.2507] WIN
+  mlp_ms5all__none                                        0.4957 [0.4357, 0.5191]  vs RF +0.2235 [0.189, 0.2546] WIN
+  rf_ctx7h__gauss16                                       0.4285 [0.3632, 0.4637]  vs RF +0.1563 [0.1078, 0.1947] WIN
+  rf_ctx7h__sp15_gauss16                                  0.4267 [0.3579, 0.4648]  vs RF +0.1545 [0.1021, 0.1929] WIN
+  rf_ctx7h__gauss12                                       0.4266 [0.3599, 0.4597]  vs RF +0.1544 [0.1097, 0.1902] WIN
+  rf_ctx7h__gauss12__strict                               0.4142 [0.3463, 0.4469]  vs RF +0.1420 [0.0958, 0.1747] WIN
+  rf_ctx7h__gauss16__strict                               0.4101 [0.3429, 0.4453]  vs RF +0.1380 [0.0894, 0.1759] WIN
+  rf_ctx7h__none                                          0.2722 [0.2289, 0.2941]  vs RF +0.0000 [0.0, 0.0001] tie
+  RF.LS_DP_0902_ctx7                                      0.2722 [0.2289, 0.294]  vs RF +0.0000 [0.0, 0.0] tie
+== interior8 (234868 test pixels)
+  mlp_ens5+mlp_reg__gauss12                               0.5561 [0.4691, 0.5907]  vs RF +0.2917 [0.2318, 0.3304] WIN
+  mlp_big__sp15_gauss16                                   0.5518 [0.4537, 0.5815]  vs RF +0.2874 [0.2124, 0.3226] WIN
+  mlp_ens5+mlp_reg+mlp_big__gauss16                       0.5514 [0.4646, 0.5869]  vs RF +0.2870 [0.2239, 0.3275] WIN
+  mlp_ens5+mlp_reg__gauss12__strict                       0.5488 [0.4601, 0.5844]  vs RF +0.2844 [0.2219, 0.3251] WIN
+  mlp_ens5+mlp_reg+mlp_big__gauss16__strict               0.5461 [0.4571, 0.5829]  vs RF +0.2817 [0.2178, 0.3222] WIN
+  mlp_ens5__sp15_gauss16                                  0.5454 [0.4487, 0.5722]  vs RF +0.2810 [0.2133, 0.3114] WIN
+  mlp_reg__gauss12                                        0.5400 [0.4594, 0.5704]  vs RF +0.2756 [0.223, 0.308] WIN
+  mlp_ens5__gauss16                                       0.5382 [0.4461, 0.5744]  vs RF +0.2738 [0.2114, 0.3158] WIN
+  mlp_ens5+mlp_reg+mlp_big__box61                         0.5358 [0.4526, 0.5673]  vs RF +0.2714 [0.2089, 0.3054] WIN
+  mlp_deep__sp15                                          0.5332 [0.4406, 0.558]  vs RF +0.2688 [0.202, 0.292] WIN
+  mlp_big__gauss12                                        0.5321 [0.4491, 0.5672]  vs RF +0.2677 [0.2104, 0.309] WIN
+  mlp_reg__gauss12__strict                                0.5290 [0.4488, 0.5584]  vs RF +0.2646 [0.2111, 0.2962] WIN
+  mlp_ens5__gauss16__strict                               0.5270 [0.4289, 0.5665]  vs RF +0.2626 [0.1908, 0.3068] WIN
+  mlp_ens5+mlp_reg__sp15_gauss16                          0.5239 [0.4374, 0.5505]  vs RF +0.2595 [0.1973, 0.2972] WIN
+  mlp_big__gauss12__strict                                0.5196 [0.4384, 0.5552]  vs RF +0.2552 [0.1971, 0.2984] WIN
+  mlp_ms5all__gauss16                                     0.5187 [0.4408, 0.5467]  vs RF +0.2543 [0.2023, 0.2865] WIN
+  mlp_deep__sp15__strict                                  0.5176 [0.4233, 0.542]  vs RF +0.2532 [0.1882, 0.2772] WIN
+  mlp_ens5__none                                          0.5094 [0.4313, 0.5417]  vs RF +0.2450 [0.1931, 0.2858] WIN
+  mlp_ms5all__gauss16__strict                             0.5071 [0.4198, 0.5433]  vs RF +0.2427 [0.1824, 0.2847] WIN
+  mlp_reg__sp15_gauss16                                   0.5006 [0.4188, 0.522]  vs RF +0.2362 [0.1803, 0.2671] WIN
+  mlp_ens5+mlp_reg__none                                  0.4972 [0.4192, 0.5271]  vs RF +0.2328 [0.1845, 0.267] WIN
+  mlp_ens5+mlp_reg+mlp_big__none                          0.4956 [0.4192, 0.5246]  vs RF +0.2312 [0.1844, 0.2661] WIN
+  mlp_deep__box81                                         0.4937 [0.4226, 0.536]  vs RF +0.2293 [0.1747, 0.2808] WIN
+  mlp_reg__none                                           0.4735 [0.3985, 0.5001]  vs RF +0.2091 [0.1632, 0.2406] WIN
+  mlp_deep__none                                          0.4710 [0.3967, 0.4956]  vs RF +0.2066 [0.1632, 0.237] WIN
+  mlp_big__none                                           0.4612 [0.3882, 0.4889]  vs RF +0.1968 [0.1527, 0.2296] WIN
+  mlp_ms5all__none                                        0.4565 [0.3889, 0.486]  vs RF +0.1921 [0.1479, 0.2326] WIN
+  rf_ctx7h__sp15_gauss16                                  0.4272 [0.3484, 0.4663]  vs RF +0.1628 [0.1022, 0.2077] WIN
+  rf_ctx7h__gauss12                                       0.4209 [0.3456, 0.4574]  vs RF +0.1565 [0.1015, 0.1974] WIN
+  rf_ctx7h__gauss16                                       0.4208 [0.3467, 0.4615]  vs RF +0.1564 [0.1005, 0.2018] WIN
+  rf_ctx7h__gauss12__strict                               0.4118 [0.3371, 0.4477]  vs RF +0.1474 [0.0932, 0.1864] WIN
+  rf_ctx7h__gauss16__strict                               0.4055 [0.3305, 0.4471]  vs RF +0.1412 [0.0837, 0.1865] WIN
+  rf_ctx7h__none                                          0.2644 [0.218, 0.2854]  vs RF +0.0001 [0.0, 0.0001] tie
+  RF.LS_DP_0902_ctx7                                      0.2644 [0.2179, 0.2853]  vs RF +0.0000 [0.0, 0.0] tie
+== interior15 (110424 test pixels)
+  mlp_big__sp15_gauss16                                   0.5712 [0.4531, 0.603]  vs RF +0.2983 [0.2114, 0.3391] WIN
+  mlp_ens5+mlp_reg+mlp_big__gauss16__strict               0.5558 [0.4472, 0.5913]  vs RF +0.2829 [0.2066, 0.3303] WIN
+  mlp_ens5+mlp_reg__gauss12                               0.5522 [0.4503, 0.5913]  vs RF +0.2793 [0.2091, 0.3317] WIN
+  mlp_ens5+mlp_reg+mlp_big__gauss16                       0.5515 [0.4446, 0.59]  vs RF +0.2786 [0.204, 0.3281] WIN
+  mlp_ens5+mlp_reg__gauss12__strict                       0.5490 [0.4463, 0.5883]  vs RF +0.2760 [0.2051, 0.3277] WIN
+  mlp_ens5__sp15_gauss16                                  0.5460 [0.4385, 0.5733]  vs RF +0.2731 [0.2, 0.3077] WIN
+  mlp_ens5+mlp_reg+mlp_big__box61                         0.5391 [0.4338, 0.5751]  vs RF +0.2662 [0.187, 0.3109] WIN
+  mlp_big__gauss12                                        0.5364 [0.4361, 0.5715]  vs RF +0.2635 [0.1962, 0.311] WIN
+  mlp_deep__sp15                                          0.5321 [0.4116, 0.5613]  vs RF +0.2592 [0.1765, 0.2916] WIN
+  mlp_ens5__gauss16                                       0.5310 [0.4264, 0.57]  vs RF +0.2580 [0.1876, 0.3084] WIN
+  mlp_big__gauss12__strict                                0.5306 [0.4291, 0.5666]  vs RF +0.2576 [0.1902, 0.304] WIN
+  mlp_ens5+mlp_reg__sp15_gauss16                          0.5291 [0.4317, 0.5584]  vs RF +0.2562 [0.1852, 0.3036] WIN
+  mlp_reg__gauss12                                        0.5279 [0.4338, 0.5623]  vs RF +0.2550 [0.1913, 0.302] WIN
+  mlp_reg__gauss12__strict                                0.5258 [0.4318, 0.5645]  vs RF +0.2529 [0.1878, 0.3079] WIN
+  mlp_deep__sp15__strict                                  0.5251 [0.4067, 0.5545]  vs RF +0.2521 [0.1686, 0.2818] WIN
+  mlp_ens5__gauss16__strict                               0.5206 [0.4083, 0.5637]  vs RF +0.2476 [0.1643, 0.3043] WIN
+  mlp_ms5all__gauss16                                     0.5126 [0.4174, 0.5441]  vs RF +0.2397 [0.1757, 0.281] WIN
+  mlp_ms5all__gauss16__strict                             0.5032 [0.4033, 0.5423]  vs RF +0.2302 [0.1583, 0.2817] WIN
+  mlp_reg__sp15_gauss16                                   0.5015 [0.414, 0.5249]  vs RF +0.2286 [0.1665, 0.2728] WIN
+  mlp_ens5__none                                          0.5009 [0.4087, 0.5374]  vs RF +0.2280 [0.1644, 0.2768] WIN
+  mlp_ens5+mlp_reg__none                                  0.4902 [0.4017, 0.5216]  vs RF +0.2172 [0.1589, 0.2624] WIN
+  mlp_ens5+mlp_reg+mlp_big__none                          0.4879 [0.4001, 0.5192]  vs RF +0.2150 [0.1571, 0.2575] WIN
+  mlp_deep__box81                                         0.4862 [0.3977, 0.5366]  vs RF +0.2133 [0.1478, 0.2779] WIN
+  mlp_reg__none                                           0.4638 [0.3809, 0.4927]  vs RF +0.1909 [0.1378, 0.2315] WIN
+  mlp_big__none                                           0.4538 [0.37, 0.4851]  vs RF +0.1809 [0.1273, 0.2164] WIN
+  mlp_deep__none                                          0.4507 [0.3687, 0.4789]  vs RF +0.1778 [0.1265, 0.2154] WIN
+  mlp_ms5all__none                                        0.4369 [0.361, 0.4693]  vs RF +0.1640 [0.1116, 0.2148] WIN
+  rf_ctx7h__sp15_gauss16                                  0.4348 [0.3473, 0.4765]  vs RF +0.1618 [0.094, 0.2195] WIN
+  rf_ctx7h__gauss12                                       0.4194 [0.3329, 0.4571]  vs RF +0.1465 [0.0833, 0.1941] WIN
+  rf_ctx7h__gauss16                                       0.4173 [0.3319, 0.4611]  vs RF +0.1444 [0.0797, 0.199] WIN
+  rf_ctx7h__gauss12__strict                               0.4127 [0.3247, 0.4511]  vs RF +0.1398 [0.0774, 0.1889] WIN
+  rf_ctx7h__gauss16__strict                               0.4061 [0.3204, 0.4503]  vs RF +0.1332 [0.0677, 0.1871] WIN
+  rf_ctx7h__none                                          0.2730 [0.2145, 0.2954]  vs RF +0.0001 [0.0, 0.0002] tie
+  RF.LS_DP_0902_ctx7                                      0.2729 [0.2144, 0.2953]  vs RF +0.0000 [0.0, 0.0] tie
+[19:30:46] END rc=0 /home/aditya/Desktop/sar_analyzer/research/forest_type_ingarss2026/beat_rf/final.py boot
+[19:30:46] NIGHT DONE

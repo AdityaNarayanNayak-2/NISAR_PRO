@@ -883,7 +883,7 @@ pub struct SceneFile {
 /// Folders searched for GCOV files: NISAR_DATA_DIRS (";" separated on Windows, ":" or ";"
 /// elsewhere), else ./data, ~/nisar_data, ~/Desktop/nisar_data, ~/Downloads and, on Windows,
 /// `X:\nisar_data` on every drive (big files often live on D:).
-fn data_dirs() -> Vec<PathBuf> {
+pub fn data_dirs() -> Vec<PathBuf> {
     if let Ok(v) = std::env::var("NISAR_DATA_DIRS") {
         return split_dirs(&v, cfg!(windows));
     }
@@ -976,6 +976,50 @@ pub fn granule_info(name: &str) -> Option<SceneFile> {
 }
 
 /// GCOV files in the data folders (and one level of sub-folders), oldest first.
+/// A reference class map (GeoTIFF) for `nisar_hydro forest`, found in a folder of the data dirs
+/// whose name has "ref" or "label" in it (up to two levels down, e.g. karnataka/organiser_ref/).
+/// `names` is a CSV next to it whose name starts with the map's name (class lookup), if any.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct RefMap {
+    pub path: String,
+    pub name: String,
+    pub names: Option<String>,
+    pub size_bytes: u64,
+}
+
+pub fn list_reference_maps() -> Vec<RefMap> {
+    fn is_ref_dir(p: &Path) -> bool {
+        p.file_name().and_then(|n| n.to_str()).map(|n| { let l = n.to_ascii_lowercase(); l.contains("ref") || l.contains("label") }).unwrap_or(false)
+    }
+    fn scan(dir: &Path, out: &mut Vec<RefMap>) {
+        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        let files: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+        for p in &files {
+            let Some(name) = p.file_name().and_then(|n| n.to_str()) else { continue };
+            let l = name.to_ascii_lowercase();
+            if !(l.ends_with(".tif") || l.ends_with(".tiff")) || s1_scene(p, name).is_some() { continue; }
+            let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+            let names = files.iter().find(|q| q.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv"))
+                && q.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.to_ascii_lowercase().starts_with(&stem)));
+            let canon = |q: &Path| q.canonicalize().unwrap_or_else(|_| q.to_path_buf()).to_string_lossy().to_string();
+            out.push(RefMap { path: canon(p), name: name.to_string(), names: names.map(|q| canon(q)), size_bytes: p.metadata().map(|m| m.len()).unwrap_or(0) });
+        }
+    }
+    let mut out = Vec::new();
+    for d in data_dirs() {
+        let Ok(rd) = std::fs::read_dir(&d) else { continue };
+        for e in rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+            if is_ref_dir(&e) { scan(&e, &mut out); }
+            if let Ok(rd2) = std::fs::read_dir(&e) {
+                for e2 in rd2.flatten().map(|e| e.path()).filter(|p| p.is_dir() && is_ref_dir(p)) { scan(&e2, &mut out); }
+            }
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|r| seen.insert(r.path.clone()));
+    out
+}
+
 pub fn list_scenes() -> Vec<SceneFile> {
     let mut out = Vec::new();
     let mut seen = std::collections::HashSet::new();

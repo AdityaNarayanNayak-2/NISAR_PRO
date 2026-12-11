@@ -1,0 +1,378 @@
+{
+ "what": "Bihar track 98 frame 14. Water on 12 Sep 2026 and new water 31 Aug -> 12 Sep, every map on the L-band 80 m grid (EPSG:32645), scored on the same pixels.",
+ "caution": "Agreement with other products (NASA OPERA DSWx-S1), not accuracy. Nothing checked on the ground. Times: Sentinel-1 and DSWx-S1 12 Sep 00:11 UTC, NISAR 12 Sep 23:38 UTC.",
+ "scored_area": {
+  "km2": 35322.55,
+  "acres": 8728394
+ },
+ "tests": {
+  "water_12sep_vs_dswx": {
+   "reference": "NASA OPERA DSWx-S1 B01_WTR open water, 12 Sep 2026",
+   "scored": {
+    "km2": 35322.55,
+    "acres": 8728394
+   },
+   "maps": {
+    "L_engine_v1": {
+     "f1": 0.7386,
+     "iou": 0.5856,
+     "precision": 0.6226,
+     "recall": 0.9079,
+     "mapped": {
+      "km2": 3926.28,
+      "acres": 970206
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "L_hydro_otsu": {
+     "f1": 0.4807,
+     "iou": 0.3164,
+     "precision": 0.3177,
+     "recall": 0.9876,
+     "mapped": {
+      "km2": 8369.94,
+      "acres": 2068257
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "L_hydro_ki": {
+     "f1": 0.7948,
+     "iou": 0.6594,
+     "precision": 0.6924,
+     "recall": 0.9327,
+     "mapped": {
+      "km2": 3627.12,
+      "acres": 896280
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "L_hydro_auto": {
+     "f1": 0.7789,
+     "iou": 0.6379,
+     "precision": 0.663,
+     "recall": 0.944,
+     "mapped": {
+      "km2": 3833.52,
+      "acres": 947284
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "S_engine_v1": {
+     "f1": 0.8088,
+     "iou": 0.6789,
+     "precision": 0.7308,
+     "recall": 0.9053,
+     "mapped": {
+      "km2": 3335.23,
+      "acres": 824152
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "S_hydro_otsu": {
+     "f1": 0.7912,
+     "iou": 0.6546,
+     "precision": 0.6699,
+     "recall": 0.9663,
+     "mapped": {
+      "km2": 3883.96,
+      "acres": 959748
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "S_hydro_ki": {
+     "f1": 0.8222,
+     "iou": 0.698,
+     "precision": 0.7207,
+     "recall": 0.9569,
+     "mapped": {
+      "km2": 3574.92,
+      "acres": 883383
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "S_hydro_auto": {
+     "f1": 0.8615,
+     "iou": 0.7567,
+     "precision": 0.834,
+     "recall": 0.8909,
+     "mapped": {
+      "km2": 2876.35,
+      "acres": 710761
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "C_engine_v1": {
+     "f1": 0.8119,
+     "iou": 0.6833,
+     "precision": 0.7279,
+     "recall": 0.9178,
+     "mapped": {
+      "km2": 3394.98,
+      "acres": 838919
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "C_hydro_otsu": {
+     "f1": 0.8491,
+     "iou": 0.7378,
+     "precision": 0.7596,
+     "recall": 0.9627,
+     "mapped": {
+      "km2": 3412.42,
+      "acres": 843228
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "C_hydro_ki": {
+     "f1": 0.8542,
+     "iou": 0.7455,
+     "precision": 0.7698,
+     "recall": 0.9594,
+     "mapped": {
+      "km2": 3355.77,
+      "acres": 829229
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    },
+    "C_hydro_auto": {
+     "f1": 0.8729,
+     "iou": 0.7745,
+     "precision": 0.8173,
+     "recall": 0.9367,
+     "mapped": {
+      "km2": 3085.75,
+      "acres": 762505
+     },
+     "reference": {
+      "km2": 2692.46,
+      "acres": 665322
+     }
+    }
+   }
+  }
+ },
+ "maps": {
+  "L_engine_v1": {
+   "sensor": "NISAR L-band HH",
+   "method": "NISAR Pro engine v1 (flood classes; water on 12 Sep = classes 1, 2, 3)",
+   "water_12sep": {
+    "km2": 3926.28,
+    "acres": 970206
+   },
+   "new_water": {
+    "km2": 1091.51,
+    "acres": 269717
+   }
+  },
+  "L_hydro_otsu": {
+   "sensor": "NISAR L-band HH",
+   "method": "nisar_hydro, Otsu, whole image",
+   "threshold_db_12sep": -10.2,
+   "threshold_db_change": [
+    -9.3,
+    -10.3
+   ],
+   "water_12sep": {
+    "km2": 8369.94,
+    "acres": 2068257
+   },
+   "new_water": {
+    "km2": 780.12,
+    "acres": 192772
+   }
+  },
+  "L_hydro_ki": {
+   "sensor": "NISAR L-band HH",
+   "method": "nisar_hydro, Kittler-Illingworth (KI), whole image",
+   "threshold_db_12sep": -13.8,
+   "threshold_db_change": [
+    -13.9,
+    -13.7
+   ],
+   "water_12sep": {
+    "km2": 3627.12,
+    "acres": 896280
+   },
+   "new_water": {
+    "km2": 1412.58,
+    "acres": 349055
+   }
+  },
+  "L_hydro_auto": {
+   "sensor": "NISAR L-band HH",
+   "method": "nisar_hydro, Otsu picks two-class tiles, KI sets the threshold (default)",
+   "threshold_db_12sep": -13.4,
+   "threshold_db_change": [
+    -13.7,
+    -13.4
+   ],
+   "water_12sep": {
+    "km2": 3833.52,
+    "acres": 947284
+   },
+   "new_water": {
+    "km2": 1446.28,
+    "acres": 357385
+   }
+  },
+  "S_engine_v1": {
+   "sensor": "NISAR S-band HH",
+   "method": "NISAR Pro engine v1 (flood classes; water on 12 Sep = classes 1, 2, 3)",
+   "water_12sep": {
+    "km2": 3335.23,
+    "acres": 824152
+   },
+   "new_water": {
+    "km2": 1155.66,
+    "acres": 285570
+   }
+  },
+  "S_hydro_otsu": {
+   "sensor": "NISAR S-band HH",
+   "method": "nisar_hydro, Otsu, whole image",
+   "threshold_db_12sep": -11.4,
+   "threshold_db_change": [
+    -9.3,
+    -11.5
+   ],
+   "water_12sep": {
+    "km2": 3883.96,
+    "acres": 959748
+   },
+   "new_water": {
+    "km2": 727.0,
+    "acres": 179646
+   }
+  },
+  "S_hydro_ki": {
+   "sensor": "NISAR S-band HH",
+   "method": "nisar_hydro, Kittler-Illingworth (KI), whole image",
+   "threshold_db_12sep": -11.9,
+   "threshold_db_change": [
+    -12.9,
+    -11.8
+   ],
+   "water_12sep": {
+    "km2": 3574.92,
+    "acres": 883383
+   },
+   "new_water": {
+    "km2": 1518.89,
+    "acres": 375325
+   }
+  },
+  "S_hydro_auto": {
+   "sensor": "NISAR S-band HH",
+   "method": "nisar_hydro, Otsu picks two-class tiles, KI sets the threshold (default)",
+   "threshold_db_12sep": -13.8,
+   "threshold_db_change": [
+    -14.1,
+    -13.8
+   ],
+   "water_12sep": {
+    "km2": 2876.35,
+    "acres": 710761
+   },
+   "new_water": {
+    "km2": 1160.19,
+    "acres": 286688
+   }
+  },
+  "C_engine_v1": {
+   "sensor": "Sentinel-1 VV",
+   "method": "NISAR Pro engine v1 (flood classes; water on 12 Sep = classes 1, 2, 3)",
+   "water_12sep": {
+    "km2": 3394.98,
+    "acres": 838919
+   },
+   "new_water": {
+    "km2": 1471.46,
+    "acres": 363606
+   }
+  },
+  "C_hydro_otsu": {
+   "sensor": "Sentinel-1 VV",
+   "method": "nisar_hydro, Otsu, whole image",
+   "threshold_db_12sep": -11.4,
+   "threshold_db_change": [
+    -11.4,
+    -11.4
+   ],
+   "water_12sep": {
+    "km2": 3412.42,
+    "acres": 843228
+   },
+   "new_water": {
+    "km2": 1391.19,
+    "acres": 343771
+   }
+  },
+  "C_hydro_ki": {
+   "sensor": "Sentinel-1 VV",
+   "method": "nisar_hydro, Kittler-Illingworth (KI), whole image",
+   "threshold_db_12sep": -11.6,
+   "threshold_db_change": [
+    -11.5,
+    -11.4
+   ],
+   "water_12sep": {
+    "km2": 3355.77,
+    "acres": 829229
+   },
+   "new_water": {
+    "km2": 1408.83,
+    "acres": 348130
+   }
+  },
+  "C_hydro_auto": {
+   "sensor": "Sentinel-1 VV",
+   "method": "nisar_hydro, Otsu picks two-class tiles, KI sets the threshold (default)",
+   "threshold_db_12sep": -12.7,
+   "threshold_db_change": [
+    -12.4,
+    -12.7
+   ],
+   "water_12sep": {
+    "km2": 3085.75,
+    "acres": 762505
+   },
+   "new_water": {
+    "km2": 1268.12,
+    "acres": 313358
+   }
+  }
+ }
+}

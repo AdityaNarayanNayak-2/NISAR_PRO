@@ -1,0 +1,325 @@
+{
+ "job": "run-3b10f48c",
+ "class_tif": "run-3b10f48c_flood_class.tif",
+ "pixel_km2": 0.0064,
+ "flood_total_km2": 868.1,
+ "flood_total_acres": 214513,
+ "outside_listed_districts_km2": 0.62,
+ "districts_source": "geoBoundaries IND ADM2 (Pathways Data / lgdirectory.gov.in, 2021), ODbL",
+ "rule": "class 2 + 3 pixels, counted in the district holding the pixel centre",
+ "note": "Water detected by radar between the two passes; not confirmed on the ground. seen_km2 = district area inside the run grid (may include strips outside the radar swath).",
+ "districts": [
+  {
+   "district": "Hojai",
+   "flood_km2": 176.35,
+   "flood_acres": 43578,
+   "pixels": 27555,
+   "seen_km2": 1452.54,
+   "share_of_seen_pct": 12.14
+  },
+  {
+   "district": "Golaghat",
+   "flood_km2": 170.4,
+   "flood_acres": 42107,
+   "pixels": 26625,
+   "seen_km2": 3185.45,
+   "share_of_seen_pct": 5.35
+  },
+  {
+   "district": "Karbi Anglong East",
+   "flood_km2": 158.39,
+   "flood_acres": 39140,
+   "pixels": 24749,
+   "seen_km2": 7285.2,
+   "share_of_seen_pct": 2.17
+  },
+  {
+   "district": "Sivasagar",
+   "flood_km2": 137.43,
+   "flood_acres": 33959,
+   "pixels": 21473,
+   "seen_km2": 1524.34,
+   "share_of_seen_pct": 9.02
+  },
+  {
+   "district": "Jorhat",
+   "flood_km2": 112.61,
+   "flood_acres": 27826,
+   "pixels": 17595,
+   "seen_km2": 1894.48,
+   "share_of_seen_pct": 5.94
+  },
+  {
+   "district": "Nagaon",
+   "flood_km2": 57.21,
+   "flood_acres": 14137,
+   "pixels": 8939,
+   "seen_km2": 2220.47,
+   "share_of_seen_pct": 2.58
+  },
+  {
+   "district": "Sonitpur",
+   "flood_km2": 16.33,
+   "flood_acres": 4036,
+   "pixels": 2552,
+   "seen_km2": 2638.14,
+   "share_of_seen_pct": 0.62
+  },
+  {
+   "district": "Biswanath",
+   "flood_km2": 12.93,
+   "flood_acres": 3196,
+   "pixels": 2021,
+   "seen_km2": 1791.65,
+   "share_of_seen_pct": 0.72
+  },
+  {
+   "district": "Majuli",
+   "flood_km2": 8.65,
+   "flood_acres": 2138,
+   "pixels": 1352,
+   "seen_km2": 1248.4,
+   "share_of_seen_pct": 0.69
+  },
+  {
+   "district": "Lakhimpur",
+   "flood_km2": 6.14,
+   "flood_acres": 1518,
+   "pixels": 960,
+   "seen_km2": 2709.36,
+   "share_of_seen_pct": 0.23
+  },
+  {
+   "district": "Karbi Anglong West",
+   "flood_km2": 3.79,
+   "flood_acres": 936,
+   "pixels": 592,
+   "seen_km2": 1522.07,
+   "share_of_seen_pct": 0.25
+  },
+  {
+   "district": "Wokha",
+   "flood_km2": 2.96,
+   "flood_acres": 731,
+   "pixels": 462,
+   "seen_km2": 1499.51,
+   "share_of_seen_pct": 0.2
+  },
+  {
+   "district": "Charaideo",
+   "flood_km2": 2.24,
+   "flood_acres": 554,
+   "pixels": 350,
+   "seen_km2": 1050.27,
+   "share_of_seen_pct": 0.21
+  },
+  {
+   "district": "Dibrugarh",
+   "flood_km2": 1.15,
+   "flood_acres": 283,
+   "pixels": 179,
+   "seen_km2": 1959.34,
+   "share_of_seen_pct": 0.06
+  },
+  {
+   "district": "Dhemaji",
+   "flood_km2": 0.54,
+   "flood_acres": 133,
+   "pixels": 84,
+   "seen_km2": 393.06,
+   "share_of_seen_pct": 0.14
+  },
+  {
+   "district": "Dima Hasao",
+   "flood_km2": 0.24,
+   "flood_acres": 59,
+   "pixels": 37,
+   "seen_km2": 1566.57,
+   "share_of_seen_pct": 0.02
+  },
+  {
+   "district": "Longleng",
+   "flood_km2": 0.06,
+   "flood_acres": 14,
+   "pixels": 9,
+   "seen_km2": 509.56,
+   "share_of_seen_pct": 0.01
+  },
+  {
+   "district": "Peren",
+   "flood_km2": 0.06,
+   "flood_acres": 14,
+   "pixels": 9,
+   "seen_km2": 1082.85,
+   "share_of_seen_pct": 0.01
+  },
+  {
+   "district": "Longding",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 664.54,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Lower Subansiri",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 173.34,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "East Kameng",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 836.6,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "West Kameng",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 959.55,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Papum Pare",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2537.2,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Tinsukia",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2.23,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Morigaon",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 20.19,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Ukhrul",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 225.76,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Mon",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2166.23,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Tuensang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2255.88,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Mokokchung",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1622.14,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Phek",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1874.3,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Kohima",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1447.71,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Zunheboto",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1614.84,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Kiphire",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 1144.2,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Dimapur",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 821.64,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "East Jaintia Hills",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 6.32,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "West Jaintia Hills",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 85.7,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Tirap",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 7.23,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Senapati",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 484.84,
+   "share_of_seen_pct": 0.0
+  },
+  {
+   "district": "Pakke Kessang",
+   "flood_km2": 0.0,
+   "flood_acres": 0,
+   "pixels": 0,
+   "seen_km2": 2119.05,
+   "share_of_seen_pct": 0.0
+  }
+ ]
+}

@@ -1,0 +1,317 @@
+{
+ "rule": "highest STRICT validation macro-F1 (2 spatial folds, light squares only; smoothing sources only inside the scored squares). Chosen before any test score of these candidates was computed.",
+ "selected": {
+  "probs": "mlp_big",
+  "post": "gauss12",
+  "strict_validation": 0.3772,
+  "normal_validation": 0.396
+ },
+ "rf_ctx7h_validation": {
+  "raw": 0.2089
+ },
+ "strict_ranking": [
+  {
+   "probs": "mlp_big",
+   "post": "gauss12",
+   "validation": 0.3772
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "gauss16",
+   "validation": 0.3771
+  },
+  {
+   "probs": "mlp_big",
+   "post": "gauss24",
+   "validation": 0.3763
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "gauss12",
+   "validation": 0.3747
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "gauss12",
+   "validation": 0.3746
+  },
+  {
+   "probs": "mlp_big",
+   "post": "gauss16",
+   "validation": 0.3742
+  },
+  {
+   "probs": "mlp_big",
+   "post": "sp15_gauss16",
+   "validation": 0.3738
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss16",
+   "validation": 0.3732
+  },
+  {
+   "probs": "mlp_big",
+   "post": "box45",
+   "validation": 0.3726
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "gauss12",
+   "validation": 0.3718
+  },
+  {
+   "probs": "mlp_big",
+   "post": "box61",
+   "validation": 0.3717
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "box25",
+   "validation": 0.3701
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "gauss8",
+   "validation": 0.3699
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "sp15",
+   "validation": 0.3697
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "box61",
+   "validation": 0.3693
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "box45",
+   "validation": 0.3686
+  },
+  {
+   "probs": "mlp_ms5all",
+   "post": "gauss16",
+   "validation": 0.3684
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "box45",
+   "validation": 0.3683
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "gauss8",
+   "validation": 0.3682
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss12",
+   "validation": 0.3674
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "box25",
+   "validation": 0.3673
+  },
+  {
+   "probs": "mlp_ms5all",
+   "post": "sp15",
+   "validation": 0.3671
+  },
+  {
+   "probs": "mlp_big",
+   "post": "gauss32",
+   "validation": 0.3667
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "box25",
+   "validation": 0.3663
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "gauss8",
+   "validation": 0.3661
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "box45",
+   "validation": 0.3657
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "sp15",
+   "validation": 0.3655
+  },
+  {
+   "probs": "mlp_deep",
+   "post": "sp15",
+   "validation": 0.3653
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "sp15_gauss16",
+   "validation": 0.3634
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss8",
+   "validation": 0.3633
+  }
+ ],
+ "normal_ranking": [
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "box61",
+   "validation": 0.4213
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss16",
+   "validation": 0.4164
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "sp15_gauss16",
+   "validation": 0.4163
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "sp15_gauss16",
+   "validation": 0.4138
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "gauss16",
+   "validation": 0.4107
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "sp15_gauss16",
+   "validation": 0.4101
+  },
+  {
+   "probs": "mlp_big",
+   "post": "sp15_gauss16",
+   "validation": 0.4089
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "sp15",
+   "validation": 0.4059
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "gauss12",
+   "validation": 0.4049
+  },
+  {
+   "probs": "mlp_big",
+   "post": "box61",
+   "validation": 0.4039
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "box45",
+   "validation": 0.4033
+  },
+  {
+   "probs": "mlp_deep",
+   "post": "box81",
+   "validation": 0.4018
+  },
+  {
+   "probs": "mlp_big",
+   "post": "gauss16",
+   "validation": 0.4012
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "gauss12",
+   "validation": 0.4011
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "sp15",
+   "validation": 0.4009
+  },
+  {
+   "probs": "mlp_ms5all",
+   "post": "gauss16",
+   "validation": 0.4008
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "box45",
+   "validation": 0.4005
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "box45",
+   "validation": 0.4
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "gauss16",
+   "validation": 0.399
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "sp15_gauss16",
+   "validation": 0.3988
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss12",
+   "validation": 0.3986
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg",
+   "post": "gauss32",
+   "validation": 0.3981
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss32",
+   "validation": 0.3978
+  },
+  {
+   "probs": "mlp_big",
+   "post": "box81",
+   "validation": 0.3978
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "box45",
+   "validation": 0.3976
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "box81",
+   "validation": 0.3967
+  },
+  {
+   "probs": "mlp_ens5",
+   "post": "sp15",
+   "validation": 0.3966
+  },
+  {
+   "probs": "mlp_big",
+   "post": "gauss32",
+   "validation": 0.3966
+  },
+  {
+   "probs": "mlp_ens5+mlp_reg+mlp_big",
+   "post": "gauss24",
+   "validation": 0.3965
+  },
+  {
+   "probs": "mlp_reg",
+   "post": "gauss12",
+   "validation": 0.3964
+  }
+ ],
+ "made": "2026-12-06 19:21:39"
+}

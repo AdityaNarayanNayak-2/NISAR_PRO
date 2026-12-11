@@ -1,6 +1,7 @@
 // Impact tab: what the flood extent touches and what the river and sky are doing, from free
 // public data. Nothing here is NISAR Pro output; each section names its source.
-//   Facilities near water   OpenStreetMap (Overpass), within 1 km of the flood areas
+//   Facilities near water   OpenStreetMap (Overpass) + Overture Maps places (Bihar runs, offline copy), within 1 km
+//   Buildings               Overture Maps buildings (Bihar runs), Microsoft footprints for comparison
 //   River flow              GloFAS model via Open-Meteo, around both passes
 //   Rain between passes     ERA5 via Open-Meteo archive
 //   Next days               Open-Meteo rain forecast and GloFAS river forecast
@@ -35,10 +36,25 @@ function Skel({ text }) {
 
 const fly = (lat, lon) => mapHandle.current?.flyTo({ center: [lon, lat], zoom: Math.max(mapHandle.current.getZoom(), 13), duration: 700, padding: freePadding(0) })
 
+const srcOf = (i) => (i.src === 'overture' ? 'Overture Maps' : 'OpenStreetMap')
+
+/** Live OpenStreetMap list plus the Overture places saved for the matching Bihar demo run. */
+async function withOverture(osm, rep) {
+  const twin = await demoTwinId(rep, site)
+  const res = twin && await fetch(site(`/demo/runs/${twin}/facilities.json`))
+  if (!res?.ok) return osm
+  const saved = await res.json()
+  const ov = (saved.items || []).filter((i) => i.src === 'overture')
+  if (!ov.length) return osm
+  const items = [...osm.items, ...ov].sort((a, b) => a.distM - b.distM || b.regionAcres - a.regionAcres)
+  const counts = Object.fromEntries(FACILITY_KINDS.map((k) => [k.key, items.filter((i) => i.kind === k.key).length]))
+  return { ...osm, items, counts, inside: items.filter((i) => i.distM === 0).length, sources: { ...saved.sources, osm: { ...saved.sources?.osm, scanned: osm.scanned, items: osm.items.length, fetched: 'live' } } }
+}
+
 function csv(items) {
   const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
-  const rows = items.map((i) => [i.name, i.amenity, i.kind, i.distM, i.lat.toFixed(6), i.lon.toFixed(6), i.regionId].map(esc).join(','))
-  return ['name,type,group,metres_to_flood_area,lat,lon,nearest_area', ...rows].join('\n')
+  const rows = items.map((i) => [i.name, i.amenity, i.kind, i.distM, i.lat.toFixed(6), i.lon.toFixed(6), i.regionId, srcOf(i)].map(esc).join(','))
+  return ['name,type,group,metres_to_flood_area,lat,lon,nearest_area,source', ...rows].join('\n')
 }
 
 function save(name, text) {
@@ -57,7 +73,7 @@ function Facilities({ run, mode, geo, rep }) {
       if (res.ok) return res.json()
     }
     try {
-      return await facilitiesInFlood(run.id, geo.data)
+      return await withOverture(await facilitiesInFlood(run.id, geo.data), rep)
     } catch (e) {
       // No internet: a Bihar reference run can use the copy shipped with the website demo.
       const twin = await demoTwinId(rep, site)
@@ -96,12 +112,14 @@ function Facilities({ run, mode, geo, rep }) {
               <div key={f.id} className="fac-row">
                 <i style={{ background: KIND_COLOR[f.kind] }} />
                 <div className="body">
-                  <button type="button" className="name" onClick={() => fly(f.lat, f.lon)} title="Zoom to this place">{f.name || `Unnamed ${f.amenity.replace('_', ' ')}`}</button>
+                  <button type="button" className="name" onClick={() => fly(f.lat, f.lon)} title="Zoom to this place">{f.name || `Unnamed ${f.amenity.replaceAll('_', ' ')}`}</button>
                   <div className="l3">
-                    <span>{f.amenity.replace('_', ' ')}</span>
+                    <span>{f.amenity.replaceAll('_', ' ')}</span>
                     <span className="num">{f.distM === 0 ? 'inside flood area' : `${formatNumber(f.distM)} m from water`}</span>
                     <span className="grow" />
-                    <a className="link" href={`https://www.openstreetmap.org/${f.id}`} target="_blank" rel="noreferrer">OSM</a>
+                    {f.src === 'overture'
+                      ? <a className="link" href={`https://www.openstreetmap.org/?mlat=${f.lat}&mlon=${f.lon}#map=17/${f.lat}/${f.lon}`} target="_blank" rel="noreferrer" title="Listed by Overture Maps; opens the spot on a map">Overture</a>
+                      : <a className="link" href={`https://www.openstreetmap.org/${f.id}`} target="_blank" rel="noreferrer">OSM</a>}
                   </div>
                 </div>
               </div>
@@ -111,9 +129,13 @@ function Facilities({ run, mode, geo, rep }) {
               {d.items.length > 0 && <button type="button" className="btn" onClick={() => save(`${run.id}_facilities_near_water.csv`, csv(d.items))}><Icon name="download" size={14} />CSV</button>}
             </div>
             <div className="foot">
-              Closest first. Distance to the nearest flood area edge, computed from the run's areas file and OpenStreetMap positions.
-              {` ${formatNumber(d.scanned)} mapped facilities checked over the scene.`} OpenStreetMap is incomplete in rural India: a facility missing here is not known to be dry.
-              {' '}© OpenStreetMap contributors{d.fetched ? `, fetched ${d.fetched}` : ''}.
+              Closest first. Distance to the nearest flood area edge, computed from the run's areas file and the listed positions.
+              {d.sources?.overture
+                ? <>{` ${formatNumber(d.sources.osm?.items ?? 0)} from OpenStreetMap (${formatNumber(d.sources.osm?.scanned ?? d.scanned)} checked over the scene), ${formatNumber(d.sources.overture.items)} more from Overture Maps places (${formatNumber(d.sources.overture.scanned)} checked, confidence ${d.sources.overture.min_confidence} or more; ${formatNumber(d.sources.overture.same_as_osm)} within 100 m of the same kind in OpenStreetMap left out as duplicates).`}
+                    {' '}Overture places come from business listings (Meta, Microsoft and others): some may be closed or slightly misplaced. Both lists are incomplete in rural India: a facility missing here is not known to be dry.
+                    {' '}© OpenStreetMap contributors{d.fetched ? `, fetched ${d.fetched}` : ''}. {d.sources.overture.label}.</>
+                : <>{` ${formatNumber(d.scanned)} mapped facilities checked over the scene.`} OpenStreetMap is incomplete in rural India: a facility missing here is not known to be dry.
+                    {' '}© OpenStreetMap contributors{d.fetched ? `, fetched ${d.fetched}` : ''}.</>}
             </div>
           </>
         )
@@ -122,7 +144,10 @@ function Facilities({ run, mode, geo, rep }) {
   )
 }
 
-/** Building footprints at the flood extent. Demo runs and the matching local Bihar reference runs (counted offline from Microsoft footprints). */
+/** Building footprints at the flood extent. Demo runs and the matching local Bihar reference runs
+ *  (counted offline: Overture Maps buildings, which merge OpenStreetMap, Microsoft and Google Open
+ *  Buildings; the Microsoft-only count is kept for comparison). */
+const SOURCE_NAME = { OpenStreetMap: 'OpenStreetMap', 'Microsoft ML Buildings': 'Microsoft', 'Google Open Buildings': 'Google', 'Esri Community Maps': 'Esri' }
 function Buildings({ run, mode, rep }) {
   const st = useAsync(async () => {
     const id = mode === 'demo' ? run.id : await demoTwinId(rep, site)
@@ -131,15 +156,23 @@ function Buildings({ run, mode, rep }) {
     return res.ok ? res.json() : null
   }, `${run.id}:${mode}:${rep ? 1 : 0}`)
   if (st.status !== 'ok' || !st.data) return null
-  const b = st.data
+  const ms = st.data
+  const b = ms.overture || ms
+  const by = Object.entries(b.inside_by_source || {}).sort((x, y) => y[1] - x[1])
   return (
     <div className="sec">
-      <h3>Buildings at the water <span className="muted">Microsoft footprints</span></h3>
+      <h3>Buildings at the water <span className="muted">{ms.overture ? 'Overture Maps' : 'Microsoft footprints'}</span></h3>
       <div className="kv-pair">
         <div><span>In flood extent</span><b className="num">{formatNumber(b.inside)}</b><small>{formatNumber(b.high)} high · {formatNumber(b.medium)} medium</small></div>
         <div><span>Within 80 m</span><b className="num">{formatNumber(b.within_80m)}</b><small>incl. inside</small></div>
         <div><span>Within 240 m</span><b className="num">{formatNumber(b.within_240m)}</b><small>incl. inside</small></div>
       </div>
+      {ms.overture && (
+        <div className="foot">
+          {by.length > 0 && <>In flood extent by source: {by.map(([k, v]) => `${SOURCE_NAME[k] || k} ${formatNumber(v)}`).join(', ')}. </>}
+          Microsoft footprints alone: {formatNumber(ms.inside)} in the flood extent, {formatNumber(ms.within_240m)} within 240 m. Where sources overlap Overture keeps one footprint, so its Microsoft share is smaller than the Microsoft-only count.
+        </div>
+      )}
       <div className="foot">Counted at each footprint's centre on the run's 80 m flood pixels, out of {formatNumber(b.scene)} footprints in the scene. Exposure, not damage: the water is radar-detected and not confirmed on the ground, and villages on raised land often sit just outside it. Footprints are machine-mapped from imagery and miss or add some buildings. {b.source}.</div>
     </div>
   )

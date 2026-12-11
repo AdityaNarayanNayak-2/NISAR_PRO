@@ -3,5 +3,7 @@
 //! soil-moisture change indices from time series, and areas inside polygons.
 //! Separate from the flood engine: nothing here changes the engine's output.
 pub mod algo;
+pub mod forest;
 pub mod h5;
 pub mod raster;
+pub mod terrain;

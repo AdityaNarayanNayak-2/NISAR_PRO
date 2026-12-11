@@ -36,6 +36,51 @@ def round_coords(x):
     return x
 
 
+def copy_run(gateway, r, rid):
+    """Copy one gateway run (report, overlay, previews, regions, place names) into public/demo/runs/<rid>/."""
+    s = r["summary"]
+    d = OUT / "runs" / rid
+    d.mkdir(parents=True, exist_ok=True)
+    a = r["artifacts"]
+    url = lambda name: f"/demo/runs/{rid}/{name}"
+    places = {}
+    art = {"report": None, "overlay": None, "active_preview": None, "baseline_preview": None, "geojson": None, "class_tif": None}
+
+    report = json.loads(get(gateway, a["report"]))
+    (d / "report.json").write_text(json.dumps(report, indent=1))
+    art["report"] = url("report.json")
+
+    if a.get("overlay"):
+        Image.open(BytesIO(get(gateway, a["overlay"]))).save(d / "classes.webp", lossless=True, method=6)
+        art["overlay"] = url("classes.webp")
+    for key, name in (("active_preview", "active.webp"), ("baseline_preview", "baseline.webp")):
+        if a.get(key):
+            Image.open(BytesIO(get(gateway, a[key]))).save(d / name, quality=78, method=6)
+            art[key] = url(name)
+    if a.get("geojson"):
+        gj = json.loads(get(gateway, a["geojson"]))
+        for f in gj.get("features", []):
+            f["geometry"]["coordinates"] = round_coords(f["geometry"]["coordinates"])
+        (d / "regions.geojson").write_text(json.dumps(gj, separators=(",", ":")))
+        art["geojson"] = url("regions.geojson")
+        # Place names for the ten largest areas (the website has no gateway to ask).
+        # Same source and key as the dashboard: OpenStreetMap via /geocode/reverse, "lat,lon" to 3 decimals.
+        top = sorted(gj.get("features", []), key=lambda f: -float(f["properties"].get("area_acres") or 0))[:10]
+        for f in top:
+            lat, lon = f["properties"]["centroid_lat"], f["properties"]["centroid_lon"]
+            try:
+                places[f"{lat:.3f},{lon:.3f}"] = json.loads(get(gateway, f"/geocode/reverse?lat={lat}&lon={lon}"))
+            except Exception as e:  # keep going; the dashboard shows coordinates instead
+                print(f"  no place for {lat},{lon}: {e}")
+
+    size = sum(p.stat().st_size for p in d.iterdir()) / 2**20
+    print(f"{rid}: {size:.1f} MB")
+    return {
+        "id": rid, "status": "completed", "created_at": r["created_at"], "bbox": r["bbox"],
+        "summary": s, "artifacts": art, "fingerprint": r.get("fingerprint"), "places": places,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gateway", default="http://localhost:3000")
@@ -45,57 +90,21 @@ def main():
     overrides = ("seed_threshold_db", "growth_threshold_db", "min_change_db", "permanent_water_thresh_db", "min_area_pixels", "polarization", "gunw_file", "water_mask")
     runs = [r for r in runs if r.get("status") == "completed" and r.get("summary")
             and r["summary"].get("crop_preset") == "full"
+            and str(r["summary"].get("band", "")).upper() in ("L", "S")
             and not any((r.get("request") or {}).get(k) is not None for k in overrides)]
     if OUT.exists():
         shutil.rmtree(OUT)
     out_runs = []
     for r in runs:
         s = r["summary"]
-        rid = f"bihar-{s['band'].lower()}-{s['baseline_date']}-{s['active_date']}"
-        d = OUT / "runs" / rid
-        d.mkdir(parents=True)
-        a = r["artifacts"]
-        url = lambda name: f"/demo/runs/{rid}/{name}"
-        places = {}
-        art = {"report": None, "overlay": None, "active_preview": None, "baseline_preview": None, "geojson": None, "class_tif": None}
-
-        report = json.loads(get(args.gateway, a["report"]))
-        (d / "report.json").write_text(json.dumps(report, indent=1))
-        art["report"] = url("report.json")
-
-        if a.get("overlay"):
-            Image.open(BytesIO(get(args.gateway, a["overlay"]))).save(d / "classes.webp", lossless=True, method=6)
-            art["overlay"] = url("classes.webp")
-        for key, name in (("active_preview", "active.webp"), ("baseline_preview", "baseline.webp")):
-            if a.get(key):
-                Image.open(BytesIO(get(args.gateway, a[key]))).save(d / name, quality=78, method=6)
-                art[key] = url(name)
-        if a.get("geojson"):
-            gj = json.loads(get(args.gateway, a["geojson"]))
-            for f in gj.get("features", []):
-                f["geometry"]["coordinates"] = round_coords(f["geometry"]["coordinates"])
-            (d / "regions.geojson").write_text(json.dumps(gj, separators=(",", ":")))
-            art["geojson"] = url("regions.geojson")
-            # Place names for the ten largest areas (the website has no gateway to ask).
-            # Same source and key as the dashboard: OpenStreetMap via /geocode/reverse, "lat,lon" to 3 decimals.
-            top = sorted(gj.get("features", []), key=lambda f: -float(f["properties"].get("area_acres") or 0))[:10]
-            for f in top:
-                lat, lon = f["properties"]["centroid_lat"], f["properties"]["centroid_lon"]
-                try:
-                    places[f"{lat:.3f},{lon:.3f}"] = json.loads(get(args.gateway, f"/geocode/reverse?lat={lat}&lon={lon}"))
-                except Exception as e:  # keep going; the dashboard shows coordinates instead
-                    print(f"  no place for {lat},{lon}: {e}")
-
-        out_runs.append({
-            "id": rid, "status": "completed", "created_at": r["created_at"], "bbox": r["bbox"],
-            "summary": s, "artifacts": art, "fingerprint": r.get("fingerprint"), "places": places,
-        })
-        size = sum(p.stat().st_size for p in d.iterdir()) / 2**20
-        print(f"{rid}: {size:.1f} MB")
+        out_runs.append(copy_run(args.gateway, r, f"bihar-{s['band'].lower()}-{s['baseline_date']}-{s['active_date']}"))
 
     (OUT / "runs.json").write_text(json.dumps(out_runs, indent=1))
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) / 2**20
     print(f"{len(out_runs)} runs, {total:.1f} MB in {OUT}")
+    # Depth & 3D tab: depth estimates and terrain tiles, when the gateway has them.
+    from build_demo_depth import add_depth
+    add_depth(args.gateway)
 
 
 if __name__ == "__main__":

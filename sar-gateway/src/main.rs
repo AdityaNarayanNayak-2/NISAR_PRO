@@ -14,6 +14,9 @@ pub mod public;
 pub mod earthdata;
 pub mod update;
 pub mod hydro;
+pub mod depth;
+pub mod sentinel1;
+pub mod outlook;
 
 use axum::{
     routing::{get, post},
@@ -98,6 +101,7 @@ async fn main() {
         .route("/watch/areas", post(watch::save_area))
         .route("/watch/areas/:id", axum::routing::delete(watch::delete_area))
         .route("/watch/areas/:id/check", post(watch::check_now))
+        .route("/watch/areas/:id/outlook", get(watch::outlook))
         .route("/watch/feed.xml", get(watch::feed))
         .route("/watch/cap/:file", get(watch::cap))
         .route("/stac", get(stac::catalog))
@@ -109,17 +113,23 @@ async fn main() {
         .route("/jobs/health-ping", get(|| async { axum::Json(serde_json::json!({ "status": "ok" })) }))
         .route("/jobs/:id", get(handlers::get_job_handler).delete(handlers::delete_job_handler))
         .route("/jobs/:id/cancel", post(handlers::cancel_job_handler))
+        .route("/jobs/:id/depth", get(depth::get).post(depth::start))
         .route("/jobs/:id/logs", get(handlers::stream_logs_handler))
         .route("/asf/download-stream", get(handlers::download_stream_handler))
         .route("/asf/auth-status", get(handlers::auth_status_handler))
         .route("/asf/token", post(earthdata::save_token).delete(earthdata::delete_token))
         .route("/hydro", get(hydro::list).post(hydro::start))
         .route("/hydro/status", get(hydro::status))
+        .route("/hydro/references", get(hydro::references))
         .route("/hydro/:id", get(hydro::get).delete(hydro::delete))
         .route("/hydro/:id/cancel", post(hydro::cancel))
         .route("/update/check", get(update::check))
         .route("/update/download", post(update::download))
-        .nest_service("/results", ServeDir::new("results"))
+        // Finished run files do not change, so browsers and a Cloudflare tunnel may keep them for an
+        // hour: a public demo then does not pull the same pictures through the home upload again.
+        .nest_service("/results", tower::ServiceBuilder::new()
+            .layer(axum::middleware::map_response(cache_results))
+            .service(ServeDir::new("results")))
         .layer(axum::middleware::from_fn_with_state(state.clone(), rate_limit::rate_limit_middleware))
         .layer(axum::middleware::from_fn(metrics::http_counter))
         .layer(CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any))
@@ -213,6 +223,19 @@ fn mime_for(path: &std::path::Path) -> &'static str {
     }
 }
 
+/// Cache rule for /results: an hour for run files that are complete (images, GeoTIFF, tiles),
+/// never for job.json / run.log / status files that change while a run works.
+async fn cache_results<B>(mut res: axum::http::Response<B>) -> axum::http::Response<B> {
+    let ct = res.headers().get(axum::http::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let v = if res.status().is_success() && (ct.starts_with("image/") || ct.contains("tiff") || ct.contains("geo+json")) {
+        "public, max-age=3600"
+    } else {
+        "no-cache"
+    };
+    res.headers_mut().insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static(v));
+    res
+}
+
 fn read_index(dist: &std::path::Path) -> String {
     // Read fresh so a frontend rebuild is picked up without restarting the gateway.
     if let Ok(html) = std::fs::read_to_string(dist.join("index.html")) {
@@ -279,6 +302,23 @@ async fn spa_fallback(
     if (method == axum::http::Method::GET || method == axum::http::Method::HEAD) && cand.is_file() {
         if let Ok(bytes) = std::fs::read(&cand) {
             return ([(axum::http::header::CONTENT_TYPE, mime_for(&cand))], bytes).into_response();
+        }
+    }
+
+    // A folder with its own index.html (e.g. the illustrated papers in /research/flood/) is a
+    // static page, not the app. Redirect to the slash form so its relative links resolve.
+    if (method == axum::http::Method::GET || method == axum::http::Method::HEAD)
+        && cand.join("index.html").is_file()
+    {
+        if !uri.path().ends_with('/') {
+            let to = match uri.query() {
+                Some(q) => format!("{}/?{}", uri.path(), q),
+                None => format!("{}/", uri.path()),
+            };
+            return axum::response::Redirect::permanent(&to).into_response();
+        }
+        if let Ok(html) = std::fs::read_to_string(cand.join("index.html")) {
+            return axum::response::Html(html).into_response();
         }
     }
 

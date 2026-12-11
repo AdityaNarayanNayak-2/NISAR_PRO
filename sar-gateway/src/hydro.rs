@@ -38,6 +38,18 @@ pub struct HydroRequest {
     #[serde(default)] pub common_thr: bool,
     #[serde(default)] pub change_db: Option<f64>,
     #[serde(default)] pub k: Option<u32>,
+    // forest
+    /// reference class map: one of `/hydro/references`
+    #[serde(default)] pub labels: Option<String>,
+    /// e.g. "5,14,16"
+    #[serde(default)] pub classes: Option<String>,
+    /// feature window sizes, e.g. "1,3,7,15,31"
+    #[serde(default)] pub scales: Option<String>,
+    #[serde(default)] pub square_km: Option<f64>,
+    #[serde(default)] pub per_class: Option<u32>,
+    #[serde(default)] pub trees: Option<u32>,
+    #[serde(default)] pub smooth: Option<u32>,
+    #[serde(default)] pub map_all: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -54,7 +66,7 @@ pub struct HydroRun {
     pub request: HydroRequest,
 }
 
-const COMMANDS: &[&str] = &["water", "change", "stack", "pol", "inspect"];
+const COMMANDS: &[&str] = &["water", "change", "stack", "pol", "inspect", "forest"];
 
 fn root() -> PathBuf { PathBuf::from("results").join("hydro") }
 
@@ -100,7 +112,7 @@ fn pol_ok(p: &str) -> bool { matches!(p, "HH" | "HV" | "VV" | "VH") }
 
 /// Check the request and build the argument list (without the binary). Files must be scenes
 /// listed by `/scenes`, so the dashboard cannot be used to read any other file on the computer.
-pub fn build_args(req: &HydroRequest, scenes: &[String], out: &Path) -> Result<Vec<String>, String> {
+pub fn build_args(req: &HydroRequest, scenes: &[String], refs: &[crate::jobs::RefMap], out: &Path) -> Result<Vec<String>, String> {
     let cmd = req.command.as_str();
     if !COMMANDS.contains(&cmd) {
         return Err(format!("Unknown command '{cmd}'. Use one of: {}.", COMMANDS.join(", ")));
@@ -110,6 +122,7 @@ pub fn build_args(req: &HydroRequest, scenes: &[String], out: &Path) -> Result<V
         "change" => (n == 2).then_some(()).ok_or("Change needs exactly two scenes: before, then after."),
         "pol" => (n == 1).then_some(()).ok_or("Polarimetry needs exactly one scene."),
         "stack" => (n >= 2).then_some(()).ok_or("Time series needs two or more scenes."),
+        "forest" => (1..=4).contains(&n).then_some(()).ok_or("Forest types need one to four scenes of the same grid (e.g. L-band and S-band of one date)."),
         _ => (n >= 1).then_some(()).ok_or("Pick at least one scene."),
     };
     need.map_err(str::to_string)?;
@@ -156,7 +169,7 @@ pub fn build_args(req: &HydroRequest, scenes: &[String], out: &Path) -> Result<V
     if req.nisar_mask { a.push("--nisar-mask".into()); }
     push(&mut a, "--out", out.to_string_lossy().into_owned());
 
-    if cmd != "pol" {
+    if !matches!(cmd, "pol" | "forest") {
         if let Some(t) = req.thr.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             let t = t.to_ascii_lowercase();
             let ok = matches!(t.as_str(), "auto" | "otsu" | "ki") || t.parse::<f64>().is_ok_and(|v| (-40.0..=10.0).contains(&v));
@@ -181,6 +194,38 @@ pub fn build_args(req: &HydroRequest, scenes: &[String], out: &Path) -> Result<V
             if !pol_ok(&p) { return Err("Second polarisation must be HH, HV, VV or VH.".into()); }
             push(&mut a, "--pol2", p);
         }
+    }
+    if cmd == "forest" {
+        let lab = req.labels.as_deref().ok_or("Pick a reference map (the class map the model learns from).")?;
+        let r = refs.iter().find(|r| r.path == lab).ok_or("The reference map is not one of the maps on this computer. Pick it from the list.")?;
+        push(&mut a, "--labels", r.path.clone());
+        if let Some(nm) = &r.names { push(&mut a, "--names", nm.clone()); }
+        let list_ok = |s: &str, max: u32| !s.is_empty() && s.split(',').all(|x| x.trim().parse::<u32>().is_ok_and(|v| v <= max));
+        if let Some(c) = req.classes.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            if !list_ok(c, 254) || c.split(',').count() > 20 { return Err("Classes must be up to 20 codes 0-254, separated by commas.".into()); }
+            push(&mut a, "--classes", c.replace(' ', ""));
+        }
+        if let Some(sc) = req.scales.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            if !list_ok(sc, 121) || sc.split(',').count() > 8 { return Err("Windows must be up to 8 sizes from 1 to 121 pixels, e.g. 1,3,7,15,31.".into()); }
+            push(&mut a, "--scales", sc.replace(' ', ""));
+        }
+        if let Some(q) = req.square_km {
+            if !(1.0..=50.0).contains(&q) { return Err("Check squares must be 1 to 50 km.".into()); }
+            push(&mut a, "--square-km", format!("{q}"));
+        }
+        if let Some(p) = req.per_class {
+            if !(50..=50_000).contains(&p) { return Err("Training pixels per class must be 50 to 50000.".into()); }
+            push(&mut a, "--per-class", p.to_string());
+        }
+        if let Some(t) = req.trees {
+            if !(10..=1000).contains(&t) { return Err("Trees must be 10 to 1000.".into()); }
+            push(&mut a, "--trees", t.to_string());
+        }
+        if let Some(sm) = req.smooth {
+            if sm > 121 { return Err("Smoothing must be 0 to 121 pixels.".into()); }
+            push(&mut a, "--smooth", sm.to_string());
+        }
+        if req.map_all { a.push("--map-all".into()); }
     }
     if matches!(cmd, "stack" | "pol") {
         if let Some(k) = req.k {
@@ -223,10 +268,11 @@ pub async fn start(State(state): State<crate::AppState>, Json(req): Json<HydroRe
         return Err(err(StatusCode::SERVICE_UNAVAILABLE, "nisar_hydro was not found next to the engine. Install NISAR Pro 1.1.4 or newer, or build it: cargo build --release --bin nisar_hydro"));
     }
     let scenes: Vec<String> = tokio::task::spawn_blocking(crate::jobs::list_scenes).await.unwrap_or_default().into_iter().map(|s| s.path).collect();
+    let refs = if req.command == "forest" { tokio::task::spawn_blocking(crate::jobs::list_reference_maps).await.unwrap_or_default() } else { Vec::new() };
     let id = format!("hy_{}_{}", chrono::Utc::now().format("%Y%m%d_%H%M%S"), &uuid::Uuid::new_v4().simple().to_string()[..6]);
     let dir = root().join(&id);
     let out = dir.join("out");
-    let args = build_args(&req, &scenes, &out).map_err(|e| err(StatusCode::BAD_REQUEST, e))?;
+    let args = build_args(&req, &scenes, &refs, &out).map_err(|e| err(StatusCode::BAD_REQUEST, e))?;
     std::fs::create_dir_all(&dir).map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, format!("Cannot create {}: {e}", dir.display())))?;
 
     // The displayed line uses `--out <id>` so it reads like the guide; the real run writes into results/hydro/<id>/out.
@@ -311,6 +357,7 @@ fn headline(id: &str, command: &str) -> Option<Value> {
         "water" if s["dates"].as_array().is_some_and(|d| d.len() == 1) => s["dates"][0]["water"].clone(),
         "water" => s["largest_extent"].clone(),
         "change" => s["areas"]["new water"].clone(),
+        "forest" => s["mapped"].clone(),
         _ => return None,
     };
     (!v.is_null()).then_some(v)
@@ -371,6 +418,11 @@ pub async fn delete(AxPath(id): AxPath<String>) -> StatusCode {
 }
 
 /// `GET /hydro/status`: is the tool there (the dashboard hides the tab's run button if not).
+/// Reference class maps on this computer, for the forest command.
+pub async fn references() -> Json<Value> {
+    Json(serde_json::to_value(tokio::task::spawn_blocking(crate::jobs::list_reference_maps).await.unwrap_or_default()).unwrap_or_default())
+}
+
 pub async fn status() -> Json<Value> {
     Json(json!({ "found": binary_found(), "binary": binary() }))
 }
@@ -387,24 +439,44 @@ mod tests {
     fn only_listed_scenes_and_valid_options() {
         let scenes = vec!["/d/a.h5".to_string(), "/d/b.h5".to_string()];
         let out = Path::new("results/hydro/x/out");
-        assert!(build_args(&req("water", &["/etc/passwd"]), &scenes, out).is_err());
-        assert!(build_args(&req("rm", &["/d/a.h5"]), &scenes, out).is_err());
-        assert!(build_args(&req("change", &["/d/a.h5"]), &scenes, out).is_err());
-        assert!(build_args(&req("stack", &["/d/a.h5"]), &scenes, out).is_err());
+        assert!(build_args(&req("water", &["/etc/passwd"]), &scenes, &[], out).is_err());
+        assert!(build_args(&req("rm", &["/d/a.h5"]), &scenes, &[], out).is_err());
+        assert!(build_args(&req("change", &["/d/a.h5"]), &scenes, &[], out).is_err());
+        assert!(build_args(&req("stack", &["/d/a.h5"]), &scenes, &[], out).is_err());
         let mut r = req("water", &["/d/a.h5", "/d/b.h5"]);
         r.pol = Some("hv".into());
         r.center = Some([25.6, 86.6]);
         r.km = Some(20.0);
         r.thr = Some("-15".into());
         r.common_thr = true;
-        let a = build_args(&r, &scenes, out).unwrap();
+        let a = build_args(&r, &scenes, &[], out).unwrap();
         assert_eq!(a, ["water", "/d/a.h5", "/d/b.h5", "--pol", "HV", "--center", "25.6,86.6", "--km", "20", "--out", "results/hydro/x/out", "--thr", "-15", "--common-thr"]);
         r.thr = Some("; rm -rf /".into());
-        assert!(build_args(&r, &scenes, out).is_err());
+        assert!(build_args(&r, &scenes, &[], out).is_err());
         r.thr = None;
         r.bbox = Some([25.0, 86.0, 26.0, 87.0]);
-        assert!(build_args(&r, &scenes, out).is_err(), "centre and box together");
-        assert_eq!(build_args(&req("inspect", &["/d/a.h5"]), &scenes, out).unwrap(), ["inspect", "/d/a.h5"]);
+        assert!(build_args(&r, &scenes, &[], out).is_err(), "centre and box together");
+        assert_eq!(build_args(&req("inspect", &["/d/a.h5"]), &scenes, &[], out).unwrap(), ["inspect", "/d/a.h5"]);
+    }
+
+    #[test]
+    fn forest_needs_a_listed_reference_map() {
+        let scenes = vec!["/d/l.h5".to_string(), "/d/s.h5".to_string()];
+        let refs = vec![crate::jobs::RefMap { path: "/d/ref/map.tif".into(), name: "map.tif".into(), names: Some("/d/ref/map_lookup.csv".into()), size_bytes: 1 }];
+        let out = Path::new("o");
+        let mut r = req("forest", &["/d/l.h5", "/d/s.h5"]);
+        assert!(build_args(&r, &scenes, &refs, out).is_err(), "no reference map");
+        r.labels = Some("/etc/shadow".into());
+        assert!(build_args(&r, &scenes, &refs, out).is_err(), "map not in the list");
+        r.labels = Some("/d/ref/map.tif".into());
+        r.classes = Some("5, 14,16".into());
+        r.scales = Some("1,7,31".into());
+        r.smooth = Some(25);
+        let a = build_args(&r, &scenes, &refs, out).unwrap();
+        assert_eq!(a, ["forest", "/d/l.h5", "/d/s.h5", "--out", "o", "--labels", "/d/ref/map.tif", "--names", "/d/ref/map_lookup.csv",
+                       "--classes", "5,14,16", "--scales", "1,7,31", "--smooth", "25"]);
+        r.classes = Some("5;rm".into());
+        assert!(build_args(&r, &scenes, &refs, out).is_err());
     }
 
     #[test]

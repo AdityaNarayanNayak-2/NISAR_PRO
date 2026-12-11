@@ -1,6 +1,7 @@
 // What each nisar_hydro picture shows: title, one plain sentence and its colour key.
 // Colours are copied from sar_science_processor/src/bin/nisar_hydro.rs (png_classes / png_ramp
 // calls); change both together. `land: true` marks colours that "Hide land" removes on the map.
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const rgb = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`
 const ymd = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -54,6 +55,13 @@ export function pictureInfo(file, s = {}) {
       keys: CLASS_COLS.slice(0, Math.min(n, 10)).map((c, i) => ({ c, label: `Class ${i + 1}` })),
     }
   }
+  if (name === 'forest_type' || name === 'reference_on_grid') {
+    const keys = (s.classes || []).map((c) => ({ c: hex(c.colour), label: c.name }))
+    return name === 'forest_type'
+      ? { title: 'Forest types from radar', caption: 'Each pixel gets the type the model finds most likely. Learned from the reference map on the training squares; not checked on the ground.', keys }
+      : { title: 'Reference map (on the radar grid)', caption: 'The map the model learned from, put on the same 80 m grid, for comparison.', keys }
+  }
+  if (name === 'confidence') return { title: 'How sure the model is', caption: 'Share of the trees that voted for the chosen type. Low values mark mixed or confusing areas.', ...ramp([[140, 81, 10], [246, 232, 195], [27, 120, 55]], '0 unsure', '1 sure') }
   return { title: name.replace(/_/g, ' '), caption: '', keys: [] }
 }
 

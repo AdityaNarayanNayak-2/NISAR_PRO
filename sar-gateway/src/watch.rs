@@ -33,6 +33,9 @@ fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EP
 fn env_u64(k: &str, d: u64) -> u64 { std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d) }
 fn yes() -> bool { true }
 fn default_alert() -> f64 { 10.0 }
+fn default_sources() -> Vec<String> { vec!["nisar".into(), "sentinel1".into()] }
+/// A Sentinel-1 scene must cover at least this share of the area to be processed for it.
+const S1_MIN_COVER: f64 = 0.9;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Area {
@@ -60,6 +63,15 @@ pub struct Area {
     /// Only passes up to this date (YYYY-MM-DD): replay a past season. Empty: up to now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_date: Option<String>,
+    /// Satellites to follow: "nisar" (needs an Earthdata token to download), "sentinel1" (no account).
+    #[serde(default = "default_sources")]
+    pub sources: Vec<String>,
+    /// River points for the GloFAS outlook; empty: large river cells picked automatically.
+    #[serde(default)]
+    pub rivers: Vec<crate::outlook::RiverPoint>,
+    /// River warning at the 2-, 5- or 20-year level (default 5); 0 turns river warnings off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub river_level_years: Option<u32>,
     #[serde(default = "yes")]
     pub enabled: bool,
     #[serde(default)]
@@ -113,7 +125,17 @@ pub struct Event {
     pub alert: bool,
     #[serde(default)]
     pub notified: Vec<String>,
+    /// "radar" (a processed pass pair) or "river" (GloFAS forecast reached the river level).
+    #[serde(default = "radar_kind")]
+    pub kind: String,
+    /// "NISAR" or "Sentinel-1".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mission: Option<String>,
+    /// River warnings: point, first day at or above the level, value and level (m³/s).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub river: Option<serde_json::Value>,
 }
+fn radar_kind() -> String { "radar".into() }
 
 fn read<T: for<'de> Deserialize<'de> + Default>(name: &str) -> T {
     std::fs::read(Path::new(DIR).join(name)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
@@ -168,7 +190,7 @@ pub fn spawn(state: crate::AppState) {
 }
 
 #[derive(Clone)]
-struct Granule { name: String, url: String, band: String, date: String, track: Option<u32>, frame: Option<u32> }
+struct Granule { name: String, url: String, band: String, date: String, track: Option<u32>, frame: Option<u32>, s1: Option<crate::sentinel1::Pass> }
 
 /// Check one area now. Returns a one-line result.
 pub async fn check_area(state: &crate::AppState, area_id: &str) -> String {
@@ -183,42 +205,22 @@ pub async fn check_area(state: &crate::AppState, area_id: &str) -> String {
     result
 }
 
-async fn check_locked(state: &crate::AppState, area: &Area) -> Result<String, String> {
-    let [w, s, e, n] = area.bbox;
+fn window(area: &Area) -> (Option<chrono::NaiveDate>, chrono::NaiveDate, chrono::NaiveDate, i64) {
     let lookback = env_u64("NISAR_WATCH_LOOKBACK_DAYS", 40) as i64;
     let end = area.end_date.as_deref().and_then(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok());
     let until = end.unwrap_or_else(|| chrono::Utc::now().date_naive());
-    let start = (until - chrono::Duration::days(lookback)).format("%Y-%m-%d").to_string();
-    let q = crate::models::NisarSearchQuery {
-        bbox: format!("{w},{s},{e},{n}"),
-        start_date: Some(start),
-        end_date: end.map(|d| format!("{d}T23:59:59Z")),
-        platform: None,
-        processing_level: None,
-        relative_orbit: area.track.map(|t| t.to_string()),
-        asfframe: area.frame.map(|f| f.to_string()),
-        joint_observation: None,
-    };
-    let found = crate::nasa_client::NasaClient::new().search_nisar(q).await.map_err(|e| format!("ASF search failed: {e}"))?;
+    (end, until - chrono::Duration::days(lookback), until, lookback)
+}
 
-    // Group by band, track and frame; one granule per date (the last listed wins).
-    let mut groups: BTreeMap<(String, Option<u32>, Option<u32>), BTreeMap<String, Granule>> = BTreeMap::new();
-    for sc in found {
-        let name = sc.download_url.rsplit('/').next().unwrap_or(&sc.id).to_string();
-        let Some(info) = crate::jobs::granule_info(&name) else { continue };
-        let (Some(band), Some(date)) = (info.band, info.date) else { continue };
-        if area.band.as_deref().is_some_and(|b| !b.is_empty() && !b.eq_ignore_ascii_case(&band)) { continue }
-        groups.entry((band.clone(), info.track, info.frame)).or_default()
-            .insert(date.clone(), Granule { name, url: sc.download_url, band, date, track: info.track, frame: info.frame });
-    }
-    if groups.is_empty() {
-        return Ok(format!("no NISAR GCOV pass over the area in the last {lookback} days"));
-    }
-
-    let mut out = Vec::new();
+/// Newest pass of each group paired with the one before; processes pairs not done yet.
+async fn run_groups(state: &crate::AppState, area: &Area, groups: BTreeMap<(String, Option<u32>, Option<u32>), BTreeMap<String, Granule>>, mission: &str, out: &mut Vec<String>) -> Result<(), String> {
     for ((band, track, frame), by_date) in groups {
         let list: Vec<Granule> = by_date.into_values().collect();
-        let label = format!("{}-band T{} F{}", band.to_uppercase(), track.map_or("?".into(), |t| t.to_string()), frame.map_or("?".into(), |f| f.to_string()));
+        let label = if mission == "Sentinel-1" {
+            format!("Sentinel-1 orbit {}", track.map_or("?".into(), |t| t.to_string()))
+        } else {
+            format!("{}-band T{} F{}", band.to_uppercase(), track.map_or("?".into(), |t| t.to_string()), frame.map_or("?".into(), |f| f.to_string()))
+        };
         if list.len() < 2 {
             out.push(format!("{label}: one pass ({}), waiting for the next", list[0].date));
             continue;
@@ -229,14 +231,120 @@ async fn check_locked(state: &crate::AppState, area: &Area) -> Result<String, St
             out.push(format!("{label}: {} already done", act.date));
             continue;
         }
-        let ev = process_pair(state, area, &ev_id, base, act).await;
+        let ev = process_pair(state, area, &ev_id, base, act, mission).await;
         out.push(format!("{label}: {} {}", act.date, ev.note));
         save_event(ev)?;
+    }
+    Ok(())
+}
+
+async fn check_locked(state: &crate::AppState, area: &Area) -> Result<String, String> {
+    let [w, s, e, n] = area.bbox;
+    let (end, start, until, lookback) = window(area);
+    let mut out = Vec::new();
+
+    if area.sources.iter().any(|x| x == "nisar") {
+        let q = crate::models::NisarSearchQuery {
+            bbox: format!("{w},{s},{e},{n}"),
+            start_date: Some(start.to_string()),
+            end_date: end.map(|d| format!("{d}T23:59:59Z")),
+            platform: None,
+            processing_level: None,
+            relative_orbit: area.track.map(|t| t.to_string()),
+            asfframe: area.frame.map(|f| f.to_string()),
+            joint_observation: None,
+        };
+        let found = crate::nasa_client::NasaClient::new().search_nisar(q).await.map_err(|e| e.to_string());
+        match found {
+            Err(e) => out.push(format!("NISAR: ASF search failed: {e}")),
+            Ok(found) => {
+                // Group by band, track and frame; one granule per date (the last listed wins).
+                let mut groups: BTreeMap<(String, Option<u32>, Option<u32>), BTreeMap<String, Granule>> = BTreeMap::new();
+                for sc in found {
+                    let name = sc.download_url.rsplit('/').next().unwrap_or(&sc.id).to_string();
+                    let Some(info) = crate::jobs::granule_info(&name) else { continue };
+                    let (Some(band), Some(date)) = (info.band, info.date) else { continue };
+                    if area.band.as_deref().is_some_and(|b| !b.is_empty() && !b.eq_ignore_ascii_case(&band)) { continue }
+                    groups.entry((band.clone(), info.track, info.frame)).or_default()
+                        .insert(date.clone(), Granule { name, url: sc.download_url, band, date, track: info.track, frame: info.frame, s1: None });
+                }
+                if groups.is_empty() {
+                    out.push(format!("no NISAR GCOV pass over the area in the last {lookback} days"));
+                }
+                run_groups(state, area, groups, "NISAR", &mut out).await?;
+            }
+        }
+    }
+
+    if area.sources.iter().any(|x| x == "sentinel1") {
+        match crate::sentinel1::search(area.bbox, &start.to_string(), &until.to_string()).await {
+            Err(e) => out.push(format!("Sentinel-1: {e}")),
+            Ok(found) => {
+                // Same relative orbit and map projection (the engine needs one grid); scenes that
+                // cover most of the area; per date the scene that covers the most.
+                let mut groups: BTreeMap<(String, Option<u32>, Option<u32>), BTreeMap<String, Granule>> = BTreeMap::new();
+                for p in found.into_iter().filter(|p| p.covers(area.bbox) >= S1_MIN_COVER) {
+                    let g = Granule { name: p.file_name("VV"), url: String::new(), band: "c".into(), date: p.date.clone(), track: p.relative_orbit, frame: p.epsg, s1: Some(p.clone()) };
+                    let by_date = groups.entry(("c".into(), p.relative_orbit, p.epsg)).or_default();
+                    let better = by_date.get(&p.date).and_then(|q| q.s1.as_ref()).is_none_or(|q| p.covers(area.bbox) > q.covers(area.bbox));
+                    if better { by_date.insert(p.date.clone(), g); }
+                }
+                if groups.is_empty() {
+                    out.push(format!("no Sentinel-1 pass covering the area in the last {lookback} days"));
+                }
+                run_groups(state, area, groups, "Sentinel-1", &mut out).await?;
+            }
+        }
+    }
+
+    if area.river_level_years != Some(0) {
+        match river_warning(area).await {
+            Ok(Some(msg)) => out.push(msg),
+            Ok(None) => {}
+            Err(e) => out.push(format!("river outlook: {e}")),
+        }
+    }
+    if out.is_empty() {
+        out.push("no satellite selected".into());
     }
     Ok(out.join("; "))
 }
 
-async fn process_pair(state: &crate::AppState, area: &Area, ev_id: &str, base: &Granule, act: &Granule) -> Event {
+/// GloFAS forecast at or above the area's river level: one "river" event per point and first
+/// day (replayed seasons get none: their river data is history, not a forecast).
+async fn river_warning(area: &Area) -> Result<Option<String>, String> {
+    let o = crate::outlook::outlook(area).await;
+    let _ = write(&format!("outlook_{}.json", area.id), &o);
+    if !o["live"].as_bool().unwrap_or(false) {
+        return Ok(None);
+    }
+    let years = o["level_years"].as_u64().unwrap_or(5);
+    let next: Vec<String> = o["passes"].as_array().map(|a| a.iter().filter(|p| p["predicted"].as_bool() == Some(true)).take(3)
+        .map(|p| format!("{} {}", p["platform"].as_str().unwrap_or(""), p["date"].as_str().unwrap_or(""))).collect()).unwrap_or_default();
+    let mut msgs = Vec::new();
+    for r in o["rivers"].as_array().cloned().unwrap_or_default() {
+        if r["status"] != "warning" { continue }
+        let (date, value) = (r["first_above"]["date"].as_str().unwrap_or("").to_string(), r["first_above"]["value"].as_f64().unwrap_or(0.0));
+        let level = r["levels"][format!("y{years}")].as_f64().unwrap_or(0.0);
+        let id = format!("{}-river-{:.3}-{:.3}-{}", area.id, r["lat"].as_f64().unwrap_or(0.0), r["lon"].as_f64().unwrap_or(0.0), date);
+        if events().iter().any(|e| e.id == id) { continue }
+        let mut ev = Event {
+            id, area_id: area.id.clone(), area_name: area.name.clone(), created_at: now(), status: "done".into(),
+            kind: "river".into(), alert: true, active_date: date.clone(),
+            river: Some(json!({ "name": r["name"], "lat": r["lat"], "lon": r["lon"], "date": date, "value": value, "level": level,
+                                "level_years": years, "next_passes": next })),
+            ..Default::default()
+        };
+        ev.note = format!("GloFAS forecast median above the {years}-year level at {} from {} ({value:.0} m³/s, level {level:.0} m³/s)",
+            r["name"].as_str().unwrap_or("a river point"), date);
+        ev.notified = notify(area, &ev).await;
+        msgs.push(ev.note.clone());
+        save_event(ev)?;
+    }
+    Ok((!msgs.is_empty()).then(|| msgs.join("; ")))
+}
+
+async fn process_pair(state: &crate::AppState, area: &Area, ev_id: &str, base: &Granule, act: &Granule, mission: &str) -> Event {
     let mut ev = Event {
         id: ev_id.to_string(),
         area_id: area.id.clone(),
@@ -249,8 +357,13 @@ async fn process_pair(state: &crate::AppState, area: &Area, ev_id: &str, base: &
         active_id: act.name.clone(),
         baseline_date: base.date.clone(),
         active_date: act.date.clone(),
+        kind: "radar".into(),
+        mission: Some(mission.to_string()),
         ..Default::default()
     };
+    if act.s1.is_some() {
+        ev.frame = None;
+    }
 
     // 1. Files on this machine, downloading what is missing.
     let local: HashMap<String, String> = crate::jobs::list_scenes().into_iter().map(|s| (s.name, s.path)).collect();
@@ -261,7 +374,11 @@ async fn process_pair(state: &crate::AppState, area: &Area, ev_id: &str, base: &
             continue;
         }
         let label = format!("the {} {}-band pass", g.date, g.band.to_uppercase());
-        match download(&g.url, &g.name, &label).await {
+        let got = match &g.s1 {
+            Some(p) => crate::sentinel1::download(p, "VV").await,
+            None => download(&g.url, &g.name, &label).await,
+        };
+        match got {
             Ok(p) => paths.push(p),
             Err(e) => {
                 ev.status = "waiting".into();
@@ -371,10 +488,21 @@ fn message(ev: &Event) -> String {
     };
     let link = std::env::var("NISAR_PUBLIC_URL").ok().filter(|u| !u.is_empty())
         .map(|u| format!("\nOpen: {}/app", u.trim_end_matches('/'))).unwrap_or_default();
+    if ev.kind == "river" {
+        let r = ev.river.clone().unwrap_or_default();
+        let next: Vec<String> = r["next_passes"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+        return format!(
+            "NISAR Pro river warning for {}: the GloFAS forecast (ensemble median) reaches the {}-year flood level at {} from {} ({:.0} m³/s; level {:.0} m³/s).\nModel forecast, not a gauge reading. Check with CWC / state water resources forecasts.{}{}",
+            ev.area_name, r["level_years"].as_u64().unwrap_or(5), r["name"].as_str().unwrap_or("a river point"), fmt_date(r["date"].as_str().unwrap_or("")),
+            r["value"].as_f64().unwrap_or(0.0), r["level"].as_f64().unwrap_or(0.0),
+            if next.is_empty() { String::new() } else { format!("\nNext radar looks (predicted): {}.", next.join(", ")) }, link
+        );
+    }
+    let band = if ev.band == "C" { "C-band (Sentinel-1)".to_string() } else { format!("{}-band", ev.band) };
     format!(
-        "NISAR Pro: flood extent in {} is {:.2} km² ({:.0} acres), {} → {}, {}-band, {} regions.{}\nWater detected by radar that was not there on {}. Not confirmed on the ground.{}",
+        "NISAR Pro: flood extent in {} is {:.2} km² ({:.0} acres), {} → {}, {}, {} regions.{}\nWater detected by radar that was not there on {}. Not confirmed on the ground.{}",
         ev.area_name, ev.flood_km2.unwrap_or(0.0), ev.flood_acres.unwrap_or(0.0), fmt_date(&ev.baseline_date), fmt_date(&ev.active_date),
-        ev.band, ev.regions_in_area.unwrap_or(0), change, fmt_date(&ev.baseline_date), link
+        band, ev.regions_in_area.unwrap_or(0), change, fmt_date(&ev.baseline_date), link
     )
 }
 
@@ -476,6 +604,17 @@ pub async fn save_area(Json(mut a): Json<Area>) -> Response {
     if !(a.alert_km2.is_finite() && a.alert_km2 >= 0.0) {
         return (StatusCode::BAD_REQUEST, "alert_km2 must be 0 or more").into_response();
     }
+    a.sources.retain(|x| x == "nisar" || x == "sentinel1");
+    a.sources.dedup();
+    if a.river_level_years.is_some_and(|y| ![0, 2, 5, 20].contains(&y)) {
+        return (StatusCode::BAD_REQUEST, "river_level_years must be 0 (off), 2, 5 or 20").into_response();
+    }
+    if a.rivers.len() > 5 || a.rivers.iter().any(|r| !(r.lat.is_finite() && r.lon.is_finite() && (-90.0..=90.0).contains(&r.lat) && (-180.0..=180.0).contains(&r.lon))) {
+        return (StatusCode::BAD_REQUEST, "at most 5 river points, each with a valid lat and lon").into_response();
+    }
+    for r in &mut a.rivers {
+        r.name = r.name.trim().chars().take(60).collect();
+    }
     let _g = LOCK.lock().await;
     let mut all = areas();
     if a.id.is_empty() {
@@ -494,6 +633,7 @@ pub async fn save_area(Json(mut a): Json<Area>) -> Response {
         a.last_result = old.last_result.clone();
     }
     let public = a.public();
+    let _ = std::fs::remove_file(Path::new(DIR).join(format!("outlook_{}.json", a.id)));
     all.retain(|x| x.id != a.id);
     all.push(a);
     match write("areas.json", &all) {
@@ -525,6 +665,28 @@ pub async fn check_now(State(state): State<crate::AppState>, AxPath(id): AxPath<
     (StatusCode::ACCEPTED, Json(json!({ "started": true }))).into_response()
 }
 
+/// Early-warning outlook of an area (river forecast + radar passes, see outlook.rs). Kept for
+/// 30 minutes in results/watch/outlook_<id>.json; `?fresh=1` makes a new one.
+pub async fn outlook(AxPath(id): AxPath<String>, axum::extract::Query(q): axum::extract::Query<HashMap<String, String>>) -> Response {
+    let Some(area) = areas().into_iter().find(|a| a.id == id) else {
+        return (StatusCode::NOT_FOUND, "no such area").into_response();
+    };
+    let name = format!("outlook_{}.json", area.id);
+    let path = Path::new(DIR).join(&name);
+    let fresh_file = std::fs::metadata(&path).and_then(|m| m.modified()).ok()
+        .and_then(|t| t.elapsed().ok()).is_some_and(|age| age < Duration::from_secs(1800));
+    if fresh_file && !q.contains_key("fresh") {
+        if let Ok(b) = std::fs::read(&path) {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&b) {
+                return Json(v).into_response();
+            }
+        }
+    }
+    let o = crate::outlook::outlook(&area).await;
+    let _ = write(&name, &o);
+    Json(o).into_response()
+}
+
 // ── Feeds for other systems: Atom feed of alerts, CAP 1.2 per alert ────────
 
 fn esc(s: &str) -> String {
@@ -551,6 +713,22 @@ fn cap_xml(ev: &Event, area: Option<&Area>, base: &str) -> String {
         let [w, s, e, n] = a.bbox;
         format!("<polygon>{s},{w} {n},{w} {n},{e} {s},{e} {s},{w}</polygon>")
     }).unwrap_or_default();
+    let p = |k: &str, v: String| format!("    <parameter><valueName>{k}</valueName><value>{}</value></parameter>\n", esc(&v));
+    let (event, urgency, headline, instruction, params) = if ev.kind == "river" {
+        let r = ev.river.clone().unwrap_or_default();
+        ("River flood level forecast (model)", "Future",
+         format!("River forecast above the {}-year level in {}", r["level_years"].as_u64().unwrap_or(5), ev.area_name),
+         "Model forecast (GloFAS), not a gauge reading. Check the official river forecasts (CWC, state water resources) before acting.",
+         [p("forecast_date", r["date"].as_str().unwrap_or("").into()), p("discharge_m3s", format!("{:.0}", r["value"].as_f64().unwrap_or(0.0))),
+          p("level_m3s", format!("{:.0}", r["level"].as_f64().unwrap_or(0.0))), p("level_years", r["level_years"].to_string()),
+          p("point_lat", r["lat"].to_string()), p("point_lon", r["lon"].to_string())].concat())
+    } else {
+        ("Flood extent detected by satellite radar", "Unknown",
+         format!("Flood extent {:.2} km² in {}", ev.flood_km2.unwrap_or(0.0), ev.area_name),
+         "Check on the ground before acting. Radar shows where water appeared between two satellite passes; it does not show depth or damage.",
+         [p("flood_extent_km2", format!("{:.2}", ev.flood_km2.unwrap_or(0.0))), p("flood_extent_acres", format!("{:.0}", ev.flood_acres.unwrap_or(0.0))),
+          p("baseline_date", ev.baseline_date.clone()), p("active_date", ev.active_date.clone()), p("band", ev.band.clone())].concat())
+    };
     format!(r#"<?xml version="1.0" encoding="UTF-8"?>
 <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
   <identifier>{id}</identifier>
@@ -562,20 +740,16 @@ fn cap_xml(ev: &Event, area: Option<&Area>, base: &str) -> String {
   <info>
     <language>en</language>
     <category>Met</category>
-    <event>Flood extent detected by satellite radar</event>
-    <urgency>Unknown</urgency>
+    <event>{event}</event>
+    <urgency>{urgency}</urgency>
     <severity>Unknown</severity>
     <certainty>Possible</certainty>
     <senderName>NISAR Pro</senderName>
     <headline>{headline}</headline>
     <description>{desc}</description>
-    <instruction>Check on the ground before acting. Radar shows where water appeared between two satellite passes; it does not show depth or damage.</instruction>
+    <instruction>{instruction}</instruction>
     <web>{base}/app</web>
-    <parameter><valueName>flood_extent_km2</valueName><value>{km2:.2}</value></parameter>
-    <parameter><valueName>flood_extent_acres</valueName><value>{ac:.0}</value></parameter>
-    <parameter><valueName>baseline_date</valueName><value>{b}</value></parameter>
-    <parameter><valueName>active_date</valueName><value>{a}</value></parameter>
-    <parameter><valueName>band</valueName><value>{band}</value></parameter>
+{params}
     <area>
       <areaDesc>{area_name}</areaDesc>
       {polygon}
@@ -584,9 +758,8 @@ fn cap_xml(ev: &Event, area: Option<&Area>, base: &str) -> String {
 </alert>
 "#,
         id = esc(&format!("nisar-pro-{}", ev.id)), sender = esc(&sender), sent = cap_time(ev.created_at),
-        headline = esc(&format!("Flood extent {:.2} km² in {}", ev.flood_km2.unwrap_or(0.0), ev.area_name)),
-        desc = esc(&message(ev)), base = esc(base), km2 = ev.flood_km2.unwrap_or(0.0), ac = ev.flood_acres.unwrap_or(0.0),
-        b = esc(&ev.baseline_date), a = esc(&ev.active_date), band = esc(&ev.band), area_name = esc(&ev.area_name))
+        headline = esc(&headline), event = event, urgency = urgency, instruction = esc(instruction), params = params,
+        desc = esc(&message(ev)), base = esc(base), area_name = esc(&ev.area_name))
 }
 
 pub async fn cap(headers: HeaderMap, AxPath(file): AxPath<String>) -> Response {
@@ -618,7 +791,7 @@ pub async fn feed(headers: HeaderMap) -> Response {
     <link rel="alternate" type="application/cap+xml" href="{b}/watch/cap/{id}.xml"/>
     <summary>{s}</summary>
   </entry>
-"#, b = esc(&base), id = esc(&e.id), t = esc(&format!("Flood extent {:.2} km² in {}", e.flood_km2.unwrap_or(0.0), e.area_name)),
+"#, b = esc(&base), id = esc(&e.id), t = esc(&if e.kind == "river" { format!("River forecast warning in {}", e.area_name) } else { format!("Flood extent {:.2} km² in {}", e.flood_km2.unwrap_or(0.0), e.area_name) }),
             u = cap_time(e.created_at), s = esc(&message(e))));
     }
     x.push_str("</feed>\n");

@@ -53,6 +53,8 @@ same values).
 | `pol FILE` | HH, HV (VV) dB, cross/co ratio, RVI (dual 4·HV/(HH+HV), quad 8·HV/(HH+VV+2·HV)), false colour, k-means classes |
 | `stack FILES... [--pol2 HV]` | temporal mean/std/min/max/range dB, date of minimum, per-date water, flooded-then-growing signature, relative soil-moisture index, land/water classes, k-means class profiles, `timeseries.csv` |
 | `depth WATER.tif --dem DEM.tif` | flood depth in metres (FwDET), water level, slope, area per depth band; see below |
+| `terrain --dem T.tif ... [--bbox S,W,N,E] [--zoom 6-11]` | 3D terrain tiles (Terrarium PNG, Web Mercator z/x/y) for MapLibre; see below |
+| `forest FILES... --labels MAP.tif` | class map (e.g. forest types) by a random forest trained on a reference class map; agreement on chessboard squares never used for training; see below |
 | `zonal RASTER --geojson F` | area per class (class rasters) or statistics (float rasters) per polygon; holes and MultiPolygons work |
 
 File wildcards (`D:\data\*.h5`, `dem\*.tif`) are expanded by the tool itself, so they work in Windows cmd and PowerShell too.
@@ -142,6 +144,65 @@ median 0.01 m, 90th percentile 1.44 m, max 8.17 m. Engine flood map L 31 Aug →
 (124,410 acres) of 1,166.21 km² inside the tile, median 0.00 m, 90th percentile 0.67 m, max 8.48 m.
 Thin patches at 80 m are almost all edge, so their depth is 0; trees or buildings at an edge raise
 the level. An estimate, not a measurement; DEM errors go straight into the depth.
+
+Also writes `depth_cm.png`: centimetres as R·256 + G, alpha 0 where there is no estimate. It is for software
+(the dashboard colours it and reads the value under the cursor), not for eyes.
+
+Dashboard: tab **Depth & 3D** (`inspector/Depth.jsx`). The gateway runs it for a finished flood run
+(`POST /jobs/<id>/depth`, `src/depth.rs`): Copernicus DEM GLO-30 tiles for the run box from `results/dem/`,
+`NISAR_DEM_DIRS` or `<data dir>/dem`, missing ones downloaded once from the public AWS bucket
+(no account), then `depth` and `terrain`. About 30 s per Bihar full scene here (7 Dec 2026):
+
+| Run | Flood extent km² | Depth estimated km² | Median / 90th pct / max m |
+|---|---|---|---|
+| L 26 Jul → 31 Aug | 1,695.81 | 1,695.01 | 0.01 / 0.85 / 12.01 |
+| L 31 Aug → 12 Sep | 1,166.21 | 1,165.45 | 0.03 / 0.63 / 11.14 |
+| L 12 Sep → 18 Oct | 239.60 | 239.52 | 0.05 / 0.53 / 5.19 |
+| S 31 Aug → 12 Sep | 1,174.89 | 1,174.23 | 0.05 / 0.67 / 19.69 |
+
+Buildings by estimated depth (Overture, same "inside" rule as the Impact tab):
+`scripts/impact_overture/build_depth_buildings.py`. L 31 Aug → 12 Sep: 16,605 under 0.5 m, 765 at 0.5–1 m,
+337 at 1–2 m, 78 at 2–3 m, 54 over 3 m, 7 without an estimate (17,846 in all). Exposure, not damage.
+
+## 3D terrain tiles (`terrain`)
+
+Terrarium-encoded RGB PNG tiles (height = R·256 + G + B/256 − 32768 m, 256 px, Web Mercator z/x/y), the
+encoding MapLibre `raster-dem` reads. The DEM tiles are mosaicked on a lon/lat grid at the pixel size of the
+deepest zoom, then sampled bilinearly at each tile pixel centre; outside the DEM the nearest edge height is
+used (no wall down to 0 m), sea / no data counts as 0 m. `meta.json` lists every box made so far. Bihar box,
+16 Copernicus tiles, zoom 6–11: 577–615 tiles, about 73 MB, 9–10 s, 0.74 GB peak. Copernicus is a surface
+model (trees and buildings included). The dashboard uses these tiles in 3D when they cover the open run
+(same DEM as the depth, works offline), else Mapzen's SRTM tiles from the internet. The website demo ships
+zoom 6–10 (`sar-dashboard-v3/scripts/build_demo_depth.py`, 157 tiles, 18.8 MB).
+
+## Forest types (`forest`)
+
+```
+nisar_hydro forest L_GCOV.h5 S_GCOV.h5 --labels Forest_Type.tif --names Forest_Type_Class_Lookup.csv --edge 0 --out forest
+```
+
+- Reads HH, HV (VV, VH) of every file on one grid (L and S of one track/frame line up), 8 looks = 80 m. By default only
+  the reference map's extent is read. The reference may be on another UTM zone or EPSG:4326 (nearest neighbour).
+- Features per file: HH dB, HV dB, HV−HH; `--scales 7` (default) = the 7×7 mean of each and the 7×7 spread of the dB
+  powers, as in the InGARSS 2026 hackathon. `--scales 1,3,7,15,31,61` adds the pixel and wider windows; with a random
+  forest that only tied in the leak-proof block test (`research/forest_type_ingarss2026/beat_rf/README.md`), the gain
+  there came from a neural network, which this tool does not have yet.
+- Random forest in Rust (`src/hydro/forest.rs`): 300 trees, √F features per split, leaf ≥ 2, class weights balanced in
+  each bootstrap sample, splits on 255 quantile bins. `--smooth N` averages the class probabilities over about N pixels
+  (training pixels left out).
+- Check: chessboard of `--square-km 5` squares; up to `--per-class 3000` training pixels per class from the light
+  squares only; agreement (macro-F1, overall, kappa, per class) only on the dark squares. It is agreement with a map,
+  not accuracy.
+- Classes: `--classes 5,14,16`, else every code with ≥ `--min-class-px 2000` pixels except `--ignore 0`.
+- Outputs: `forest_type.tif/png` (codes, 255 = none; only where the reference has a class unless `--map-all`),
+  `confidence.tif/png` (share of trees for the chosen class), `reference_on_grid.png`, `forest_summary.json`.
+- Western Ghats (2 Sep 2026 L + S, 14 types, 6 Dec 2026): macro-F1 0.259, overall 0.351, kappa 0.249 on 522,006 check
+  pixels; 300.5 s through the gateway, peak 0.9 GB. The hackathon's Python RF on its own grid gave 0.272 (different grid,
+  squares and RF code).
+- Dashboard tab "Forest" (`inspector/Forest.jsx`): the study numbers (`public/reference/forest_karnataka.json`, from
+  `research/forest_type_ingarss2026/scripts/export_dashboard_json.py`) and "New forest map". Reference maps are listed
+  by `GET /hydro/references`: GeoTIFFs in a folder named `*ref*` or `*label*` inside the data folders (two levels deep),
+  with a names CSV next to it whose name starts with the map's name.
 
 ## Time-series definitions (`stack`)
 

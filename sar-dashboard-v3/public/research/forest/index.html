@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telling forests apart with NISAR radar: the whole story</title>
+<link rel="stylesheet" href="paper.css">
+</head>
+<body>
+<div class="progress" aria-hidden="true"><i></i></div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">NISAR Pro · InGARSS 2026 Phase II and after · 3–7 Dec 2026</p>
+    <h1>Can a computer tell 14 kinds of forest apart, using only radar from space?</h1>
+    <p class="lede">The whole story in simple words: the hackathon task, what we built on the day, the three tests after it,
+      the trap we almost fell into, and the result that holds up. Every number on this page is read from the result files.</p>
+    <div class="hero-cards">
+      <div class="hc"><span class="n" data-v="leak/0/rf_ctx7h__raw/macro_f1"></span><span class="l">Our hackathon random forest<br><small>leak-proof test, layout A</small></span></div>
+      <div class="hc arrow" aria-hidden="true">→</div>
+      <div class="hc win"><span class="n" data-v="leak/0/mlp_big__raw/macro_f1"></span><span class="l">Small neural network, wider view<br><small>same test, same training pixels</small></span></div>
+      <div class="hc"><span class="n" data-v="leak/0/mlp_big__raw/minus_rf_raw" data-f="d3"></span><span class="l">Gain, 95 % range<br><small><span data-v="leak/0/mlp_big__raw/minus_rf_raw_ci95" data-f="ci"></span></small></span></div>
+    </div>
+    <p class="hero-note">Score = macro-F1 agreement with the organisers' forest map (0 = useless, 1 = perfect). It is agreement with a map, not accuracy on the ground.</p>
+  </div>
+</header>
+
+<nav class="toc wrap" aria-label="Contents">
+  <a href="#s1">1 · The task</a><a href="#s2">2 · Radar</a><a href="#s3">3 · Answer key</a><a href="#s4">4 · Fair test</a>
+  <a href="#s5">5 · Hackathon day</a><a href="#s6">6 · Fancy maths</a><a href="#s7">7 · 27 methods</a><a href="#s8">8 · The trap</a>
+  <a href="#s9">9 · Leak-proof win</a><a href="#s10">10 · What it means</a><a href="#s11">11 · What we built</a>
+</nav>
+
+<main class="wrap">
+
+<!-- ------------------------------------------------------------------ timeline -->
+<section class="reveal">
+  <h2 class="small-h">How it went</h2>
+  <ol class="timeline">
+    <li><b>3 Dec</b><span>Organisers share the NISAR data. We work out where it is: the Western Ghats in Karnataka.</span></li>
+    <li><b>4 Dec</b><span>Live hackathon in Hyderabad. Task: map 14 forest types. We build a random forest and compare radar channels. Best score <em data-v="ch/LS_DP_0902/macro_f1"></em>. We do not win.</span></li>
+    <li><b>6 Dec</b><span>Test 1: covariance-matrix methods (the "fancy maths" idea). They lose. Test 2: a better matrix model. It ties once.</span></li>
+    <li><b>6–7 Dec, night</b><span>Test 3: <em data-v="n_methods" data-f="int"></em> methods. A small neural network looks hugely better… then we find a leak, build a leak-proof test, and it still wins, by less.</span></li>
+    <li><b>7 Dec</b><span>The random forest goes into NISAR Pro as a Rust tool, with a Forest tab in the dashboard.</span></li>
+  </ol>
+</section>
+
+<!-- ------------------------------------------------------------------ 1 -->
+<section id="s1" class="reveal">
+  <p class="num-h">1</p>
+  <h2>The task</h2>
+  <p>NASA and ISRO's satellite <b>NISAR</b> carries two radars. A radar does not take a photo. It sends a pulse of microwaves
+    down and measures how much comes back. Clouds don't stop it, so it works in the monsoon too.</p>
+  <p>The organisers gave every team the same radar files over the <b>Central Western Ghats</b> and a map of
+    <b>14 forest types</b> (evergreen, semi-evergreen, teak, deciduous, scrub…). The job: teach a computer to draw that map
+    from the radar alone.</p>
+  <div class="facts">
+    <div><b data-v="grid/pixel_m" data-f="int"></b><span>metres per pixel</span></div>
+    <div><b data-v="grid/valid_pixels" data-f="int"></b><span>pixels with data</span></div>
+    <div><b data-v="grid/area_km2" data-f="int"></b><span>km² (<i data-v="grid/area_acres" data-f="int"></i> acres)</span></div>
+    <div><b>14</b><span>forest types to tell apart</span></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ 2 -->
+<section id="s2" class="reveal">
+  <p class="num-h">2</p>
+  <h2>What the two radars see</h2>
+  <p>NISAR has an <b>L-band</b> radar (wave about 24 cm long) and an <b>S-band</b> radar (about 10 cm). Roughly: the short S wave
+    bounces off leaves and small twigs near the top of the canopy. The long L wave goes deeper and comes back from branches,
+    trunks and the ground. So the two see different parts of the same forest.</p>
+  <figure class="fig svgfig">
+    <svg id="waves" viewBox="0 0 720 300" role="img" aria-label="Short S-band wave bounces off the leaves; long L-band wave reaches the trunks"></svg>
+    <figcaption><b>Animation.</b> Green: S-band, stops in the leaves. Purple: L-band, gets down to branches and trunks. A drawing of the idea, not a measurement.</figcaption>
+  </figure>
+  <p>Each radar also sends and receives in two directions: <b>HH</b> (sent horizontal, back horizontal) and <b>HV</b> (sent horizontal,
+    back vertical). HV is strong when the wave bounces around many times, as it does in a thick crown.</p>
+  <figure class="fig dark">
+    <img src="fig/radar_flip.gif" alt="The same 42 km area as L-band HV, S-band HH, both together, and the forest map" loading="lazy">
+    <figcaption><b>GIF, real data, 2 Sep 2026.</b> One area at full 80 m detail: L-band, then S-band, then both mixed into colours,
+      then the answer key. Black shapes are reservoirs. You can see the forest types are hard to see by eye.</figcaption>
+  </figure>
+  <figure class="fig dark">
+    <img src="fig/radar_rgb.png" alt="Whole study area, L and S radar mixed into colour" loading="lazy">
+    <figcaption><b>The whole area</b> (red L-HH, green L-HV, blue S-HH). The dark diagonal strips have no data in every file, so they are left out.</figcaption>
+  </figure>
+</section>
+
+<!-- ------------------------------------------------------------------ 3 -->
+<section id="s3" class="reveal">
+  <p class="num-h">3</p>
+  <h2>The answer key</h2>
+  <p>The organisers' forest-type map is our "answer key". It is a map made by people, not a survey of every tree, so when our map
+    matches it we call that <b>agreement</b>, never "accuracy".</p>
+  <div class="two">
+    <figure class="fig dark"><img src="fig/reference.png" alt="The organisers' 14-class forest-type map" loading="lazy">
+      <figcaption>Coloured = one of the 14 types. Grey = land that is not one of them (farms, towns, water…).</figcaption></figure>
+    <div>
+      <table class="legend" id="legend"><thead><tr><th>Forest type</th><th class="r">Test pixels</th></tr></thead><tbody></tbody></table>
+      <p class="note">Some types are huge, some are tiny. That matters for how we score, see next section.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ 4 -->
+<section id="s4" class="reveal">
+  <p class="num-h">4</p>
+  <h2>A fair test: the chessboard</h2>
+  <p>If you test a student on the same questions they studied, the score means nothing. Same here. The organisers cut the map into
+    5 km squares (<span data-v="grid/square_km2" data-f="int"></span> km², <span data-v="grid/square_acres" data-f="int"></span> acres each)
+    like a chessboard. The model may learn only from the light squares. It is scored only on the dark squares.</p>
+  <figure class="fig dark">
+    <img src="fig/chessboard.gif" alt="Animation: map, chessboard, training dots, test squares" loading="lazy">
+    <figcaption><b>GIF, real grid.</b> 1 the map, 2 the chessboard, 3 the <span data-v="grid/train_pixels" data-f="int"></span> training pixels (at most 3,000 per type),
+      4 the <span data-v="grid/test_pixels" data-f="int"></span> test pixels.</figcaption>
+  </figure>
+  <div class="explain">
+    <h3>How the score works (macro-F1)</h3>
+    <div class="mf1">
+      <div class="mf1-steps">
+        <div><b>1</b>For each forest type, check how well the map finds it: does it find the real ones (no misses) and is it right when it says so (no false alarms)? That gives one number between 0 and 1: the F1.</div>
+        <div><b>2</b>Average the 14 numbers with equal weight. Small types count as much as big ones.</div>
+        <div><b>3</b>So a lazy map that paints everything "evergreen" scores badly, even though evergreen is the biggest type. Random guessing among 14 types gives about 1/14 ≈ 0.07.</div>
+      </div>
+      <div class="mf1-bars" id="mf1bars" aria-hidden="true"></div>
+    </div>
+    <p class="note"><b>The error bars.</b> We redo the scoring 1,000 times, each time picking test squares at random (with repeats). The middle 95 % of those scores is the range shown. When we compare two methods we do this <i>paired</i>, same squares for both, and call it a <b>win</b> only if the whole range of the difference is above zero. If the range crosses zero, it is a <b>tie</b>.</p>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------ 5 -->
+<section id="s5" class="reveal">
+  <p class="num-h">5</p>
+  <h2>Hackathon day: a random forest and a careful comparison</h2>
+  <p>We had 2.5 hours. We chose a <b>random forest</b>: 300 small decision trees, each asking yes/no questions like "is L-band HV
+    above −14 dB?". Each tree votes for a forest type, and the most votes wins.</p>
+  <figure class="fig svgfig">
+    <svg id="rf" viewBox="0 0 720 250" role="img" aria-label="Three decision trees each vote; the majority vote is the answer"></svg>
+    <figcaption><b>Animation.</b> A random forest: many trees look at the same pixel, each votes, the majority wins. (We used 300 trees; 3 are drawn.)</figcaption>
+  </figure>
+  <p>What each pixel "tells" the model: its HH and HV values in dB and their ratio, for L, S or both. We also gave the
+    average and the spread of the 7 × 7 pixels around it (560 m wide), because a forest type is an area, not a single dot.</p>
+  <figure class="fig dark narrow">
+    <img src="fig/windows.gif" alt="Animation: windows of 1, 3, 7, 15, 31 and 61 pixels around one pixel" loading="lazy">
+    <figcaption><b>GIF.</b> The neighbourhood around one pixel. At the hackathon we used 1 and 7 × 7. Later (section 7) we used all of these, up to 61 × 61 (4.9 km).</figcaption>
+  </figure>
+
+  <h3>Result 1: looking at the neighbours helps a lot</h3>
+  <div class="chart" id="c-ctx"></div>
+  <p class="cap">Macro-F1 on the hackathon test squares. Left dot = single pixel, right dot = with the 7 × 7 neighbourhood. Every channel set gains 2–3 times.</p>
+
+  <h3>Result 2: L and S together beat either alone</h3>
+  <div class="chart" id="c-ch"></div>
+  <p class="cap">With the 7 × 7 neighbourhood. Bars show the 95 % range. L alone and S alone are a tie; <b>L + S</b> is clearly higher.
+    On 18 Sep, full polarisation (4 channels + phase) also beats 2 channels from the same file.</p>
+  <div class="callout">
+    <b>Why so low?</b> Even the best run, <span data-v="ch/LS_DP_0902/macro_f1"></span>, is far from 1. It was one date in the monsoon (2 Sep).
+    Deciduous trees still had their leaves, so to the radar many types differ by only about 1 dB. A dry-season pass would likely help.
+  </div>
+  <p>We did not win. Nearly every team used a random forest, so ours did not stand out. That made us ask: <i>would a cleverer method have done better?</i></p>
+</section>
+
+<!-- ------------------------------------------------------------------ 6 -->
+<section id="s6" class="reveal">
+  <p class="num-h">6</p>
+  <h2>Tests 1 and 2: the "fancy maths" idea</h2>
+  <p>A radar pixel is really a small table of numbers, a <b>covariance matrix</b>: how strong HH is, how strong HV is, and how they
+    move together. A suggestion (from Gemini) was to classify those matrices directly, with special geometry for matrices
+    (Wishart distance, Bures-Wasserstein distance, a geometric-median filter, a smoothing step). We wrote all of it in Rust and
+    ran it on exactly the same pixels as our random forest.</p>
+  <div class="chart" id="c-mx"></div>
+  <p class="cap">L + S, 2 Sep, 7 × 7 window, hackathon test squares. Purple = our hackathon random forest.</p>
+  <div class="bigstat">
+    <div><b><span data-v="cov_tally/no_tsqda_rf_better" data-f="int"></span> / <span data-v="cov_tally/no_tsqda" data-f="int"></span></b><span>Test 1: comparisons the random forest won, with every channel set</span></div>
+    <div><b><span data-v="cov_tally/tie" data-f="int"></span> tie</b><span>Test 2 (each forest type gets its own spread, "tangent-space QDA"): first matrix method to tie the forest, on S-band only, <span data-v="cov/S_DP_0902.tsqda_box7/macro_f1"></span> vs <span data-v="cov/RF.S_DP_0902_ctx7/macro_f1"></span></span></div>
+  </div>
+  <p><b>Lesson:</b> the fancy maths keeps one "centre" per forest type. But one type looks different on a sunny slope and a shaded one,
+    so one centre fits badly. A random forest can learn many pockets for the same type. The physics findings did hold with
+    every method: L + S beats L or S alone.</p>
+</section>
+
+<!-- ------------------------------------------------------------------ 7 -->
+<section id="s7" class="reveal">
+  <p class="num-h">7</p>
+  <h2>Test 3: try everything, overnight</h2>
+  <p>Same data, same <span data-v="grid/train_pixels" data-f="int"></span> training pixels, no extra information. Two changes to try:</p>
+  <ul class="ticks">
+    <li><b>Wider view.</b> Give each pixel the average and spread of windows of 3, 7, 15, 31 and 61 pixels (up to 4.9 km), plus how
+      S-band HH and HV move together.</li>
+    <li><b>Other learners.</b> Gradient boosting, extra trees, LDA, QDA, logistic regression, SVM, a U-Net image network, and small
+      <b>neural networks (MLPs)</b>.</li>
+  </ul>
+  <p>To choose without peeking at the test squares, we only used the light squares: learn on every other row of squares, check on
+    the rows in between, then swap (<b>validation</b>).</p>
+  <figure class="fig svgfig">
+    <svg id="mlp" viewBox="0 0 720 260" role="img" aria-label="A small neural network: inputs flow through two layers to 14 outputs"></svg>
+    <figcaption><b>Animation.</b> An MLP: the <span data-v="n_features" data-f="int"></span> numbers of a pixel go in on the left, pass through two layers
+      (256 and 128 "neurons", each a weighted sum), and come out as 14 scores, one per forest type. Training adjusts the weights.</figcaption>
+  </figure>
+  <div class="chart tall" id="c-cv"></div>
+  <p class="cap">Validation macro-F1 of every method we ran, before any smoothing. Green = neural networks, purple = the hackathon random forest.
+    The wider view alone lifts the random forest; the neural networks on top of it are best.</p>
+</section>
+
+<!-- ------------------------------------------------------------------ 8 -->
+<section id="s8" class="reveal">
+  <p class="num-h">8</p>
+  <h2>The trap: a score that was too good</h2>
+  <p>Then we scored the chosen network on the hackathon test squares. With its smoothing step it said <b data-v="chess/selected"></b>,
+    and even without smoothing <b data-v="chess/mlp_big"></b>, against the random forest's <b data-v="chess/rf"></b>. About double!
+    That looked too good, so we checked before celebrating.</p>
+  <div class="chart" id="c-slope"></div>
+  <p class="cap">The same two methods in three tests. The network jumped much more than the forest from validation to the chessboard test,
+    then fell back in the leak-proof test (section 9).</p>
+  <figure class="fig dark narrow">
+    <img src="fig/leak.gif" alt="Animation: a 61 pixel window slides to the edge of a test square and covers the training square next to it" loading="lazy">
+    <figcaption><b>GIF, real squares.</b> On the chessboard every test square touches 4 training squares. A 61 × 61 window (4.9 km) is
+      almost as big as a 5 km square. Near the edge, half the window looks at the training square next door, whose answers the
+      model has seen. That is a <b>leak</b>: the model partly copies its neighbour instead of reading the forest.</figcaption>
+  </figure>
+  <div class="callout warn"><b>So the <span data-v="chess/selected"></span> is not a result.</b> We never quote it. Validation had less of this problem, because its squares only touch at the corners.</div>
+</section>
+
+<!-- ------------------------------------------------------------------ 9 -->
+<section id="s9" class="reveal">
+  <p class="num-h">9</p>
+  <h2>The fix: a leak-proof test, and the win</h2>
+  <p>New rules, written down before running:</p>
+  <ul class="ticks">
+    <li>Big test blocks of 4 × 4 squares (about 20 km, <span data-v="grid/block_km2" data-f="int"></span> km², <span data-v="grid/block_acres" data-f="int"></span> acres).</li>
+    <li>Training pixels must be at least 32 pixels (2.6 km) away from any test block, so no window can reach into one.</li>
+    <li>Every method is retrained on the same training pixels. Then we move all blocks by 2 squares and do it again.</li>
+  </ul>
+  <figure class="fig dark">
+    <img src="fig/blocks.gif" alt="Animation: two layouts of leak-proof test blocks with an orange gap around each" loading="lazy">
+    <figcaption><b>GIF, real grid.</b> Layout A, then layout B. Dark = test blocks, orange = the 2.6 km gap nobody may train on.</figcaption>
+  </figure>
+  <div class="chart" id="c-diff"></div>
+  <p class="cap">Gain over the hackathon random forest, with 95 % range. Right of the line = better. A bar that crosses the line is a tie.</p>
+  <div class="bigstat">
+    <div class="w"><b>Win, twice</b><span>The network chosen on validation: <span data-v="leak/0/mlp_big__raw/minus_rf_raw" data-f="d3"></span> (<span data-v="leak/0/mlp_big__raw/minus_rf_raw_ci95" data-f="ci"></span>) in layout A, <span data-v="leak/2/mlp_big__raw/minus_rf_raw" data-f="d3"></span> (<span data-v="leak/2/mlp_big__raw/minus_rf_raw_ci95" data-f="ci"></span>) in layout B.</span></div>
+    <div><b>Tie</b><span>A random forest given the same wide-view numbers. So the network is what makes the difference, and it needs the wide view to do it.</span></div>
+  </div>
+  <figure class="fig dark">
+    <img src="fig/maps_compare.gif" alt="Animation: reference map, random forest map and neural network map of one test block" loading="lazy">
+    <figcaption><b>GIF, leak-proof test, one test block.</b> Answer key, then the random forest, then the network, both trained 2.6 km+ away.
+      In this block, the same class as the key on <span data-v="mapcrop/rf_same" data-f="pct"></span> of pixels (forest) and
+      <span data-v="mapcrop/mlp_same" data-f="pct"></span> (network). The network's map is smoother and follows the big patches better.</figcaption>
+  </figure>
+  <p>The scores here (<span data-v="leak/2/rf_ctx7h__raw/macro_f1"></span>–<span data-v="leak/0/mlp_ens5__raw/macro_f1"></span>) are lower than at the hackathon
+    because training is kept far from every test pixel. That is harder for everyone. Only the differences compare methods.</p>
+</section>
+
+<!-- ------------------------------------------------------------------ 10 -->
+<section id="s10" class="reveal">
+  <p class="num-h">10</p>
+  <h2>What it all means</h2>
+  <div class="cards">
+    <div><h3>✔ What holds up</h3><ul>
+      <li>L + S together beat L or S alone, with every method.</li>
+      <li>Looking at the neighbourhood helps a lot.</li>
+      <li>A small neural network on a wide view beats our hackathon random forest, in two leak-proof layouts.</li></ul></div>
+    <div><h3>✘ What did not</h3><ul>
+      <li>Covariance-matrix "fancy maths": lost <span data-v="cov_tally/no_tsqda_rf_better" data-f="int"></span> of <span data-v="cov_tally/no_tsqda" data-f="int"></span>.</li>
+      <li>Smoothing the map afterwards and superpixel voting (ideas from Chinese papers): looked great on the leaky test, mixed in the leak-proof one.</li>
+      <li>A U-Net trained on a laptop CPU: <span data-v="cv/fcn"></span> in validation.</li></ul></div>
+    <div><h3>! Honest limits</h3><ul>
+      <li>The leak-proof test was made after the first result looked too good. Its rules were fixed before it ran, the same for every method.</li>
+      <li>We chose "network without smoothing" as the claim after seeing that test. All three network versions win in both layouts.</li>
+      <li>One date, one monsoon, one reference map, one area.</li></ul></div>
+  </div>
+  <div class="callout"><b>The big lesson:</b> when a score jumps a lot, look for a leak first. The leak-proof test turned "double the score"
+    into "<span data-v="leak/0/mlp_big__raw/minus_rf_raw" data-f="d3"></span> better". Smaller, but real.</div>
+</section>
+
+<!-- ------------------------------------------------------------------ 11 -->
+<section id="s11" class="reveal">
+  <p class="num-h">11</p>
+  <h2>What we built into NISAR Pro</h2>
+  <div class="build">
+    <div><b>Rust random forest</b><span><code>nisar_hydro forest</code> trains and maps forest types from any reference map, with the same chessboard check. On the Karnataka L + S files it scored <span data-v="tool_macro_f1"></span> agreement.</span></div>
+    <div><b>Forest tab</b><span>The dashboard shows this study (channels, methods, the leak-proof result) and can start a new forest map from scenes on the computer.</span></div>
+    <div><b>Next</b><span>The neural network is not in the Rust tool yet. That would be the next step, then a dry-season date.</span></div>
+  </div>
+</section>
+
+<section class="reveal glossary">
+  <h2 class="small-h">Words used</h2>
+  <dl>
+    <dt>dB</dt><dd>A log scale for radar brightness. −10 dB is ten times weaker than 0 dB.</dd>
+    <dt>HH / HV</dt><dd>Sent horizontal, received horizontal / vertical.</dd>
+    <dt>Macro-F1</dt><dd>Score per forest type (misses and false alarms), then the plain average of the 14.</dd>
+    <dt>Validation</dt><dd>Choosing a method using only training squares, so the test stays untouched.</dd>
+    <dt>Leak</dt><dd>When test answers sneak into training, here through wide windows next to training squares.</dd>
+    <dt>MLP</dt><dd>Multi-layer perceptron, the simplest kind of neural network.</dd>
+  </dl>
+  <p class="note">Files: <code>research/forest_type_ingarss2026/README.md</code> (tests 1–2), <code>beat_rf/README.md</code> (test 3),
+    <code>outputs/beat_rf/results_tables.md</code> (all tables). This page: <code>paper/make_figures.py</code> rebuilds every picture and number.</p>
+</section>
+</main>
+<footer class="wrap foot">NISAR Pro · Aditya Narayan Nayak, Karnak Oza · Data: NISAR L2 GCOV, 2 and 18 Sep 2026; forest map from the InGARSS 2026 organisers.</footer>
+<div id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script src="paper.js"></script>
+</body>
+</html>
