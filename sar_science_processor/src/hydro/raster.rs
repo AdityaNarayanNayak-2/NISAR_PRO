@@ -162,6 +162,7 @@ pub struct TifInfo {
     pub grid: Grid,
     pub nodata: Option<f64>,
     pub sample: String,
+    /// Values per pixel inside one chunk (samples per pixel; 1 for band-separate files).
     pub bands: usize,
 }
 
@@ -210,6 +211,9 @@ pub fn tif_info(path: &Path) -> Result<TifInfo> {
         y_ul += dy / 2.0;
     }
     let bands = d.get_tag_u32(Tag::SamplesPerPixel).unwrap_or(1) as usize;
+    // PlanarConfiguration 2: every band in its own chunks (band 1 first), one value per pixel in a
+    // chunk. 1 (default): bands interleaved pixel by pixel. Store the values per pixel in a chunk.
+    let bands = if d.get_tag_u32(Tag::PlanarConfiguration).unwrap_or(1) == 2 { 1 } else { bands };
     let sample = format!("{:?}", d.colortype()?);
     Ok(TifInfo { grid: Grid { epsg, x_ul, y_ul, dx, dy, rows: h as usize, cols: w as usize }, nodata, sample, bands })
 }

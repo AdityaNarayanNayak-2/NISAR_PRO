@@ -103,6 +103,38 @@ pub fn kittler_illingworth(values: &[f32], lo: f32, hi: f32, bins: usize) -> Opt
     best_i.map(|i| (lo as f64 + (i as f64 + 1.0) * w) as f32)
 }
 
+/// Finite values without the darkest and brightest `pct` % of them. A few extreme pixels (radar
+/// noise floor, zero-filled borders, corner reflectors) can otherwise pull Otsu, KI and Ashman's D
+/// to a "class" of a handful of pixels (Sen1Floods11 check: a 45 % water chip got a -36 dB cut).
+pub fn trim_tails(values: &[f32], pct: f64) -> Vec<f32> {
+    let mut v: Vec<f32> = values.iter().copied().filter(|x| x.is_finite()).collect();
+    let n = v.len();
+    let k = (n as f64 * pct / 100.0) as usize;
+    if n < 100 || k == 0 {
+        return v;
+    }
+    let mut s = v.clone();
+    let lo = *s.select_nth_unstable_by(k, f32::total_cmp).1;
+    let hi = *s.select_nth_unstable_by(n - 1 - k, f32::total_cmp).1;
+    v.retain(|&x| x >= lo && x <= hi);
+    v
+}
+
+/// Kittler–Illingworth, checked: its criterion can have a minimum in a histogram tail. If the KI cut
+/// is not between the two Otsu class means, the Otsu cut is used instead. Returns (cut, used Otsu).
+pub fn ki_checked(values: &[f32], lo: f32, hi: f32, bins: usize) -> Option<(f32, bool)> {
+    let k = kittler_illingworth(values, lo, hi, bins);
+    let o = otsu(values, lo, hi, bins);
+    match (k, o.and_then(|o| split_stats(values, o).map(|s| (o, s)))) {
+        (Some(k), Some((o, s))) if (k as f64) <= s.mean_below_db || (k as f64) >= s.mean_above_db => Some((o, true)),
+        (Some(k), _) => Some((k, false)),
+        (None, _) => o.map(|o| (o, true)),
+    }
+}
+
+/// Share of extreme pixels left out of every threshold and of Ashman's D (each end).
+pub const TRIM_PCT: f64 = 0.5;
+
 /// Two-class statistics around a threshold: means, standard deviations, Ashman's D
 /// (D > 2 means the two classes are clearly separated) and the share below.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -374,7 +406,7 @@ pub fn tiled_threshold(db: &Array2<f32>, valid: &Array2<bool>, tile: usize, dark
             if v.len() < tile * tile / 2 {
                 return None;
             }
-            Some(v)
+            Some(trim_tails(&v, TRIM_PCT))
         })
         .collect();
     let with_data = res.iter().filter(|x| x.is_some()).count();
@@ -391,22 +423,28 @@ pub fn tiled_threshold(db: &Array2<f32>, valid: &Array2<bool>, tile: usize, dark
         return None;
     }
     let n = kept.len();
-    let all: Vec<f32> = kept.into_iter().flatten().collect();
+    let all: Vec<f32> = trim_tails(&kept.into_iter().flatten().collect::<Vec<f32>>(), TRIM_PCT);
     // Minimum-error (KI) on the kept pixels: copes with a small water class better than Otsu.
-    kittler_illingworth(&all, -40.0, 10.0, 500).map(|t| (t, n, with_data))
+    ki_checked(&all, -40.0, 10.0, 500).map(|(t, _)| (t, n, with_data))
 }
 
 /// Water on one date: median 3 × 3 on dB, threshold, drop regions < `min_px`.
 pub fn water_mask(db: &Array2<f32>, valid: &Array2<bool>, rule: ThrRule, min_px: usize, g: &Grid) -> (Array2<bool>, WaterResult) {
     let med = median3(db);
-    let vals: Vec<f32> = med.iter().zip(valid.iter()).filter(|(v, ok)| **ok && v.is_finite()).map(|(v, _)| *v).collect();
+    let all: Vec<f32> = med.iter().zip(valid.iter()).filter(|(v, ok)| **ok && v.is_finite()).map(|(v, _)| *v).collect();
+    // Thresholds and Ashman's D ignore the darkest / brightest TRIM_PCT % (extreme pixels).
+    let vals = trim_tails(&all, TRIM_PCT);
     let (lo, hi, bins) = (-40.0f32, 10.0f32, 500usize);
     let o = otsu(&vals, lo, hi, bins);
+    // Plain KI here; the check against the Otsu class means is used only inside the tiled rule
+    // (Sen1Floods11 train + valid chips: it helps there, IoU 0.37 -> 0.42 VH, and hurts plain KI, 0.34 -> 0.20).
     let k = kittler_illingworth(&vals, lo, hi, bins);
     let (thr, src) = match rule {
         ThrRule::Tiled { dark_mean_max_db } => match tiled_threshold(&med, valid, 64, dark_mean_max_db) {
             Some((t, k, n)) => (t, format!("tiled KI on {k} of {n} tiles (bimodal, dark class mean < {dark_mean_max_db} dB)")),
-            None => (o.unwrap_or(-15.0), "no bimodal water tiles; whole-image otsu".to_string()),
+            // No tile looks like water next to land: a whole-image cut would split land from land
+            // (Sen1Floods11: such chips held 3 % of the water and scored IoU 0.02). Map no water.
+            None => (f32::NAN, "no water-like tiles: no reliable threshold, no water mapped (give --thr to force one)".to_string()),
         },
         ThrRule::Otsu => (o.unwrap_or(-15.0), if o.is_some() { "otsu".to_string() } else { "otsu failed, -15 dB".to_string() }),
         ThrRule::Ki => (k.unwrap_or(-15.0), if k.is_some() { "kittler-illingworth".to_string() } else { "ki failed, -15 dB".to_string() }),
@@ -718,6 +756,40 @@ mod tests {
         let (m, res) = water_mask(&db, &valid, ThrRule::Otsu, 8, &gr);
         assert_eq!(m.iter().filter(|v| **v).count(), 396); // median 3x3 rounds the 4 corners
         assert!((res.water.km2 - 0.0396).abs() < 1e-9);
+    }
+
+    /// A few extreme dark pixels must not become the "water class" (Sen1Floods11 India_747992).
+    #[test]
+    fn extreme_pixels_do_not_pull_the_cut() {
+        let mut v = Vec::new();
+        for i in 0..10_000 {
+            let j = (i % 40) as f32 * 0.05;
+            v.push(if i % 10 < 4 { -21.0 + j } else { -10.0 + j });
+        }
+        v.extend(std::iter::repeat(-39.5).take(10));
+        let t = trim_tails(&v, TRIM_PCT);
+        let o = otsu(&t, -40.0, 10.0, 500).unwrap();
+        assert!(o > -20.0 && o < -10.0, "otsu {o}");
+        let (k, _) = ki_checked(&t, -40.0, 10.0, 500).unwrap();
+        assert!(k > -21.0 && k < -8.0, "ki {k}");
+        let s = split_stats(&t, o).unwrap();
+        assert!(s.fraction_below > 0.3);
+    }
+
+    /// Land only (no water-like tile): the auto rule maps no water instead of splitting land.
+    #[test]
+    fn no_water_tiles_means_no_water() {
+        let n = 128;
+        let gr = g(n);
+        let mut db = Array2::<f32>::from_elem((n, n), -9.0);
+        for (i, v) in db.iter_mut().enumerate() {
+            *v += if (i / 7) % 2 == 0 { -3.0 } else { 0.0 } + ((i * 7919) % 13) as f32 * 0.1;
+        }
+        let valid = db.mapv(|v| v.is_finite());
+        let (m, res) = water_mask(&db, &valid, ThrRule::Tiled { dark_mean_max_db: -15.0 }, 8, &gr);
+        assert_eq!(m.iter().filter(|v| **v).count(), 0);
+        assert!(res.threshold_db.is_nan());
+        assert!(res.threshold_source.starts_with("no water-like tiles"));
     }
 }
 

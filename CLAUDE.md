@@ -243,7 +243,7 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
 ```bash
 cd sar_science_processor
 cargo test
-# All unit tests must pass (97 passed; 0 failed on 2026-12-07)
+# All unit tests must pass (99 passed; 0 failed on 2026-12-12)
 ```
 
 ### Compiling & Running Backend

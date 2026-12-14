@@ -20,9 +20,9 @@ It runs on an ordinary laptop.
 ![React](https://img.shields.io/badge/dashboard-React%2019%20·%20MapLibre-lightgrey.svg)
 ![IEEE InGARSS 2026](https://img.shields.io/badge/IEEE-InGARSS%202026-lightgrey.svg)
 
-[![NISAR Pro: flood extent over the Ganga plain, Bihar, the top areas numbered, then the one-page situation report](Docs/media/nisar_pro_preview.webp)](https://nisar-pro.pages.dev/app)
+[![NISAR Pro: pick two NISAR scenes, run the flood pipeline on the full scene, the result, the pipeline steps, then the flood map on 3D terrain and the one-page situation report](Docs/media/nisar_pro_phase1_run.webp)](https://nisar-pro.pages.dev/app)
 
-<sub>L-band, 31 Aug → 12 Sep 2026: 1,166.21 km² (288,178 acres) of flood extent. Radar-detected, not confirmed on the ground. Click to open the live demo.</sub>
+<sub>A real run recorded in the dashboard: S-band, 31 Aug → 12 Sep 2026, full scene, 31 s on a 4-core PC while screen recording (shown faster), 1,174.89 km² (290,321 acres) of flood extent. Then what happens inside, step by step, on the L-band pair of the same dates (streaming in strips, 80 m averaging, change in dB, seeds, region growing, classes): 1,166.21 km² (288,178 acres) on 3D terrain and the situation report. Radar-detected, not confirmed on the ground. Click to open the live demo.</sub>
 
 </div>
 
@@ -50,6 +50,18 @@ band's own valid grid; the InGARSS package compares L and S on their common grid
 Flood extent is water detected by radar that was not there on the earlier pass. It is not confirmed on the ground.
 Water maps were checked against Sentinel-2 optical images on cloud-free pixels; see the
 [InGARSS 2026 package](ingarss_2026/README.md) for the method, scores and limits.
+
+## Forest types: InGARSS 2026 hackathon finale and after
+
+The finale task: map 14 forest types in the Central Western Ghats from NISAR L- and S-band alone. After it we found
+that the hackathon's chessboard split leaks (a test pixel's window reaches the training squares next to it), built a
+leak-proof test with 20 km blocks and a 2.6 km gap, and showed that a small neural network on multi-scale radar
+features beats our hackathon random forest there. Details and every number:
+[research/forest_type_ingarss2026](research/forest_type_ingarss2026/README.md).
+
+![Forest types from NISAR radar: radar in, features at six scales, why the chessboard leaks, the leak-proof test, random forest vs neural network maps, scores](Docs/media/nisar_pro_phase2_forest.webp)
+
+<sub>Macro-F1 is agreement with the organisers' reference map on the leak-proof test blocks, not accuracy on the ground. The organisers' map itself is not shown.</sub>
 
 ## What it does
 

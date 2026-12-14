@@ -69,8 +69,12 @@ Median 3 × 3 on dB, then a threshold, then regions smaller than 8 pixels are dr
 (Otsu split with Ashman D ≥ 2, each class ≥ 10 %) and whose dark class mean is below −15 dB
 (co-pol) or −22 dB (cross-pol), so the dark class is water and not a dark field; then
 Kittler–Illingworth on all kept pixels (after Martinis et al. 2009/2015, Chini et al. 2017,
-simplified). If no tile qualifies it falls back to whole-image Otsu and says so. `otsu`, `ki` and a
-fixed dB value are also available.
+simplified). If no tile qualifies, no water is mapped and the summary says "no water-like tiles" (before
+2026-12-12 it fell back to whole-image Otsu, which splits land from land when there is no water). Every threshold and
+Ashman's D ignore the darkest and brightest 0.5 % of pixels, and in the tiled rule a KI cut outside the two Otsu
+class means is replaced by the Otsu cut. Why, and the check on 446 hand-labelled Sentinel-1 chips (Sen1Floods11,
+VH auto IoU 0.314 -> 0.492 on the test split): `scripts/sen1floods11_check/README.md`. The Bihar 12 Sep numbers
+below did not change. `otsu`, `ki` and a fixed dB value are also available.
 
 A single Otsu over a whole scene does not work for water: the scene is mostly land, so Otsu splits
 dark fields from bright fields (L-band 12 Sep: −10.2 dB, 8,371 km² of "water" in the scored area).

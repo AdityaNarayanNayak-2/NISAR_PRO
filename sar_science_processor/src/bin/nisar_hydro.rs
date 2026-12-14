@@ -726,6 +726,7 @@ fn water(files: &[PathBuf], c: &Common, thr: &str, common_thr: bool, min_px: usi
             }
             _ => {
                 let pooled: Vec<f32> = dbs.iter().flat_map(|d| algo::median3(d).into_iter().zip(joint.iter()).filter(|(_, ok)| **ok).map(|(v, _)| v).collect::<Vec<_>>()).collect();
+                let pooled = algo::trim_tails(&pooled, algo::TRIM_PCT);
                 match rule {
                     ThrRule::Ki => algo::kittler_illingworth(&pooled, -40.0, 10.0, 500),
                     _ => algo::otsu(&pooled, -40.0, 10.0, 500),
