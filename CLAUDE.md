@@ -205,6 +205,15 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   runs it `/SILENT /RELAUNCH=1` when NISAR Pro closes or opens; the installer relaunches the app
   (`RelaunchAfterUpdate` in the .iss). Results are kept (in-place install).
 
+- Viewer module (`/app/viewer`, module menu "Viewer · any NISAR file"; `viewer/ViewerPage.jsx`, `viewer/tileView.js`,
+  `lib/viewer.js`): open any NISAR HDF5 (GCOV, GSLC, RSLC, GUNW...) from the data folders or upload into `data/`, pick any
+  2-D layer, pan/zoom down to native pixels with the real value, row/col and lat/lon under the cursor; export the view or the
+  whole layer at any level (L = mean of 2^L x 2^L px, max 64 Mpx) as GeoTIFF (float32, georeferenced), PNG (+ world file) or
+  JPEG. Gateway `src/viewer.rs` (`/viewer/files|upload|layers|prep|tile|export|download`, owner only in public mode) runs
+  `nisar_hydro view-layers|view-prep|view-tile|view-export` (`src/hydro/view.rs`): tiles are 256 x 256 raw f32; coarse
+  levels read a block-mean overview built once per layer (1/8 for a full GCOV, `results/viewer/cache`). Measured on the
+  12 Sep L-band file: overview 12.7 s / 231 MB peak, tile 10-80 ms, 4,000 x 4,000 native export 1.2 s / 170 MB.
+  Colour stops in `view.rs` `cmap_stops` and `lib/viewer.js` `CMAPS`: change both together. `?file=&layer=&r=&c=&z=` opens a view.
 - Hydrology/agriculture tool `nisar_hydro` (`sar_science_processor/src/bin/nisar_hydro.rs`, library `src/hydro/`,
   guide `Docs/nisar_hydro.md`): separate from the engine (engine output unchanged). Reads any 2-D layer of any
   NISAR product (any numeric/complex type, chunked or contiguous) or GeoTIFF onto one grid; commands `inspect`,

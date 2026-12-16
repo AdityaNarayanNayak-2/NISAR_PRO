@@ -173,7 +173,7 @@ fn find_report(dir: &Path) -> Option<PathBuf> {
 // ─── Reading a finished run ─────────────────────────────────────────────────
 
 /// `YYYY-MM-DD` from a NISAR or Sentinel-1 file name (first `YYYYMMDDTHHMMSS` token).
-fn granule_date(name: &str) -> Option<String> {
+pub fn granule_date(name: &str) -> Option<String> {
     name.split(['_', '-']).find_map(|t| {
         let b = t.as_bytes();
         (b.len() >= 15 && b[8] == b'T' && b[..8].iter().all(u8::is_ascii_digit) && b[9..15].iter().all(u8::is_ascii_digit))

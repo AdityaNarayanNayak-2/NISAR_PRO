@@ -6,6 +6,7 @@ const HomePage = lazy(() => import('./pages/marketing/RunLayerLanding'))
 const DocsPage = lazy(() => import('./pages/DocsPage'))
 const Workspace = lazy(() => import('./pages/app/Workspace'))
 const InsarPaused = lazy(() => import('./pages/app/InsarPaused'))
+const ViewerPage = lazy(() => import('./pages/app/viewer/ViewerPage'))
 const ReportPage = lazy(() => import('./pages/app/ReportPage'))
 
 import './App.css'
@@ -23,6 +24,7 @@ function App() {
             {/* App */}
             <Route path="/app" element={<Workspace />} />
             <Route path="/app/insar" element={<InsarPaused />} />
+            <Route path="/app/viewer" element={<ViewerPage />} />
             <Route path="/app/report/:id" element={<ReportPage />} />
           </Routes>
         </AnimatePresence>

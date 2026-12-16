@@ -226,7 +226,8 @@
 }
 @media (max-width: 767px) {
   .ws, .ws[data-insp], .ws[data-left] { --gap: 8px; --body-top: 108px; --L: var(--gap); --R: var(--gap); --B: calc(var(--sheet-h, 45dvh) + var(--gap) * 2); }
-  .ws .ws-log, .ws .hide-mobile, .ws .module-pill, .ws .ws-left, .ws .show-left { display: none; }
+  .ws .ws-log, .ws .hide-mobile, .ws .ws-left, .ws .show-left { display: none; }
+  .ws .module-pill { padding: 0 10px; }
   .ws .ws-insp { top: auto; left: var(--gap); right: var(--gap); bottom: var(--gap); width: auto; height: var(--sheet-h, 45dvh); transition: height var(--t-slow) var(--ease); animation: none; }
   .ws .sheet-grip { display: block; }
   .map-slots { grid-template-columns: auto 1fr; }

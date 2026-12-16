@@ -33,7 +33,8 @@ pub fn queue_max() -> usize { env_usize("NISAR_PUBLIC_QUEUE_MAX", 20).max(1) }
 /// Requests a visitor may send without the admin login.
 pub fn open_to_visitors(method: &Method, path: &str) -> bool {
     match *method {
-        Method::GET | Method::HEAD | Method::OPTIONS => !path.starts_with("/asf/download-stream"),
+        // The viewer opens files on this computer: owner only.
+        Method::GET | Method::HEAD | Method::OPTIONS => !path.starts_with("/asf/download-stream") && !path.starts_with("/viewer"),
         Method::POST => path == "/jobs",
         _ => false,
     }
@@ -113,6 +114,8 @@ mod tests {
         assert!(!open_to_visitors(&Method::DELETE, "/jobs/run-1"));
         assert!(!open_to_visitors(&Method::POST, "/jobs/run-1/cancel"));
         assert!(!open_to_visitors(&Method::POST, "/upload"));
+        assert!(!open_to_visitors(&Method::GET, "/viewer/tile"));
+        assert!(!open_to_visitors(&Method::POST, "/viewer/upload"));
         assert!(!open_to_visitors(&Method::POST, "/watch/areas"));
         assert!(!open_to_visitors(&Method::POST, "/jobs/prune"));
     }

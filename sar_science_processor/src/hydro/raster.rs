@@ -536,7 +536,7 @@ pub fn read_all(inputs: &mut [Input], plan: &Plan, scale: Scale, rs: Resample) -
 
 // ───────────────────────────── writers ─────────────────────────────
 
-fn geokeys(epsg: u32) -> Vec<u16> {
+pub fn geokeys(epsg: u32) -> Vec<u16> {
     if epsg == 4326 || epsg == 0 {
         vec![1, 1, 0, 3, 1024, 0, 1, 2, 1025, 0, 1, 1, 2048, 0, 1, if epsg == 0 { 32767 } else { 4326 }]
     } else {

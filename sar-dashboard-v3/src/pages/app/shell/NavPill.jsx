@@ -23,12 +23,26 @@ export default function NavPill({ onPick }) {
       if (!h || !t) return
       const need = [...t.children].reduce((s, b) => s + b.offsetWidth + 2, 0)
       const others = [...h.children].filter((c) => c !== t && c.tagName !== 'SELECT').reduce((s, c) => s + c.offsetWidth + 4, 0)
-      const max = parseFloat(getComputedStyle(h).maxWidth) || window.innerWidth
+      let max = parseFloat(getComputedStyle(h).maxWidth) || window.innerWidth
+      // The place search sits on the same row on wide screens: the tabs must stop before it.
+      const cmd = document.querySelector('.ws-cmd')
+      if (cmd) {
+        const hr = h.getBoundingClientRect()
+        const cr = cmd.getBoundingClientRect()
+        if (cr.width && cr.top < hr.bottom && cr.bottom > hr.top && cr.left > hr.left) max = Math.min(max, cr.left - hr.left - 12)
+      }
       setCompact(need + others + 24 > max)
     }
     check()
+    // Fonts change the tab widths; panels opening or closing move the search pill.
+    document.fonts?.ready?.then(check)
+    const ro = new ResizeObserver(check)
+    ro.observe(document.body)
+    const cmd = document.querySelector('.ws-cmd')
+    if (cmd) ro.observe(cmd)
     window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
+    const id = setInterval(check, 1500)
+    return () => { window.removeEventListener('resize', check); ro.disconnect(); clearInterval(id) }
   }, [])
   return (
     <header ref={head} className={`ws-nav glass-pill${compact ? ' compact' : ''}`} data-panel="nav">
@@ -40,6 +54,7 @@ export default function NavPill({ onPick }) {
         trigger={<>Flood <Icon name="down" size={12} /></>}
         items={[
           { label: 'Flood · water change', onClick: () => {} },
+          { label: 'Viewer · any NISAR file', href: '/app/viewer' },
           { label: 'InSAR · paused', href: '/app/insar' },
           '-',
           { label: 'Documentation', href: '/docs' },

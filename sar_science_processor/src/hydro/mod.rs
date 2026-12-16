@@ -7,3 +7,4 @@ pub mod forest;
 pub mod h5;
 pub mod raster;
 pub mod terrain;
+pub mod view;

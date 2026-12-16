@@ -230,3 +230,17 @@ Classes describe how the radar signal behaves, not verified land cover.
 | `pol` one date HH+HV | 25 s | 1.36 GB |
 | `stack` 4 dates HH + HV | 100 s | 2.95 GB |
 | `export`, `change` on a 20–40 km crop | < 1 s | < 0.1 GB |
+
+## Viewer commands (used by the dashboard Viewer)
+
+```bash
+nisar_hydro view-layers FILE.h5                       # 2-D layers as JSON
+nisar_hydro view-prep FILE.h5 --dataset HHHH --cache c  # overview (once) + statistics, JSON
+nisar_hydro view-tile FILE.h5 --dataset HHHH --cache c --level 0 --tx 60 --ty 60 --out t.f32
+nisar_hydro view-export FILE.h5 --dataset HHHH --cache c --level 0 --window 16000,20000,16000,20000 --format tif --out view.tif
+```
+
+A tile is 256 x 256 float32 (little-endian, NaN = no data). Level L is the mean of 2^L x 2^L source pixels; level 0 is the
+file's own pixels. Complex layers take `--part power|abs|re|im|phase`. Exports: `tif` (float32, georeferenced when the layer
+has a map grid, `--db` writes dB), `png` / `jpg` (stretch `--lo --hi`, colour map `--cmap grey|heat|viridis|phase`, plus a world
+file). Exports are capped at 64 Mpx so they fit in an 8 GB laptop.

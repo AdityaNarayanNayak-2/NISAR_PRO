@@ -8,6 +8,7 @@ use ndarray::{Array2, Zip};
 use sar_science_processor::hydro::algo::{self, area_of, area_of_class, AreaKm2, ThrRule};
 use sar_science_processor::hydro::h5::{self, Part, H5};
 use sar_science_processor::hydro::terrain;
+use sar_science_processor::hydro::view;
 use sar_science_processor::hydro::raster::{self, png_classes, png_db, png_ramp, png_value_cm, to_db, write_tif_f32, write_tif_u8, Area, Grid, Input, Pick, Resample, Scale};
 use rayon::prelude::*;
 use serde_json::{json, Value};
@@ -79,6 +80,19 @@ struct Common {
     /// Output folder
     #[arg(long, default_value = "hydro_out")]
     out: PathBuf,
+}
+
+#[derive(Args, Clone)]
+struct ViewArgs {
+    /// Full path or name of the 2-D layer (see view-layers)
+    #[arg(long)]
+    dataset: String,
+    /// For complex layers: power, abs, re, im, phase
+    #[arg(long, default_value = "power")]
+    part: String,
+    /// Cache folder for overviews
+    #[arg(long, default_value = "viewer_cache")]
+    cache: PathBuf,
 }
 
 #[derive(Subcommand)]
@@ -261,6 +275,55 @@ enum Cmd {
         seed: u64,
     },
     /// Area per class or statistics of a raster inside polygons (GeoJSON) or a box
+    /// Viewer: the 2-D layers of a NISAR file, as JSON
+    ViewLayers { file: PathBuf },
+    /// Viewer: prepare one layer (overview + statistics, cached once) and print it as JSON
+    ViewPrep {
+        file: PathBuf,
+        #[command(flatten)]
+        v: ViewArgs,
+    },
+    /// Viewer: one 256 x 256 tile of raw float32 values (little-endian, NaN = no data) to stdout or --out
+    ViewTile {
+        file: PathBuf,
+        #[command(flatten)]
+        v: ViewArgs,
+        #[arg(long, default_value_t = 0)]
+        level: u32,
+        #[arg(long)]
+        tx: usize,
+        #[arg(long)]
+        ty: usize,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Viewer: export a window of a layer at a level as GeoTIFF (float32), PNG or JPEG
+    ViewExport {
+        file: PathBuf,
+        #[command(flatten)]
+        v: ViewArgs,
+        #[arg(long, default_value_t = 0)]
+        level: u32,
+        /// Source pixels r0,r1,c0,c1 (default: whole layer)
+        #[arg(long)]
+        window: Option<String>,
+        /// png, jpg or tif
+        #[arg(long, default_value = "tif")]
+        format: String,
+        #[arg(long)]
+        out: PathBuf,
+        /// Write dB (10 log10) values / stretch in dB
+        #[arg(long)]
+        db: bool,
+        /// Colour stretch for PNG/JPEG (default 2-98 % of the window)
+        #[arg(long, allow_hyphen_values = true)]
+        lo: Option<f32>,
+        #[arg(long, allow_hyphen_values = true)]
+        hi: Option<f32>,
+        /// grey, heat, viridis, phase
+        #[arg(long, default_value = "grey")]
+        cmap: String,
+    },
     Zonal {
         raster: PathBuf,
         /// GeoJSON with Polygon/MultiPolygon features in lon/lat (e.g. districts)
@@ -294,6 +357,16 @@ fn main() {
         Cmd::Forest { files, c, labels, names, classes, ignore, min_class_px, scales, square_km, per_class, trees, min_leaf, smooth, map_all, seed } => {
             forest_cmd(&files, &c, &ForestOpts { labels, names, classes, ignore, min_class_px, scales, square_km, per_class, trees, min_leaf, smooth, map_all, seed })
         }
+        Cmd::ViewLayers { file } => view::layers(&file).map(|v| println!("{v}")),
+        Cmd::ViewPrep { file, v } => view::Layer::open(&file, &v.dataset, &v.part, &v.cache).and_then(|mut l| l.prep(&file)).map(|m| println!("{m}")),
+        Cmd::ViewTile { file, v, level, tx, ty, out } => view_tile(&file, &v, level, tx, ty, out.as_deref()),
+        Cmd::ViewExport { file, v, level, window, format, out, db, lo, hi, cmap } => (|| {
+            let w = window.as_deref().map(view::parse_window).transpose()?;
+            let mut l = view::Layer::open(&file, &v.dataset, &v.part, &v.cache)?;
+            let r = l.export(level, w, &format, &out, db, lo, hi, &cmap)?;
+            println!("{r}");
+            Ok(())
+        })(),
         Cmd::Zonal { raster, geojson, bbox, classes, out } => zonal(&raster, geojson.as_deref(), bbox.as_deref(), classes, &out),
     };
     match r {
@@ -303,6 +376,23 @@ fn main() {
             std::process::exit(1);
         }
     }
+}
+
+// ───────────────────────────── viewer ─────────────────────────────
+
+fn view_tile(file: &Path, v: &ViewArgs, level: u32, tx: usize, ty: usize, out: Option<&Path>) -> Result<()> {
+    let mut l = view::Layer::open(file, &v.dataset, &v.part, &v.cache)?;
+    let t = l.tile(level, tx, ty)?;
+    let bytes: Vec<u8> = t.iter().flat_map(|x| x.to_le_bytes()).collect();
+    match out {
+        Some(p) => std::fs::write(p, &bytes)?,
+        None => {
+            let mut so = std::io::stdout().lock();
+            so.write_all(&bytes)?;
+            so.flush()?;
+        }
+    }
+    Ok(())
 }
 
 // ───────────────────────────── wildcards ─────────────────────────────
