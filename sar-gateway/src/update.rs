@@ -55,12 +55,13 @@ fn pending() -> Option<serde_json::Value> {
     serde_json::from_str(&std::fs::read_to_string(p).ok()?).ok()
 }
 
-/// Last GitHub answer, kept 6 hours so opening the dashboard does not ask GitHub every time.
+/// Last GitHub answer, kept 30 minutes so opening the dashboard does not ask GitHub every time
+/// (GitHub allows 60 unauthenticated requests an hour), yet a new release shows up the same hour.
 static LAST: std::sync::Mutex<Option<(std::time::Instant, serde_json::Value)>> = std::sync::Mutex::new(None);
 
 async fn latest_release() -> Result<serde_json::Value, String> {
     if let Some((t, v)) = LAST.lock().unwrap().as_ref() {
-        if t.elapsed() < std::time::Duration::from_secs(6 * 3600) {
+        if t.elapsed() < std::time::Duration::from_secs(30 * 60) {
             return Ok(v.clone());
         }
     }

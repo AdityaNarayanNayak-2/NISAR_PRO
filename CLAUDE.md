@@ -200,9 +200,9 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   for the session; `EARTHDATA_TOKEN` env/.env still works. `POST/DELETE /asf/token`; `/asf/auth-status` gives
   user and expiry from the JWT, never the token (hidden from public-demo visitors).
 - Updates (`src/update.rs`): `GET /update/check` compares `NISAR_VERSION` (set by the Windows release
-  build) with the latest GitHub release (cached 6 h). Installed Windows app only: `POST /update/download`
+  build) with the latest GitHub release (cached 30 min). Installed Windows app only: `POST /update/download`
   saves `NISAR-Pro-Setup-<v>.exe` + `pending.json` in `%LOCALAPPDATA%\NISAR Pro\update`; the launcher
-  runs it `/SILENT /RELAUNCH=1` when NISAR Pro closes or opens; the installer relaunches the app
+  runs it `/SILENT /RELAUNCH=1` when NISAR Pro closes or opens (also when a server left running is found: stopped first unless a run is processing); the installer relaunches the app
   (`RelaunchAfterUpdate` in the .iss). Results are kept (in-place install).
 
 - Viewer module (`/app/viewer`, module menu "Viewer · any NISAR file"; `viewer/ViewerPage.jsx`, `viewer/tileView.js`,

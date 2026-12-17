@@ -289,7 +289,19 @@ fn main() {
 
     match port_state() {
         PortState::NisarPro => {
-            // Server already running (started by another window): just open a window.
+            // Server already running (left over, or started by another window). If an update is
+            // waiting and nothing is processing, stop it and install now; otherwise the update
+            // would wait until the server happens to stop.
+            if pending_installer().is_some() && !runs_in_progress() {
+                stop_all();
+                let t = Instant::now();
+                while !matches!(port_state(), PortState::Free) && t.elapsed() < Duration::from_secs(10) {
+                    thread::sleep(Duration::from_millis(300));
+                }
+                if apply_update() {
+                    return;
+                }
+            }
             let _ = open_window(URL);
             return;
         }
