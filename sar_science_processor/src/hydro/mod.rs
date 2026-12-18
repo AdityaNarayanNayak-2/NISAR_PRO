@@ -4,7 +4,11 @@
 //! Separate from the flood engine: nothing here changes the engine's output.
 pub mod algo;
 pub mod forest;
+pub mod gunw;
 pub mod h5;
+pub mod ifg;
+pub mod product;
+pub mod qunwrap;
 pub mod raster;
 pub mod terrain;
 pub mod view;

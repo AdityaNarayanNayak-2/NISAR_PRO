@@ -454,8 +454,8 @@ pub async fn start_job_as(state: crate::AppState, mut req: ProcessRequest, owner
     // v1 is the default: store it as none so v1 requests match older runs.
     req.method = req.method.take().map(|m| m.trim().to_lowercase()).filter(|m| !m.is_empty() && m != "v1");
     if let Some(m) = &req.method {
-        if !["v2", "ki", "tiled", "vote"].contains(&m.as_str()) {
-            return Err(format!("Method must be v1, v2, ki, tiled or vote (got {m})."));
+        if !["v2", "ki", "tiled", "vote", "ising"].contains(&m.as_str()) {
+            return Err(format!("Method must be v1, v2, ki, tiled, vote or ising (got {m})."));
         }
     }
     if let (Some(seed), Some(growth)) = (req.seed_threshold_db, req.growth_threshold_db) {

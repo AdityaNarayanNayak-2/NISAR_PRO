@@ -9,6 +9,7 @@ use sar_science_processor::hydro::algo::{self, area_of, area_of_class, AreaKm2, 
 use sar_science_processor::hydro::h5::{self, Part, H5};
 use sar_science_processor::hydro::terrain;
 use sar_science_processor::hydro::view;
+use sar_science_processor::hydro::{gunw, ifg, qunwrap};
 use sar_science_processor::hydro::raster::{self, png_classes, png_db, png_ramp, png_value_cm, to_db, write_tif_f32, write_tif_u8, Area, Grid, Input, Pick, Resample, Scale};
 use rayon::prelude::*;
 use serde_json::{json, Value};
@@ -274,7 +275,6 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
-    /// Area per class or statistics of a raster inside polygons (GeoJSON) or a box
     /// Viewer: the 2-D layers of a NISAR file, as JSON
     ViewLayers { file: PathBuf },
     /// Viewer: prepare one layer (overview + statistics, cached once) and print it as JSON
@@ -324,6 +324,131 @@ enum Cmd {
         #[arg(long, default_value = "grey")]
         cmap: String,
     },
+    /// InSAR: what a NISAR file is (product, track, frame, dates) and its InSAR layers, as JSON
+    InsarInspect { file: PathBuf },
+    /// InSAR deformation from a NASA GUNW: line-of-sight change in mm (+ toward the satellite),
+    /// ionosphere screen subtracted, low coherence and unreliable components masked, one reference point
+    InsarDeform {
+        gunw: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        pol: Option<String>,
+        #[arg(long, default_value = "A")]
+        freq: String,
+        /// Pixels below this coherence are masked (chosen by us; see the report)
+        #[arg(long, default_value_t = 0.3)]
+        min_coherence: f32,
+        /// Do not subtract the GUNW ionosphere phase screen
+        #[arg(long)]
+        no_iono: bool,
+        /// Mask pixels whose ionosphere uncertainty (radians) is above this
+        #[arg(long)]
+        max_iono_uncertainty: Option<f32>,
+        /// Reference point lat,lon (default: most coherent 9 x 9 window of the largest component)
+        #[arg(long = "ref", allow_hyphen_values = true)]
+        reference: Option<String>,
+        /// Keep every connected component (each referenced to its own median)
+        #[arg(long)]
+        all_components: bool,
+        /// Wavelength in metres when the file has no centerFrequency
+        #[arg(long)]
+        wavelength: Option<f64>,
+        /// Report the change at this lat,lon (median of a 3 x 3 window), e.g. a dam
+        #[arg(long, allow_hyphen_values = true)]
+        probe: Option<String>,
+    },
+    /// InSAR: quantum phase unwrapping of one tiny GUNW patch (QUBO; exact, simulated bifurcation, QAOA, NASA, classical path) + OpenQASM files
+    InsarQaoa {
+        gunw: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        pol: Option<String>,
+        #[arg(long, default_value = "A")]
+        freq: String,
+        /// Look for the patch nearest this lat,lon (default: most coherent usable patch)
+        #[arg(long, allow_hyphen_values = true)]
+        near: Option<String>,
+        /// Patch side in pixels (2 = 6 qubits, 3 = 16 qubits)
+        #[arg(long, default_value_t = 3)]
+        size: usize,
+        /// QAOA depths 1..=p
+        #[arg(long, default_value_t = 3)]
+        p: usize,
+        #[arg(long, default_value_t = 0.7)]
+        min_coherence: f32,
+    },
+    /// InSAR: interferogram + coherence from two GSLC files in one streaming pass (small memory)
+    InsarIfg {
+        reference: PathBuf,
+        secondary: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value = "HH")]
+        pol: String,
+        #[arg(long, default_value = "A")]
+        freq: String,
+        /// Looks as ROWSxCOLS (4x4 on 5 m GSLC = 20 m, the GUNW wrapped spacing)
+        #[arg(long, default_value = "4x4")]
+        looks: String,
+        /// Area south,west,north,east in degrees (default: whole overlap)
+        #[arg(long, allow_hyphen_values = true)]
+        bbox: Option<String>,
+        #[arg(long, default_value_t = 4096)]
+        tile_cols: usize,
+        #[arg(long, default_value_t = 512)]
+        strip_rows: usize,
+        /// Minimum share of valid pixels in a look cell
+        #[arg(long, default_value_t = 0.5)]
+        min_valid: f32,
+    },
+    /// InSAR: compare an interferogram folder (insar-ifg) with NASA's GUNW of the same pair
+    InsarCompare {
+        dir: PathBuf,
+        gunw: PathBuf,
+        #[arg(long)]
+        pol: Option<String>,
+        #[arg(long, default_value_t = 0.3)]
+        min_coherence: f32,
+    },
+    /// Quantum demo: a tiny patch of the flood change as an Ising/QUBO problem, solved by brute force,
+    /// simulated bifurcation and QAOA (exact statevector simulation), with the OpenQASM circuit for IBM Quantum
+    Qaoa {
+        before: PathBuf,
+        after: PathBuf,
+        #[command(flatten)]
+        c: Common,
+        /// Patch rows (pixels)
+        #[arg(long, default_value_t = 3)]
+        rows: usize,
+        /// Patch columns (pixels); rows x cols = qubits, at most 20
+        #[arg(long, default_value_t = 4)]
+        cols: usize,
+        /// Deepest QAOA layer count p (every depth from 1 is reported)
+        #[arg(long, default_value_t = 3)]
+        p: usize,
+        /// Neighbour coupling J (same as the flood engine --method ising)
+        #[arg(long, default_value_t = 0.5)]
+        coupling: f64,
+        /// Seed threshold in dB (default: the band's flood-engine seed, capped at its minimum change)
+        #[arg(long, allow_hyphen_values = true)]
+        seed_db: Option<f32>,
+        /// Growth threshold in dB (default: the band's flood-engine value)
+        #[arg(long, allow_hyphen_values = true)]
+        growth_db: Option<f32>,
+        /// Simulated measurements of the final circuit
+        #[arg(long, default_value_t = 1024)]
+        shots: usize,
+        /// Patch top-left as ROW,COL in the read area (default: chosen automatically)
+        #[arg(long)]
+        at: Option<String>,
+        /// Fields from: engine (seed/growth thresholds, as --method ising) or otsu (Otsu threshold of the
+        /// area's change, +-1 at the two class means: Otsu alone = the J = 0 answer of this model)
+        #[arg(long, default_value = "engine")]
+        model: String,
+    },
+    /// Area per class or statistics of a raster inside polygons (GeoJSON) or a box
     Zonal {
         raster: PathBuf,
         /// GeoJSON with Polygon/MultiPolygon features in lon/lat (e.g. districts)
@@ -367,6 +492,38 @@ fn main() {
             println!("{r}");
             Ok(())
         })(),
+        Cmd::InsarInspect { file } => gunw::inspect(&file).map(|v| println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default())),
+        Cmd::InsarDeform { gunw: f, out, pol, freq, min_coherence, no_iono, max_iono_uncertainty, reference, all_components, wavelength, probe } => (|| {
+            let reference = reference.as_deref().map(parse_latlon).transpose()?;
+            let probe = probe.as_deref().map(parse_latlon).transpose()?;
+            let o = gunw::DeformOpts { freq, pol, min_coherence, iono: !no_iono, max_iono_uncertainty, reference, all_components, wavelength, probe, out };
+            let r = gunw::deform(&f, &o)?;
+            println!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        })(),
+        Cmd::InsarQaoa { gunw: f, out, pol, freq, near, size, p, min_coherence } => (|| {
+            let near = near.as_deref().map(parse_latlon).transpose()?;
+            if !(1..=6).contains(&p) {
+                bail!("--p must be 1 to 6");
+            }
+            let o = qunwrap::QOpts { freq, pol, near, size, p_max: p, min_coherence, out };
+            let r = qunwrap::run(&f, &o)?;
+            println!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        })(),
+        Cmd::InsarIfg { reference, secondary, out, pol, freq, looks, bbox, tile_cols, strip_rows, min_valid } => (|| {
+            let (a, b) = looks.split_once(['x', 'X']).context("--looks ROWSxCOLS, e.g. 4x4")?;
+            let looks = (a.trim().parse::<usize>()?, b.trim().parse::<usize>()?);
+            let bbox = bbox.as_deref().map(parse_bbox).transpose()?;
+            let o = ifg::IfgOpts { freq, pol, looks, bbox, tile_cols, strip_rows, min_valid, out };
+            let r = ifg::interferogram(&reference, &secondary, &o)?;
+            println!("{}", serde_json::to_string_pretty(&r)?);
+            Ok(())
+        })(),
+        Cmd::InsarCompare { dir, gunw: f, pol, min_coherence } => ifg::compare_gunw(&dir, &f, pol.as_deref(), min_coherence).map(|v| println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default())),
+        Cmd::Qaoa { before, after, c, rows, cols, p, coupling, seed_db, growth_db, shots, at, model } => {
+            qaoa_cmd(&before, &after, &c, rows, cols, p, coupling, seed_db, growth_db, shots, at.as_deref(), &model)
+        }
         Cmd::Zonal { raster, geojson, bbox, classes, out } => zonal(&raster, geojson.as_deref(), bbox.as_deref(), classes, &out),
     };
     match r {
@@ -1797,4 +1954,243 @@ fn forest_cmd(files: &[PathBuf], c: &Common, o: &ForestOpts) -> Result<()> {
 
 fn round3(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
+}
+
+/// "lat,lon"
+fn parse_latlon(s: &str) -> Result<(f64, f64)> {
+    let v: Vec<f64> = s.split(',').map(|x| x.trim().parse::<f64>()).collect::<std::result::Result<_, _>>().context("expected lat,lon")?;
+    if v.len() != 2 || v[0].abs() > 90.0 || v[1].abs() > 180.0 {
+        bail!("expected lat,lon in degrees, got {s}");
+    }
+    Ok((v[0], v[1]))
+}
+
+/// "south,west,north,east"
+fn parse_bbox(s: &str) -> Result<[f64; 4]> {
+    let v: Vec<f64> = s.split(',').map(|x| x.trim().parse::<f64>()).collect::<std::result::Result<_, _>>().context("expected south,west,north,east")?;
+    if v.len() != 4 || v[0] >= v[2] || v[1] >= v[3] {
+        bail!("--bbox needs south,west,north,east with south < north and west < east");
+    }
+    Ok([v[0], v[1], v[2], v[3]])
+}
+
+/// `qaoa`: one tiny flood patch, three solvers, one circuit. See src/qaoa.rs.
+#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
+fn qaoa_cmd(before: &Path, after: &Path, c: &Common, rows: usize, cols: usize, p_max: usize, coupling: f64, seed_db: Option<f32>, growth_db: Option<f32>, shots: usize, at: Option<&str>, model: &str) -> Result<()> {
+    use sar_science_processor::flood_detect::{FloodDetectionOptions, RadarBand};
+    use sar_science_processor::{ising, qaoa};
+    let n = rows * cols;
+    if n == 0 || n > qaoa::MAX_QUBITS {
+        bail!("rows x cols must be 1..={} pixels (qubits), got {n}", qaoa::MAX_QUBITS);
+    }
+    if c.center.is_none() && c.bbox.is_none() {
+        bail!("give --center LAT,LON (and --km, e.g. 3) or --bbox: the patch is read from a small area");
+    }
+    mkdir(&c.out)?;
+    let pk = pick(c, &c.pol)?;
+    let mut inputs = open_all(&[before.to_path_buf(), after.to_path_buf()], &pk)?;
+    let band = if inputs[0].label.starts_with("SSAR") { RadarBand::SBand } else { RadarBand::LBand };
+    let bo = FloodDetectionOptions::for_band(band);
+    let seed = seed_db.unwrap_or(bo.seed_threshold_db.min(bo.min_change_db));
+    let growth = growth_db.unwrap_or(bo.growth_threshold_db);
+    if seed >= growth {
+        bail!("seed threshold ({seed} dB) must be below the growth threshold ({growth} dB)");
+    }
+    let plan = raster::plan(&inputs, c.looks, area_arg(c)?)?;
+    let g = plan.grid;
+    let lin = raster::read_all(&mut inputs, &plan, scale_of(c)?, resample_of(c)?)?;
+    // Same steps as the flood engine: dB, 3 x 3 median, change = after - before, stable water left out.
+    let b = algo::median3(&to_db(&lin[0]));
+    let a = algo::median3(&to_db(&lin[1]));
+    let (hr, wc) = a.dim();
+    let perm = bo.permanent_water_thresh_db;
+    let eligible = Array2::from_shape_fn((hr, wc), |(r, cc)| {
+        let (x, y) = (a[[r, cc]], b[[r, cc]]);
+        x.is_finite() && y.is_finite() && !(x < perm && y < perm)
+    });
+    let delta = Array2::from_shape_fn((hr, wc), |(r, cc)| a[[r, cc]] - b[[r, cc]]);
+    if !(0.0..=3.0).contains(&coupling) {
+        bail!("--coupling must be 0 to 3 (the exact cut needs J >= 0)");
+    }
+    // Fields. engine: seed/growth band of the flood engine. otsu: Otsu threshold T of this area's change,
+    // h = (T - change) / w with w = half the distance between the two Otsu class means, clamped to +-3.
+    let vals: Vec<f32> = delta.iter().zip(eligible.iter()).filter(|(d, &e)| e && d.is_finite()).map(|(d, _)| *d).collect();
+    let (otsu_t, otsu_means) = {
+        let lo = vals.iter().cloned().fold(f32::MAX, f32::min).max(-30.0);
+        let hi = vals.iter().cloned().fold(f32::MIN, f32::max).min(30.0);
+        match (vals.len() >= 16 && hi > lo).then(|| algo::otsu(&vals, lo, hi, 256)).flatten() {
+            Some(t) => {
+                let (mut s0, mut n0, mut s1, mut n1) = (0f64, 0usize, 0f64, 0usize);
+                for &v in &vals {
+                    if v < t { s0 += v as f64; n0 += 1 } else { s1 += v as f64; n1 += 1 }
+                }
+                (Some(t), (n0 > 0 && n1 > 0).then(|| (s0 / n0 as f64, s1 / n1 as f64)))
+            }
+            None => (None, None),
+        }
+    };
+    let h_all = match model {
+        "engine" => ising::fields(&delta, &eligible, seed, growth),
+        "otsu" => {
+            let (t, (m0, m1)) = otsu_t.zip(otsu_means).context("Otsu found no two classes in this area; use a larger --km")?;
+            let w = ((m1 - m0) / 2.0).max(0.25) as f32;
+            Array2::from_shape_fn((hr, wc), |(r, cc)| if eligible[[r, cc]] { ((t - delta[[r, cc]]) / w).clamp(-ising::H_MAX, ising::H_MAX) } else { 0.0 })
+        }
+        m => bail!("--model must be engine or otsu, got {m}"),
+    };
+    // Whole area: threshold alone (J = 0), exact minimum (minimum cut), simulated bifurcation.
+    let t = Instant::now();
+    let sq_exact = ising::solve_exact(&h_all, &eligible, coupling as f32);
+    let t_cut = t.elapsed().as_secs_f64();
+    let t = Instant::now();
+    let sq_sb = ising::solve_sb(&h_all, &eligible, &ising::IsingParams { coupling: coupling as f32, ..Default::default() });
+    let t_sq_sb = t.elapsed().as_secs_f64();
+    let sq_thr = Array2::from_shape_fn((hr, wc), |(r, cc)| eligible[[r, cc]] && h_all[[r, cc]] > 0.0);
+    let px_m2 = g.pixel_area_m2(hr / 2);
+    let sq_map = |m: &Array2<bool>| -> Vec<String> {
+        (0..hr).map(|r| (0..wc).map(|cc| if !eligible[[r, cc]] { '.' } else if m[[r, cc]] { '1' } else { '0' }).collect()).collect()
+    };
+    let e_exact = ising::energy(&sq_exact, &h_all, &eligible, coupling as f32);
+    let sq_res = |m: &Array2<bool>, secs: Option<f64>| {
+        let water = m.iter().filter(|&&w| w).count();
+        let km2 = water as f64 * px_m2 / 1e6;
+        let diff = m.iter().zip(sq_exact.iter()).filter(|(a, b)| a != b).count();
+        let e = ising::energy(m, &h_all, &eligible, coupling as f32);
+        json!({"water_pixels": water, "water_km2": (km2 * 100.0).round() / 100.0, "water_acres": (km2 * 1e6 / raster::M2_PER_ACRE).round(),
+               "energy": e, "energy_above_exact": e - e_exact, "pixels_differing_from_exact": diff, "seconds": secs, "map": sq_map(m)})
+    };
+    let square = json!({
+        "rows": hr, "cols": wc, "pixel_m": g.dx, "eligible_pixels": eligible.iter().filter(|&&e| e).count(),
+        "side_km": [(hr as f64 * g.dy.abs() / 1000.0 * 100.0).round() / 100.0, (wc as f64 * g.dx.abs() / 1000.0 * 100.0).round() / 100.0],
+        "bounds_latlon": g.bounds_latlon(),
+        "map_key": {"1": "new water", "0": "not new water", ".": "left out (no data or stable water)"},
+        "threshold_alone": sq_res(&sq_thr, None),
+        "exact_minimum_cut": sq_res(&sq_exact, Some(t_cut)),
+        "simulated_bifurcation": sq_res(&sq_sb, Some(t_sq_sb)),
+        "exact_note": "Minimum s-t cut (max-flow): with J >= 0 this energy is submodular, so the cut is the proven global minimum, the same energy an exact solver such as CPLEX must reach.",
+    });
+    let patch_h = |r0: usize, c0: usize| -> Vec<f64> { (0..n).map(|k| h_all[[r0 + k / cols, c0 + k % cols]] as f64).collect() };
+    let all_ok = |r0: usize, c0: usize| (0..n).all(|k| eligible[[r0 + k / cols, c0 + k % cols]]);
+    if hr < rows || wc < cols {
+        bail!("the area is smaller than the patch; use a larger --km");
+    }
+    // Pick the patch: all pixels usable, both answers present, and the exact Ising answer differs most
+    // from a plain threshold (sign of h), i.e. where the neighbour term matters.
+    let (r0, c0, how) = if let Some(s) = at {
+        let (x, y) = s.split_once(',').context("--at ROW,COL")?;
+        let (r0, c0) = (x.trim().parse::<usize>()?, y.trim().parse::<usize>()?);
+        if r0 + rows > hr || c0 + cols > wc {
+            bail!("--at is outside the read area ({hr} x {wc} pixels)");
+        }
+        (r0, c0, "given with --at")
+    } else {
+        let mut cands: Vec<(usize, usize, usize)> = Vec::new();
+        for r0 in 0..=hr - rows {
+            for c0 in 0..=wc - cols {
+                if !all_ok(r0, c0) {
+                    continue;
+                }
+                let h = patch_h(r0, c0);
+                let pos = h.iter().filter(|&&v| v > 0.0).count();
+                if pos == 0 || pos == n {
+                    continue;
+                }
+                let unsure = h.iter().filter(|&&v| v.abs() < 1.5).count();
+                cands.push((unsure * 100 + pos.min(n - pos), r0, c0));
+            }
+        }
+        if cands.is_empty() {
+            bail!("no {rows} x {cols} patch here has both water-like and land-like change; try another --center or a larger --km");
+        }
+        cands.sort_by(|x, y| y.0.cmp(&x.0).then(x.1.cmp(&y.1)).then(x.2.cmp(&y.2)));
+        cands.truncate(300);
+        let mut best = (0usize, 0usize, 0usize, 0usize);
+        for &(score, r0, c0) in &cands {
+            let pr = qaoa::Problem::grid(rows, cols, patch_h(r0, c0), coupling);
+            let (gs, _, _) = qaoa::brute_force(&pr.energies());
+            let diff = (0..n).filter(|&k| (gs >> k & 1 == 1) != (pr.h[k] > 0.0)).count();
+            if (diff, score) > (best.0, best.1) {
+                best = (diff, score, r0, c0);
+            }
+        }
+        (best.2, best.3, "chosen automatically: mixed water and land, where neighbours change the threshold answer most")
+    };
+    let h = patch_h(r0, c0);
+    let pr = qaoa::Problem::grid(rows, cols, h.clone(), coupling);
+    let e = pr.energies();
+    let t = Instant::now();
+    let (gs, ge, ties) = qaoa::brute_force(&e);
+    let t_brute = t.elapsed().as_secs_f64();
+    let thr_state: usize = (0..n).filter(|&k| h[k] > 0.0).map(|k| 1 << k).sum();
+    let h2 = Array2::from_shape_vec((rows, cols), h.iter().map(|&v| v as f32).collect())?;
+    let el2 = Array2::from_elem((rows, cols), true);
+    let t = Instant::now();
+    let sb = ising::solve_sb(&h2, &el2, &ising::IsingParams { coupling: coupling as f32, ..Default::default() });
+    let t_sb = t.elapsed().as_secs_f64();
+    let sb_state: usize = sb.iter().enumerate().filter(|(_, &w)| w).map(|(k, _)| 1 << k).sum();
+    let t = Instant::now();
+    let runs = qaoa::run_qaoa(&pr, p_max);
+    let t_qaoa = t.elapsed().as_secs_f64();
+    let last = runs.last().context("no QAOA run")?;
+    let counts = qaoa::sample(&last.probs, shots, 7);
+    let shots_ground: usize = counts.iter().filter(|(z, _)| (e[*z] - ge).abs() < 1e-9).map(|(_, k)| k).sum();
+    for r in &runs {
+        std::fs::write(c.out.join(format!("qaoa_p{}.qasm", r.p)), qaoa::to_qasm(&pr, r))?;
+    }
+    let bits = |z: usize| -> Vec<Vec<u8>> { (0..rows).map(|r| (0..cols).map(|cc| (z >> (r * cols + cc) & 1) as u8).collect()).collect() };
+    let qiskit_str = |z: usize| -> String { (0..n).rev().map(|k| if z >> k & 1 == 1 { '1' } else { '0' }).collect() };
+    let state = |z: usize| json!({"map": bits(z), "energy": e[z], "qiskit_bitstring": qiskit_str(z), "is_exact_minimum": (e[z] - ge).abs() < 1e-9});
+    let (q, qc) = pr.qubo();
+    let px = |r: usize, cc: usize| {
+        let (gr, gc) = ((r0 + r) as f64 + 0.5, (c0 + cc) as f64 + 0.5);
+        g.latlon(gr, gc).map(|(la, lo)| json!([la, lo]))
+    };
+    let mut top: Vec<(usize, f64)> = last.probs.iter().cloned().enumerate().collect();
+    top.sort_by(|x, y| y.1.total_cmp(&x.1));
+    let out = json!({
+        "what": "One small flood patch as an Ising / QUBO problem. Same model as the flood engine's --method ising. The quantum circuit is simulated exactly on this computer; qaoa_p*.qasm runs on IBM Quantum.",
+        "files": {"before": before, "after": after},
+        "band": if band == RadarBand::SBand { "S" } else { "L" },
+        "pixel_m": g.dx,
+        "patch": {"rows": rows, "cols": cols, "qubits": n, "top_left_in_area": [r0, c0], "how": how,
+                   "pixel_centres_latlon": (0..rows).map(|r| (0..cols).map(|cc| px(r, cc)).collect::<Vec<_>>()).collect::<Vec<_>>()},
+        "square": square,
+        "model": {"energy": "E = - sum_i h_i s_i - J sum_<ij> s_i s_j, s = +1 new water", "fields_from": model,
+                  "otsu_threshold_db": otsu_t, "otsu_class_means_db": otsu_means.map(|(a, b)| [a, b]),
+                  "seed_db": if model == "engine" { Some(seed) } else { None }, "growth_db": if model == "engine" { Some(growth) } else { None },
+                  "coupling_j": coupling, "h": h.chunks(cols).map(|r| r.to_vec()).collect::<Vec<_>>(),
+                  "change_db": (0..rows).map(|r| (0..cols).map(|cc| delta[[r0 + r, c0 + cc]]).collect::<Vec<_>>()).collect::<Vec<_>>(),
+                  "pairs": pr.pairs.len(), "qubo_matrix_upper": q, "qubo_constant": qc, "states": 1usize << n},
+        "threshold_only": state(thr_state),
+        "brute_force": {"best": state(gs), "states_with_min_energy": ties, "seconds": t_brute,
+                        "note": "The patch is solved on its own (its border edges to the rest of the area are left out), so it can differ from the whole-area answer."},
+        "simulated_bifurcation": {"best": state(sb_state), "seconds": t_sb},
+        "qaoa": {
+            "simulator": "exact statevector in Rust (no noise)", "seconds_all_depths": t_qaoa,
+            "depths": runs.iter().map(|r| json!({"p": r.p, "gammas": r.gammas, "betas": r.betas, "scale": r.scale,
+                "expected_energy": r.expected_energy, "approximation_ratio": r.approximation_ratio,
+                "prob_exact_minimum": r.prob_ground_state, "most_likely": state(r.most_likely_state),
+                "most_likely_prob": r.most_likely_prob, "optimizer_evaluations": r.evaluations,
+                "qasm": format!("qaoa_p{}.qasm", r.p)})).collect::<Vec<_>>(),
+            "top_states_last_depth": top.iter().take(8).map(|&(z, pz)| json!({"prob": pz, "state": state(z)})).collect::<Vec<_>>(),
+            "shots": shots, "shots_on_exact_minimum": shots_ground,
+            "counts_top": counts.iter().take(8).map(|&(z, k)| json!({"qiskit_bitstring": qiskit_bitstring(z, n), "count": k})).collect::<Vec<_>>(),
+        },
+        "honest_note": "On a patch this small a classical computer checks every answer in well under a second. QAOA here shows how the problem maps to qubits, not a speed-up.",
+    });
+    save_json(&c.out.join("qaoa_summary.json"), &out)?;
+    println!("{}", serde_json::to_string_pretty(&json!({
+        "qubits": n, "patch_top_left": [r0, c0], "exact_min_energy": ge, "model": model, "otsu_threshold_db": otsu_t,
+        "square": {"pixels": [hr, wc], "otsu_or_threshold_water_px": sq_thr.iter().filter(|&&w| w).count(), "exact_water_px": sq_exact.iter().filter(|&&w| w).count(),
+                   "sb_water_px": sq_sb.iter().filter(|&&w| w).count(), "cut_seconds": t_cut, "sb_energy_above_exact": ising::energy(&sq_sb, &h_all, &eligible, coupling as f32) - e_exact},
+        "threshold_energy": e[thr_state], "sb_energy": e[sb_state],
+        "qaoa": runs.iter().map(|r| json!({"p": r.p, "prob_exact_minimum": r.prob_ground_state, "approximation_ratio": r.approximation_ratio, "most_likely_is_exact": (e[r.most_likely_state] - ge).abs() < 1e-9})).collect::<Vec<_>>(),
+        "out": c.out,
+    }))?);
+    Ok(())
+}
+
+fn qiskit_bitstring(z: usize, n: usize) -> String {
+    (0..n).rev().map(|k| if z >> k & 1 == 1 { '1' } else { '0' }).collect()
 }

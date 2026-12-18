@@ -50,6 +50,14 @@ pub struct HydroRequest {
     #[serde(default)] pub trees: Option<u32>,
     #[serde(default)] pub smooth: Option<u32>,
     #[serde(default)] pub map_all: bool,
+    // qaoa (quantum demo on a tiny patch)
+    #[serde(default)] pub q_rows: Option<u32>,
+    #[serde(default)] pub q_cols: Option<u32>,
+    #[serde(default)] pub q_p: Option<u32>,
+    #[serde(default)] pub coupling: Option<f64>,
+    /// qaoa: pixel block (1 = native 10 m ... 8 = 80 m) and where the fields come from (engine | otsu)
+    #[serde(default)] pub q_looks: Option<u32>,
+    #[serde(default)] pub q_model: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,7 +74,7 @@ pub struct HydroRun {
     pub request: HydroRequest,
 }
 
-const COMMANDS: &[&str] = &["water", "change", "stack", "pol", "inspect", "forest"];
+const COMMANDS: &[&str] = &["water", "change", "stack", "pol", "inspect", "forest", "qaoa"];
 
 fn root() -> PathBuf { PathBuf::from("results").join("hydro") }
 
@@ -120,6 +128,7 @@ pub fn build_args(req: &HydroRequest, scenes: &[String], refs: &[crate::jobs::Re
     let n = req.files.len();
     let need = match cmd {
         "change" => (n == 2).then_some(()).ok_or("Change needs exactly two scenes: before, then after."),
+        "qaoa" => (n == 2).then_some(()).ok_or("The quantum check needs exactly two scenes: before, then after."),
         "pol" => (n == 1).then_some(()).ok_or("Polarimetry needs exactly one scene."),
         "stack" => (n >= 2).then_some(()).ok_or("Time series needs two or more scenes."),
         "forest" => (1..=4).contains(&n).then_some(()).ok_or("Forest types need one to four scenes of the same grid (e.g. L-band and S-band of one date)."),
@@ -151,7 +160,7 @@ pub fn build_args(req: &HydroRequest, scenes: &[String], refs: &[crate::jobs::Re
         (Some(_), Some(_)) => return Err("Give a centre or a box, not both.".into()),
         (Some([lat, lon]), None) => {
             if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) { return Err("Centre is not a valid latitude, longitude.".into()); }
-            let km = req.km.unwrap_or(20.0);
+            let km = req.km.unwrap_or(if cmd == "qaoa" { 4.0 } else { 20.0 });
             if !(0.5..=400.0).contains(&km) { return Err("Square side must be 0.5 to 400 km.".into()); }
             push(&mut a, "--center", format!("{lat},{lon}"));
             push(&mut a, "--km", format!("{km}"));
@@ -169,6 +178,32 @@ pub fn build_args(req: &HydroRequest, scenes: &[String], refs: &[crate::jobs::Re
     if req.nisar_mask { a.push("--nisar-mask".into()); }
     push(&mut a, "--out", out.to_string_lossy().into_owned());
 
+    if cmd == "qaoa" {
+        if req.center.is_none() { return Err("The quantum check needs a centre (latitude, longitude).".into()); }
+        if req.km.is_some_and(|k| !(1.0..=10.0).contains(&k)) { return Err("For the quantum check the area must be 1 to 10 km.".into()); }
+        let (r, c) = (req.q_rows.unwrap_or(3), req.q_cols.unwrap_or(4));
+        if !(1..=4).contains(&r) || !(1..=4).contains(&c) || r * c < 2 { return Err("Patch must be 1 to 4 by 1 to 4 pixels (at most 16 qubits).".into()); }
+        let p = req.q_p.unwrap_or(4);
+        if !(1..=6).contains(&p) { return Err("QAOA depth must be 1 to 6.".into()); }
+        push(&mut a, "--rows", r.to_string());
+        push(&mut a, "--cols", c.to_string());
+        push(&mut a, "--p", p.to_string());
+        if let Some(j) = req.coupling {
+            if !(0.0..=3.0).contains(&j) { return Err("Coupling must be 0 to 3.".into()); }
+            push(&mut a, "--coupling", format!("{j}"));
+        }
+        let looks = req.q_looks.unwrap_or(8);
+        if ![1, 2, 4, 8].contains(&looks) { return Err("Pixel block must be 1, 2, 4 or 8.".into()); }
+        // keep the whole-area map small: at most about 400 x 400 pixels
+        let km = req.km.unwrap_or(4.0);
+        if km * 100.0 / looks as f64 > 400.0 { return Err("This area is too many pixels at that size: use a smaller area or bigger pixels.".into()); }
+        push(&mut a, "--looks", looks.to_string());
+        match req.q_model.as_deref().unwrap_or("engine") {
+            m @ ("engine" | "otsu") => push(&mut a, "--model", m.to_string()),
+            _ => return Err("Model must be engine or otsu.".into()),
+        }
+        return Ok(a);
+    }
     if !matches!(cmd, "pol" | "forest") {
         if let Some(t) = req.thr.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             let t = t.to_ascii_lowercase();
@@ -477,6 +512,35 @@ mod tests {
                        "--classes", "5,14,16", "--scales", "1,7,31", "--smooth", "25"]);
         r.classes = Some("5;rm".into());
         assert!(build_args(&r, &scenes, &refs, out).is_err());
+    }
+
+    #[test]
+    fn qaoa_needs_two_scenes_a_centre_and_small_limits() {
+        let scenes = vec!["/d/a.h5".to_string(), "/d/b.h5".to_string()];
+        let out = Path::new("/tmp/o");
+        let mut r = req("qaoa", &["/d/a.h5", "/d/b.h5"]);
+        assert!(build_args(&r, &scenes, &[], out).is_err(), "centre required");
+        r.center = Some([25.24, 85.96]);
+        let a = build_args(&r, &scenes, &[], out).unwrap();
+        assert!(a.windows(2).any(|w| w[0] == "--km" && w[1] == "4"));
+        assert!(a.windows(2).any(|w| w[0] == "--rows" && w[1] == "3") && a.windows(2).any(|w| w[0] == "--p" && w[1] == "4"));
+        r.q_rows = Some(5);
+        assert!(build_args(&r, &scenes, &[], out).is_err(), "at most 16 qubits");
+        r.q_rows = Some(4);
+        r.q_p = Some(9);
+        assert!(build_args(&r, &scenes, &[], out).is_err(), "depth limit");
+        assert!(build_args(&req("qaoa", &["/d/a.h5"]), &scenes, &[], out).is_err());
+        r.q_p = Some(3);
+        r.km = Some(1.0);
+        r.q_looks = Some(1);
+        r.q_model = Some("otsu".into());
+        let a = build_args(&r, &scenes, &[], out).unwrap();
+        assert!(a.windows(2).any(|w| w[0] == "--looks" && w[1] == "1") && a.windows(2).any(|w| w[0] == "--model" && w[1] == "otsu"));
+        r.km = Some(10.0);
+        assert!(build_args(&r, &scenes, &[], out).is_err(), "10 km at 10 m is too many pixels");
+        r.q_model = Some("cplex".into());
+        r.km = Some(1.0);
+        assert!(build_args(&r, &scenes, &[], out).is_err());
     }
 
     #[test]

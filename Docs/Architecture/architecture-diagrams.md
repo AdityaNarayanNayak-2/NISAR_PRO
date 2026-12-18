@@ -51,7 +51,7 @@ A command-line program. The gateway and the hackathon scripts both call it the s
 |---|---|---|
 | Flood / water change | `--mode flood` | Two GCOV dates → water and change classes (the InGARSS method) |
 | GCOV image | `--mode gcov` | One GCOV date → a radar image |
-| InSAR | `--mode insar` | Two SLC dates → interferogram, coherence, phase, ground movement |
+| InSAR (legacy) | `--mode insar-legacy` | Old single-pair pipeline, reference only (`Docs/insar_review.md`). New InSAR: `nisar_hydro insar-*` |
 
 Main source files:
 

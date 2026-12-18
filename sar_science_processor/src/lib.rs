@@ -24,6 +24,8 @@ pub mod topo_phase;
 pub mod deramp;
 pub mod water_mask;
 pub mod flood_detect;
+pub mod ising;
+pub mod qaoa;
 pub mod sentinel1;
 
 pub mod hydro;

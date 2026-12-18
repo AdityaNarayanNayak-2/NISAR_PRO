@@ -10,8 +10,10 @@ import { granuleTrackFrame } from '../lib/report'
 import { formatArea } from '../lib/units'
 import { site } from '../../../lib/site.js'
 
-let benchCache = null
-const loadBench = () => (benchCache ||= fetch(site('/reference/method_bench.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null))
+// One bench per band: method_bench.json (L), method_bench_s.json (S).
+const benchCache = {}
+const loadBench = (name) => (benchCache[name] ||= fetch(site(`/reference/${name}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null))
+const loadBenches = () => Promise.all(['method_bench.json', 'method_bench_s.json'].map(loadBench)).then((l) => l.filter(Boolean))
 
 const methodOf = (run) => run?.request?.method || run?.summary?.method || 'v1'
 const samePair = (a, b) => a?.summary?.active_id && a.summary.active_id === b?.summary?.active_id && a.summary.baseline_id === b.summary.baseline_id
@@ -62,16 +64,17 @@ function Pair({ a, b, mode }) {
 export default function Compare({ run }) {
   const { runs, mode, open } = useRunStore()
   const rep = useRunStore((s) => s.reports[run.id])
-  const [bench, setBench] = useState(null)
+  const [benches, setBenches] = useState(null)
   const [other, setOther] = useState(null)
-  useEffect(() => { let off = false; loadBench().then((d) => { if (!off) setBench(d || false) }); return () => { off = true } }, [])
+  useEffect(() => { let off = false; loadBenches().then((d) => { if (!off) setBenches(d) }); return () => { off = true } }, [])
 
   const siblings = useMemo(() => runs.filter((r) => r.id !== run.id && r.artifacts?.overlay && samePair(r, run) && methodOf(r) !== methodOf(run)), [runs, run])
   const pick = siblings.find((r) => r.id === other) || siblings[0]
 
   const r = rep?.status === 'ok' ? rep.data : null
   const tf = r && (r.trackFrame || granuleTrackFrame(r.activeId))
-  const benchFits = bench && r && tf && tf.track === bench.track && tf.frame === bench.frame && r.band === bench.band && r.baselineDate === bench.baseline && r.activeDate === bench.active
+  const bench = (r && tf && (benches || []).find((b) => tf.track === b.track && tf.frame === b.frame && r.band === b.band && r.baselineDate === b.baseline && r.activeDate === b.active)) || null
+  const benchFits = !!bench
   const mine = methodOf(run)
 
   if (!benchFits && !siblings.length) {
@@ -114,7 +117,7 @@ export default function Compare({ run }) {
           </tbody>
         </table>
         <div className="foot">
-          F1 (1 = same as the reference), all methods on the same pixels: water on 12 Sep vs Sentinel-2 ({sc(bench.scored_km2.water_12sep_s2)} scored), flood extent vs Sentinel-2 change ({sc(bench.scored_km2.gain_s2)}), water vs NASA DSWx-S1 ({sc(bench.scored_km2.water_12sep_dswx)}). On this pair the seed algorithms change the flood extent by at most 1.2% and every F1 by less than 0.001: region growing decides most of the map. Only v2 moves the water scores. Agreement with other products, not accuracy.
+          F1 (1 = same as the reference), all methods on the same pixels: water on 12 Sep vs Sentinel-2 ({sc(bench.scored_km2.water_12sep_s2)} scored), flood extent vs Sentinel-2 change ({sc(bench.scored_km2.gain_s2)}), water vs NASA DSWx-S1 ({sc(bench.scored_km2.water_12sep_dswx)}). {bench.summary || 'On this pair the seed algorithms change the flood extent by at most 1.2% and every F1 by less than 0.001: region growing decides most of the map. Only v2 moves the water scores. Agreement with other products, not accuracy.'}
         </div>
       </>}
     </div>

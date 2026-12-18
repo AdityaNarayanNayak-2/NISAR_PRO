@@ -15,6 +15,7 @@ pub mod earthdata;
 pub mod update;
 pub mod hydro;
 pub mod viewer;
+pub mod insar;
 pub mod depth;
 pub mod sentinel1;
 pub mod outlook;
@@ -131,6 +132,11 @@ async fn main() {
         .route("/viewer/tile", get(viewer::tile))
         .route("/viewer/export", post(viewer::export))
         .route("/viewer/download/:name", get(viewer::download))
+        .route("/insar/files", get(insar::list))
+        .route("/insar/catalog", get(insar::catalog))
+        .route("/insar/jobs", get(insar::jobs).post(insar::start))
+        .route("/insar/jobs/:id", get(insar::get).delete(insar::delete))
+        .route("/insar/jobs/:id/cancel", post(insar::cancel))
         .route("/update/check", get(update::check))
         .route("/update/download", post(update::download))
         // Finished run files do not change, so browsers and a Cloudflare tunnel may keep them for an
@@ -256,7 +262,7 @@ fn read_index(dist: &std::path::Path) -> String {
 /// file or a wrong API route is a clear 404 instead of HTML (which a browser reports as a
 /// confusing MIME error and a blank page).
 const API_PREFIXES: &[&str] = &[
-    "api", "asf", "assets", "config", "context", "geocode", "healthz", "hydro", "jobs", "metrics", "readyz",
+    "api", "asf", "assets", "config", "context", "geocode", "healthz", "hydro", "insar", "jobs", "metrics", "readyz",
     "results", "scenes", "search", "stac", "system", "update", "upload", "viewer", "watch",
 ];
 

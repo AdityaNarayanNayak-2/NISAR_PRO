@@ -245,7 +245,8 @@ export default function ViewerPage() {
           items={[
             { label: 'Flood · water change', href: '/app' },
             { label: 'Viewer · any NISAR file', onClick: () => {} },
-            { label: 'InSAR · paused', href: '/app/insar' },
+            { label: 'InSAR · ground and ice motion', href: '/app/insar' },
+            { label: 'Infrastructure · dams and ice', href: '/app/infra' },
             '-',
             { label: 'Documentation', href: '/docs' },
           ]} />

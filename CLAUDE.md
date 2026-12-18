@@ -190,6 +190,14 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   ≤ −14 dB on the later date (L-band only; `--active-water-max-db` sets any cap), flood extent unchanged;
   `ki` Kittler–Illingworth seed, `tiled` Otsu on the 5% most contrasted 64 px tiles (after Martinis 2009 /
   Twele 2016, simplified), `vote` 2 of 3 of v1, tiled and later-date dark water (3/3 = class 2, 2/3 = class 3).
+  `ising` (quantum-inspired, `src/ising.rs`): new water = low-energy state of E = -sum h s - J sum s_i s_j (h +1 at the seed, -1 at
+  the growth threshold, J 0.5), solved by ballistic simulated bifurcation (300 steps, CPU, deterministic), replaces region growing;
+  report `method.ising` gives its energy and the v1 map's energy under the same model. S-band Bihar bench (`public/reference/method_bench_s.json`,
+  `scripts/dswx_check/build_method_bench.py`, `BAND=s eval_methods.py`): v1/KI/Tiles/Ising extent 1,174.89/1,201.42/1,184.83/937.02 km²,
+  DSWx F1 0.809/0.806/0.808/0.826, S-2 change F1 0.652/0.652/0.652/0.633. Quantum check (Evaluation hub under Compare,
+  `inspector/Quantum.jsx`, `/hydro` command `qaoa`, `nisar_hydro qaoa`, `src/qaoa.rs`): 3x4 or 4x4 patch, brute force + SB + QAOA
+  (exact statevector, p 1-6) + OpenQASM 2.0 files for IBM Quantum; whole square (default 1 km at 10 m, `--model otsu`): Otsu alone vs
+  exact optimum by minimum cut (`ising::solve_exact`, proven minimum, what CPLEX must also reach) vs SB. Notes: `Docs/quantum_flood.md`.
   ki/tiled seeds are capped at the minimum change. Non-v1 reports add `method_version`, `seed_applied_db`
   and their thresholds; the run fingerprint includes `method_version` so other methods never count as
   duplicates of v1. Scores on the Bihar pair (`public/reference/method_bench.json`, Evaluation Hub
@@ -214,6 +222,27 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
   levels read a block-mean overview built once per layer (1/8 for a full GCOV, `results/viewer/cache`). Measured on the
   12 Sep L-band file: overview 12.7 s / 231 MB peak, tile 10-80 ms, 4,000 x 4,000 native export 1.2 s / 170 MB.
   Colour stops in `view.rs` `cmap_stops` and `lib/viewer.js` `CMAPS`: change both together. `?file=&layer=&r=&c=&z=` opens a view.
+- InSAR module (`/app/insar`, module menu "InSAR · ground and ice motion"; `insar/InsarPage.jsx`, `insar/insar.css`, `lib/insar.js`):
+  workflows A ground movement (GUNW -> LOS mm, ionosphere subtracted, troposphere/tides not yet), B own interferogram (two GSLC,
+  streamed), C check against NASA (our ifg vs GUNW, "agreement, not accuracy"), D any layer in the Viewer; E-H (snow, glacier speed,
+  coherence change, run my Python) shown as Planned. Data panel: files on disk by track, ASF search by point (Gangotri, Pine Island
+  presets) with a one-at-a-time download queue through `/asf/download-stream`. Gateway `src/insar.rs`: `/insar/files|catalog|jobs`,
+  results in `results/insar/<id>/` (owner only in public mode), runs `nisar_hydro insar-*` (`Docs/nisar_hydro.md`, InSAR commands).
+  Checked on synthetic files (`scripts/insar_synthetic/`) and, from 2026-12-18, the real Gangotri GUNW (see Infrastructure below). Plan: `~/.claude/plans/first-make-an-plan-linear-pond.md`.
+  The engine's old `--mode insar` is now `--mode insar-legacy` (reference only, fake zero-DEM topo step removed); review and
+  research notes: `Docs/insar_review.md`, `Docs/insar_research.md`.
+- Infrastructure module (`/app/infra`, module menu "Infrastructure · dams and ice"; `infra/InfraPage.jsx`, `infra/InfraMap.jsx`,
+  `infra/infra.css`, `lib/infra.js`): full-screen 3D map (own MapLibre map; basemap shared with Flood in `map/baseStyle.js`),
+  places rail (Hirakud Dam, Upper Kolab Dam, Gangotri, Pine Island + "Add a place" in localStorage), dossier with 3 steps:
+  1 NASA GUNW over the point (ASF search, download, choose), 2 classical `insar-deform --probe` (LOS mm at the place, `los_mm.png`
+  draped on the terrain, re-gridded by `lib/hydroWarp.js`), 3 quantum `insar-qaoa` (3 × 3 patch, exact / simulated bifurcation /
+  QAOA vs NASA and the classical path, .qasm files). Gateway `/insar/jobs` workflows `deform` (+ `probe_lat/lon`) and `quantum`
+  (`q_size` 2-3, `q_p` 1-6, near = `ref_lat/lon`), jobs carry `asset`. Wording: "one NASA pair ... not a safety check of the
+  structure", LOS "not confirmed on the ground". NISAR has no quantum sensor; the quantum part is a simulation. First real file
+  2026-12-18: Gangotri GUNW track 055, 3 -> 15 Dec 2026. Hands-on pieces: `scripts/insar_chunk/cut_gunw_chunk.py` cuts a 512 x 512
+  piece (57 MB, values identical, README has the checks); the page lists `_CHUNK_` files first. Quantum step sends a coherence limit
+  (default 0.6: mountains rarely reach 0.7). `lib/hydroWarp.js` makes power-of-two pictures one column wider (MapLibre drew a
+  512 x 512 image source black); `InfraMap` clears the terrain drape cache when the LOS image loads.
 - Hydrology/agriculture tool `nisar_hydro` (`sar_science_processor/src/bin/nisar_hydro.rs`, library `src/hydro/`,
   guide `Docs/nisar_hydro.md`): separate from the engine (engine output unchanged). Reads any 2-D layer of any
   NISAR product (any numeric/complex type, chunked or contiguous) or GeoTIFF onto one grid; commands `inspect`,
@@ -252,7 +281,7 @@ into `<id>_flood.png` (`io.rs` `save_flood_map_png`); the dashboard reads the cl
 ```bash
 cd sar_science_processor
 cargo test
-# All unit tests must pass (99 passed; 0 failed on 2026-12-12)
+# All unit tests must pass (120 passed; 0 failed on 2026-12-18)
 ```
 
 ### Compiling & Running Backend

@@ -1,7 +1,6 @@
 use anyhow::Result;
 use clap::Parser;
 use log::{info, warn};
-use ndarray::Array2;
 use sar_science_processor::crash_journal;
 use sar_science_processor::io::{save_geotiff_f32, save_sar_geotiff, save_sar_image};
 use sar_science_processor::nisar_parser;
@@ -41,7 +40,7 @@ struct Cli {
     #[arg(short, long, default_value = "HH")]
     polarization: String,
 
-    /// Processing mode: insar | gcov
+    /// Processing mode: flood | gcov | insar-legacy (old single-pair InSAR; new InSAR is `nisar_hydro insar-*`)
     #[arg(long, default_value = "gcov")]
     mode: String,
 
@@ -66,14 +65,6 @@ struct Cli {
     /// Coherence threshold for PS point selection (default: 0.85)
     #[arg(long, default_value = "0.85")]
     coherence_threshold: f32,
-
-    /// Skip topographic phase removal
-    #[arg(long)]
-    skip_topo_removal: bool,
-
-    /// Perpendicular baseline in meters (for topo phase removal)
-    #[arg(long)]
-    baseline_perp: Option<f64>,
 
     /// Path to external SWBD water body mask (.wbd file)
     #[arg(long, value_name = "WATER_MASK_FILE")]
@@ -118,9 +109,18 @@ struct Cli {
 
     /// Detection method: v1 (the default), v2 (stable water must also be dark on the later date:
     /// L-band -14 dB; other bands unchanged until checked, see scripts/dswx_check/README.md),
-    /// ki (Kittler-Illingworth seed), tiled (tile-based Otsu seed) or vote (2 of 3: v1, tiled, later-date water).
+    /// ki (Kittler-Illingworth seed), tiled (tile-based Otsu seed), vote (2 of 3: v1, tiled, later-date water)
+    /// or ising (quantum-inspired: Ising model solved by simulated bifurcation instead of region growing).
     #[arg(long, default_value = "v1")]
     method: String,
+
+    /// Ising method: neighbour coupling J (default 0.5)
+    #[arg(long)]
+    ising_coupling: Option<f32>,
+
+    /// Ising method: simulated-bifurcation steps (default 300)
+    #[arg(long)]
+    ising_steps: Option<usize>,
 
     /// Method v2 cap in dB for stable water on the later date; given, it applies on any band and method
     #[arg(long, allow_hyphen_values = true)]
@@ -338,6 +338,13 @@ fn main() -> Result<()> {
         //  Memory-safe pipeline with explicit drop() boundaries
         // ═══════════════════════════════════════════════════════════════════
         "insar" => {
+            anyhow::bail!(
+                "--mode insar was renamed --mode insar-legacy (old single-pair pipeline, kept for reference).\n\
+                 For InSAR use nisar_hydro: insar-deform (GUNW -> LOS mm), insar-ifg (two GSLC), insar-compare."
+            );
+        }
+
+        "insar-legacy" => {
             info!("╔══════════════════════════════════════════════╗");
             info!("║       InSAR Displacement Pipeline            ║");
             info!("║   (Memory-Safe Crop + Early Multilook)       ║");
@@ -502,32 +509,11 @@ fn main() -> Result<()> {
             let unwrapped_phase =
                 sar_science_processor::unwrap::unwrap_phase(&wrapped_phase, &coherence);
 
-            // ── Phase 10: Topographic phase removal ───────────────────────
-            let defo_phase = if cli.skip_topo_removal {
-                info!("[10/13] Topo phase removal: SKIPPED");
-                unwrapped_phase
-            } else if let Some(baseline_perp) = cli.baseline_perp {
-                info!(
-                    "[10/13] Removing topographic phase (B_perp={:.1}m)...",
-                    baseline_perp
-                );
-                let dem =
-                    Array2::from_elem((unwrapped_phase.nrows(), unwrapped_phase.ncols()), 0.0_f32);
-                let wavelength = master_params.wavelength();
-                let slant_range = 900_000.0;
-                let incidence_angle = 0.6109; // ~35°
-                let topo = sar_science_processor::topo_phase::simulate_topo_phase(
-                    &dem,
-                    baseline_perp,
-                    wavelength,
-                    slant_range,
-                    incidence_angle,
-                );
-                sar_science_processor::topo_phase::remove_topo_phase(&unwrapped_phase, &topo)
-            } else {
-                info!("[10/13] Topo phase removal: SKIPPED (no --baseline-perp)");
-                unwrapped_phase
-            };
+            // ── Phase 10: Topographic phase ───────────────────────────────
+            // Not removed. The old step used an all-zero DEM, a fixed 900 km range and 35° incidence,
+            // so it subtracted nothing while logging that it had. Removed on 2026-12-18.
+            info!("[10/13] Topographic phase: NOT removed (no DEM support in this legacy mode)");
+            let defo_phase = unwrapped_phase;
 
             // ── Phase 11: Phase Deramping ─────────────────────────────────
             info!("[11/13] Removing orbital/atmospheric phase ramp (2D linear)...");
@@ -981,13 +967,20 @@ fn main() -> Result<()> {
                 "ki" => SeedMethod::Ki,
                 "tiled" => SeedMethod::Tiled,
                 "vote" => SeedMethod::Vote,
-                _ => anyhow::bail!("--method must be v1, v2, ki, tiled or vote, got {}", cli.method),
+                "ising" => SeedMethod::Ising,
+                _ => anyhow::bail!("--method must be v1, v2, ki, tiled, vote or ising, got {}", cli.method),
             };
             if cli.method.eq_ignore_ascii_case("v2") && band == sar_science_processor::flood_detect::RadarBand::LBand {
                 pipeline_opts.active_water_max_db = Some(-14.0);
             }
             if let Some(v) = cli.active_water_max_db {
                 pipeline_opts.active_water_max_db = Some(v);
+            }
+            if let Some(v) = cli.ising_coupling {
+                pipeline_opts.ising.coupling = v;
+            }
+            if let Some(v) = cli.ising_steps {
+                pipeline_opts.ising.steps = v.max(1);
             }
 
             let (class_map, _delta_db, report) =
@@ -1237,6 +1230,7 @@ fn main() -> Result<()> {
                 m["threshold_method"] = serde_json::json!(match pipeline_opts.seed_method {
                     SeedMethod::Ki => "kittler_illingworth_on_change_image",
                     SeedMethod::Tiled => "otsu_on_selected_tiles",
+                    SeedMethod::Ising => "ising_model_simulated_bifurcation",
                     _ => "vote_fixed_tiled_later_date_water",
                 });
                 m["seed_applied_db"] = serde_json::json!(report.seed_applied_db);
@@ -1244,6 +1238,18 @@ fn main() -> Result<()> {
                 m["tiled_threshold_db"] = serde_json::json!(report.tiled_threshold_db);
                 m["tiles_used"] = serde_json::json!(report.tiles_used);
                 m["tile_px"] = serde_json::json!(sar_science_processor::flood_detect::TILE_PX);
+                if pipeline_opts.seed_method == SeedMethod::Ising {
+                    m["ising"] = serde_json::json!({
+                        "solver": "ballistic simulated bifurcation (Goto et al. 2019, 2021), quantum-inspired, runs on CPU",
+                        "model": "E = -sum h_i s_i - J sum_<ij> s_i s_j; h = +1 at the seed threshold, -1 at the growth threshold, clamped to +-3",
+                        "coupling_j": pipeline_opts.ising.coupling,
+                        "steps": pipeline_opts.ising.steps,
+                        "dt": pipeline_opts.ising.dt,
+                        "c0": pipeline_opts.ising.c0,
+                        "energy": report.ising_energy,
+                        "v1_map_energy_same_model": report.ising_v1_energy,
+                    });
+                }
                 if pipeline_opts.seed_method == SeedMethod::Vote {
                     m["vote_rule"] = serde_json::json!("new water if 2 of 3 agree: v1 change, tile-based change, later-date water (dark after, not before); 3 of 3 = high, 2 of 3 = medium");
                 }
@@ -1268,7 +1274,7 @@ fn main() -> Result<()> {
 
         other => {
             anyhow::bail!(
-                "Unknown mode '{}'. Use --mode insar, --mode gcov, or --mode flood",
+                "Unknown mode '{}'. Use --mode flood, --mode gcov or --mode insar-legacy",
                 other
             );
         }

@@ -534,6 +534,16 @@ pub fn read_all(inputs: &mut [Input], plan: &Plan, scale: Scale, rs: Resample) -
     Ok(out)
 }
 
+/// North-up map grid of a 2-D HDF5 layer (outer corner, positive spacing), if it has one.
+pub fn h5_grid(h: &H5, path: &str, rows: usize, cols: usize) -> Option<Grid> {
+    let g = dataset_grid(h, path, rows as u64, cols as u64)?;
+    let epsg = g.epsg?;
+    if g.dy >= 0.0 || g.dx <= 0.0 {
+        return None;
+    }
+    Some(Grid { epsg, x_ul: g.x0 - g.dx / 2.0, y_ul: g.y0 - g.dy / 2.0, dx: g.dx, dy: -g.dy, rows, cols })
+}
+
 // ───────────────────────────── writers ─────────────────────────────
 
 pub fn geokeys(epsg: u32) -> Vec<u16> {

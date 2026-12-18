@@ -46,8 +46,29 @@ fn is_nisar(p: &Path) -> bool {
     n.ends_with(".h5") || n.ends_with(".he5") || n.ends_with(".hdf5")
 }
 
-/// Files the viewer may open: .h5 in the data folders (one level of subfolders), newest first.
+/// GeoTIFF (published rasters, Sentinel-1 RTC, InSAR outputs).
+fn is_tif(p: &Path) -> bool {
+    let n = p.file_name().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+    n.ends_with(".tif") || n.ends_with(".tiff")
+}
+
+/// Files the viewer may open: .h5 and .tif in the data folders (one level of subfolders) and the
+/// GeoTIFFs of finished InSAR jobs, newest first.
 pub fn files() -> Vec<Value> {
+    let mut v = data_files();
+    for p in crate::insar::output_tifs() {
+        let md = p.metadata().ok();
+        let canon = p.canonicalize().unwrap_or(p.clone());
+        let job = p.parent().and_then(|o| o.parent()).and_then(|j| j.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        v.push(json!({ "path": canon.to_string_lossy(), "name": format!("{job}/{name}"), "size_bytes": md.map(|m| m.len()).unwrap_or(0),
+                       "product": "GeoTIFF", "band": Value::Null, "date": Value::Null, "insar_job": job }));
+    }
+    v
+}
+
+/// .h5 and .tif files in the data folders.
+pub fn data_files() -> Vec<Value> {
     let mut out: Vec<(std::time::SystemTime, Value)> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for dir in crate::jobs::data_dirs() {
@@ -60,7 +81,7 @@ pub fn files() -> Vec<Value> {
                 vec![p]
             };
             for c in cands {
-                if !c.is_file() || !is_nisar(&c) {
+                if !c.is_file() || !(is_nisar(&c) || is_tif(&c)) {
                     continue;
                 }
                 let canon = c.canonicalize().unwrap_or(c.clone());
@@ -74,7 +95,7 @@ pub fn files() -> Vec<Value> {
                 if !seen.insert(format!("{name}|{}", md.as_ref().map(|m| m.len()).unwrap_or(0))) {
                     continue;
                 }
-                let product = ["GCOV", "GSLC", "RSLC", "GUNW", "RIFG", "RUNW", "ROFF", "GOFF", "SME2"].into_iter().find(|p| name.contains(p));
+                let product = ["GCOV", "GSLC", "RSLC", "GUNW", "RIFG", "RUNW", "ROFF", "GOFF", "SME2"].into_iter().find(|p| name.contains(p)).or(is_tif(&c).then_some("GeoTIFF"));
                 let band = if name.starts_with("NISAR_L") { Some("L") } else if name.starts_with("NISAR_S") { Some("S") } else { None };
                 out.push((
                     md.as_ref().and_then(|m| m.modified().ok()).unwrap_or(std::time::UNIX_EPOCH),
@@ -224,7 +245,7 @@ pub async fn export(Json(q): Json<ExportQ>) -> Response {
         _ => return err(StatusCode::BAD_REQUEST, "format must be png, jpg or tif"),
     };
     let cmap = q.cmap.clone().unwrap_or_else(|| "grey".into());
-    if !part_ok(&q.part) || q.level > 20 || !matches!(cmap.as_str(), "grey" | "heat" | "viridis" | "phase") {
+    if !part_ok(&q.part) || q.level > 20 || !matches!(cmap.as_str(), "grey" | "heat" | "viridis" | "phase" | "diverging") {
         return err(StatusCode::BAD_REQUEST, "bad part, level or colour map");
     }
     let stem = Path::new(&f).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -296,8 +317,8 @@ pub async fn upload(mut mp: Multipart) -> Response {
         }
         let raw = field.file_name().unwrap_or("upload.h5").to_string();
         let base: String = Path::new(&raw).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        if base.is_empty() || !is_nisar(Path::new(&base)) {
-            return err(StatusCode::BAD_REQUEST, "only NISAR HDF5 files (.h5)");
+        if base.is_empty() || !(is_nisar(Path::new(&base)) || is_tif(Path::new(&base))) {
+            return err(StatusCode::BAD_REQUEST, "only NISAR HDF5 (.h5) or GeoTIFF (.tif) files");
         }
         let dest = dir.join(&base);
         let tmp = dir.join(format!("{base}.part"));
@@ -336,7 +357,7 @@ mod tests {
     fn only_hdf5_files() {
         assert!(is_nisar(Path::new("NISAR_L2_PR_GCOV_x.h5")));
         assert!(!is_nisar(Path::new("/etc/passwd")));
-        assert!(!is_nisar(Path::new("a.tif")));
+        assert!(!is_nisar(Path::new("a.tif")) && is_tif(Path::new("x/los_mm.TIF")) && !is_tif(Path::new("a.tiffany")));
         assert!(allowed("/etc/passwd").is_none());
         assert!(part_ok("power") && !part_ok("rm -rf"));
     }

@@ -44,6 +44,14 @@ export const METHODS = [
     when: 'To see where different methods agree.',
     source: 'Idea of the Copernicus Global Flood Monitoring ensemble (Wagner et al. 2025), simplified',
   },
+  {
+    id: 'ising',
+    name: 'Quantum-inspired: Ising model',
+    short: 'Ising',
+    what: 'Every pixel is a spin: new water or not. Its radar change pulls it one way (+1 at the seed threshold, −1 at the growth threshold) and its four neighbours pull it to agree. The map with the lowest energy is found by simulated bifurcation, a quantum-inspired solver that runs on the CPU. Replaces region growing.',
+    when: 'To compare a quantum-inspired optimiser with the threshold methods. The same energy is the QUBO a quantum computer would take.',
+    source: 'Simulated bifurcation: Goto et al., Science Advances 2019 and 2021 (Toshiba)',
+  },
 ]
 
 export const methodById = (id) => METHODS.find((m) => m.id === id) || METHODS[0]

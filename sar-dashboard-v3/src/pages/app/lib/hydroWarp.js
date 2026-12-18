@@ -49,7 +49,12 @@ export async function warpHydroPng(pngUrl, grid, drop = []) {
   const fx = sw / grid.cols, fy = sh / grid.rows
 
   const scale = Math.min(1, MAX_SIDE / Math.max(sw, sh))
-  const W = Math.max(2, Math.round(sw * scale)), H = Math.max(2, Math.round(sh * scale))
+  // A power-of-two square (e.g. a 512 x 512 GUNW piece) is drawn solid black by MapLibre's image
+  // source (seen 2026-12-18): one extra column makes it non-power-of-two. The lookup below spans
+  // the box edge to edge, so the extra column only resamples by a fraction of a pixel.
+  const pow2 = (v) => (v & (v - 1)) === 0
+  const W0 = Math.max(2, Math.round(sw * scale)), H = Math.max(2, Math.round(sh * scale))
+  const W = pow2(W0) && pow2(H) ? W0 + 1 : W0
   const yN = mercY(n), yS = mercY(s)
   // Source column/row for output pixel (i, j), exact.
   const at = (i, j) => {

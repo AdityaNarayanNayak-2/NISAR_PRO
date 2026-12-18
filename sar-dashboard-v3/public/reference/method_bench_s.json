@@ -1,0 +1,192 @@
+{
+ "pair": "NISAR S-band HH, track 98 frame 14, 31 Aug -> 12 Sep 2026, full scene, erosion 40",
+ "track": 98,
+ "frame": 14,
+ "band": "S",
+ "baseline": "2026-08-31",
+ "active": "2026-09-12",
+ "note": "Agreement with other products, not accuracy. Same pixels for every method. Sentinel-2 13 Sep (NDWI >= 0, cloud-free, common L/S support); Sentinel-2 change 29 Aug -> 13 Sep; NASA OPERA DSWx-S1 12 Sep.",
+ "made_by": "scripts/dswx_check/eval_methods.py + build_method_bench.py, run 2026-12-18",
+ "summary": "On the S-band pair the three threshold algorithms (Standard, KI, Tiles) change the flood extent by at most 2.3% and the flood-change F1 by at most 0.0001: region growing decides most of the map. The Ising model replaces region growing: it finds 20% less flood, agrees more with NASA DSWx-S1 water and less with Sentinel-2 change. Agreement with other products, not accuracy.",
+ "scored_km2": {
+  "water_12sep_s2": 7946.03,
+  "gain_s2": 952.55,
+  "water_12sep_dswx": 35326.32
+ },
+ "methods": {
+  "v1": {
+   "flood_extent_km2": 1174.89,
+   "flood_extent_acres": 290322,
+   "high_km2": 749.43,
+   "medium_km2": 425.46,
+   "seed_applied_db": -4.800000190734863,
+   "regions": 1564,
+   "water_12sep_vs_s2": {
+    "true_positive": 129411,
+    "false_positive": 12647,
+    "false_negative": 19076,
+    "true_negative": 1080433,
+    "precision": 0.911,
+    "recall": 0.8715,
+    "f1": 0.8908,
+    "iou": 0.8031,
+    "overall_accuracy": 0.9744
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 12040,
+    "false_positive": 4815,
+    "false_negative": 8028,
+    "true_negative": 123953,
+    "precision": 0.7143,
+    "recall": 0.6,
+    "f1": 0.6522,
+    "iou": 0.4839,
+    "overall_accuracy": 0.9137
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 380859,
+    "false_positive": 140271,
+    "false_negative": 39841,
+    "true_negative": 4958766,
+    "precision": 0.7308,
+    "recall": 0.9053,
+    "f1": 0.8088,
+    "iou": 0.6789,
+    "overall_accuracy": 0.9674
+   }
+  },
+  "ki": {
+   "flood_extent_km2": 1201.42,
+   "flood_extent_acres": 296877,
+   "high_km2": 1128.07,
+   "medium_km2": 73.35,
+   "seed_applied_db": -2.700000047683716,
+   "regions": 1834,
+   "water_12sep_vs_s2": {
+    "true_positive": 129543,
+    "false_positive": 13152,
+    "false_negative": 18944,
+    "true_negative": 1079928,
+    "precision": 0.9078,
+    "recall": 0.8724,
+    "f1": 0.8898,
+    "iou": 0.8014,
+    "overall_accuracy": 0.9741
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 12086,
+    "false_positive": 4914,
+    "false_negative": 7982,
+    "true_negative": 123854,
+    "precision": 0.7109,
+    "recall": 0.6023,
+    "f1": 0.6521,
+    "iou": 0.4838,
+    "overall_accuracy": 0.9134
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 381096,
+    "false_positive": 143790,
+    "false_negative": 39604,
+    "true_negative": 4955247,
+    "precision": 0.7261,
+    "recall": 0.9059,
+    "f1": 0.8061,
+    "iou": 0.6751,
+    "overall_accuracy": 0.9668
+   }
+  },
+  "tiled": {
+   "flood_extent_km2": 1184.83,
+   "flood_extent_acres": 292778,
+   "high_km2": 814.2,
+   "medium_km2": 370.63,
+   "seed_applied_db": -4.452859878540039,
+   "regions": 1631,
+   "water_12sep_vs_s2": {
+    "true_positive": 129457,
+    "false_positive": 12772,
+    "false_negative": 19030,
+    "true_negative": 1080308,
+    "precision": 0.9102,
+    "recall": 0.8718,
+    "f1": 0.8906,
+    "iou": 0.8028,
+    "overall_accuracy": 0.9744
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 12047,
+    "false_positive": 4829,
+    "false_negative": 8021,
+    "true_negative": 123939,
+    "precision": 0.7139,
+    "recall": 0.6003,
+    "f1": 0.6522,
+    "iou": 0.4839,
+    "overall_accuracy": 0.9137
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 380978,
+    "false_positive": 141620,
+    "false_negative": 39722,
+    "true_negative": 4957417,
+    "precision": 0.729,
+    "recall": 0.9056,
+    "f1": 0.8078,
+    "iou": 0.6775,
+    "overall_accuracy": 0.9671
+   }
+  },
+  "ising": {
+   "flood_extent_km2": 937.02,
+   "flood_extent_acres": 231543,
+   "high_km2": 725.07,
+   "medium_km2": 211.95,
+   "seed_applied_db": -4.800000190734863,
+   "regions": 1174,
+   "water_12sep_vs_s2": {
+    "true_positive": 125445,
+    "false_positive": 7694,
+    "false_negative": 23042,
+    "true_negative": 1085386,
+    "precision": 0.9422,
+    "recall": 0.8448,
+    "f1": 0.8909,
+    "iou": 0.8032,
+    "overall_accuracy": 0.9752
+   },
+   "flood_vs_s2_change": {
+    "true_positive": 10944,
+    "false_positive": 3552,
+    "false_negative": 9124,
+    "true_negative": 125216,
+    "precision": 0.755,
+    "recall": 0.5453,
+    "f1": 0.6333,
+    "iou": 0.4633,
+    "overall_accuracy": 0.9148
+   },
+   "water_12sep_vs_dswx": {
+    "true_positive": 374092,
+    "false_positive": 111336,
+    "false_negative": 46608,
+    "true_negative": 4987701,
+    "precision": 0.7706,
+    "recall": 0.8892,
+    "f1": 0.8257,
+    "iou": 0.7031,
+    "overall_accuracy": 0.9714
+   },
+   "ising": {
+    "c0": 0.30000001192092896,
+    "coupling_j": 0.5,
+    "dt": 0.5,
+    "energy": -30763722.696340762,
+    "model": "E = -sum h_i s_i - J sum_<ij> s_i s_j; h = +1 at the seed threshold, -1 at the growth threshold, clamped to +-3",
+    "solver": "ballistic simulated bifurcation (Goto et al. 2019, 2021), quantum-inspired, runs on CPU",
+    "steps": 300,
+    "v1_map_energy_same_model": -30687198.814803317
+   }
+  }
+ }
+}

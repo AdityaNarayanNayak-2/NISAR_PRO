@@ -55,7 +55,8 @@ export default function NavPill({ onPick }) {
         items={[
           { label: 'Flood · water change', onClick: () => {} },
           { label: 'Viewer · any NISAR file', href: '/app/viewer' },
-          { label: 'InSAR · paused', href: '/app/insar' },
+          { label: 'InSAR · ground and ice motion', href: '/app/insar' },
+          { label: 'Infrastructure · dams and ice', href: '/app/infra' },
           '-',
           { label: 'Documentation', href: '/docs' },
           { label: 'Keyboard shortcuts  ?', onClick: () => window.dispatchEvent(new Event('nisar:shortcuts')) },

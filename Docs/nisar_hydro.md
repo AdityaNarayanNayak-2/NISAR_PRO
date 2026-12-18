@@ -244,3 +244,63 @@ A tile is 256 x 256 float32 (little-endian, NaN = no data). Level L is the mean 
 file's own pixels. Complex layers take `--part power|abs|re|im|phase`. Exports: `tif` (float32, georeferenced when the layer
 has a map grid, `--db` writes dB), `png` / `jpg` (stretch `--lo --hi`, colour map `--cmap grey|heat|viridis|phase`, plus a world
 file). Exports are capped at 64 Mpx so they fit in an 8 GB laptop.
+
+The viewer also opens GeoTIFFs (layer `band1`), including every InSAR output. Colour map `diverging` (red = away,
+blue = toward, grey = 0) is the default for `los_mm` and `ionosphere_mm`; wrapped phase defaults to −π..π.
+
+## InSAR commands (dashboard: InSAR module, `/app/insar`)
+
+```bash
+nisar_hydro insar-inspect FILE.h5                     # GUNW: layers + which corrections are in the file; GSLC: grid, flatten
+nisar_hydro insar-deform GUNW.h5 --out dir            # line-of-sight change in mm from NASA's GUNW
+    [--pol HH] [--min-coherence 0.3] [--no-iono] [--max-iono-uncertainty R] [--ref lat,lon] [--all-components] [--probe lat,lon]
+nisar_hydro insar-qaoa GUNW.h5 --out dir [--near lat,lon] [--size 3] [--p 3] [--min-coherence 0.7]   # quantum unwrapping of one patch
+nisar_hydro insar-ifg REF_GSLC.h5 SEC_GSLC.h5 --out dir [--pol HH] [--looks 4x4] [--bbox s,w,n,e]
+nisar_hydro insar-compare dir GUNW.h5 [--pol HH] [--min-coherence 0.3]   # our ifg vs NASA's wrapped GUNW, same pair
+```
+
+- `insar-deform` reads the 80 m unwrapped layers. Masks: no data, `validDataMask` not 3, connected component 0, coherence
+  below the minimum, ionosphere uncertainty (optional). The ionosphere screen is subtracted (NASA ships it, does not apply it).
+  Reference: your point, or the most coherent fully usable 9 × 9 window of the largest component (median there = 0).
+  LOS mm = −phase × λ / (4π) × 1000, λ from `centerFrequency`; positive = toward the satellite. Troposphere and solid-earth
+  tides are NOT applied yet (the GUNW cubes need interpolation at DEM height); the report says so. Outputs `los_mm.tif`,
+  `coherence.tif`, `mask.tif` (0 masked, 1 reference component, 2 other component, 255 no data), `ionosphere_mm.tif`, `report.json`,
+  and `los_mm.png` for maps (symmetric stretch at the larger of |p2| and |p98|; colours `LOS_STOPS` in `gunw.rs`, copied in the
+  dashboard `lib/infra.js`: change both). `--probe lat,lon` adds `probe` to the report: median LOS of the usable pixels of the
+  3 × 3 window at that point, mean coherence, distance to the reference point, or `inside: false`. `map_grid` gives the grid for
+  the browser re-gridding to Web Mercator.
+- `insar-qaoa` (`src/hydro/qunwrap.rs`): phase unwrapping of one size × size patch (3 × 3 = 16 qubits) as a QUBO. Patch: all
+  pixels coherence ≥ the minimum, one non-zero connected component, NASA's unwrapped phase crosses at least one wrap (±π) inside
+  it, every neighbour step below π; nearest to `--near`, else the most coherent. ψ = wrap(NASA unwrapped) (the GUNW wrapped layer
+  is 20 m, so it is not used). k₀ = 0, other pixels k = −1 + b₀ + 2b₁. Cost Σ over 4-neighbour edges of min(coherence) ×
+  (a_ij + k_j − k_i)², a_ij = round((ψ_j − ψ_i − wrap(ψ_j − ψ_i)) / 2π) (integer least squares, zero when the patch has no
+  residue). Answers: classical path (Itoh, row by row), NASA, exact (all 2ⁿ), simulated bifurcation, QAOA most likely; LOS mm
+  relative to the first pixel; `unwrap_quantum.json` + `unwrap_qaoa_p<k>.qasm`. A unit test checks the QUBO equals the edge sum
+  for all 65,536 answers and that a patch with a residue has a non-zero minimum.
+- `insar-ifg` needs two GSLC of the same track/frame (RSLC refused: not map geometry). GSLC is already flattened (checked from
+  the runconfig). The later date is aligned by map coordinates (integer pixel shift). Strips of 512 rows, tiles of 4,096
+  columns, both dates read in parallel, f64 sums per look cell, file pages released after each chunk. Phase = arg(ref × conj(sec))
+  like ISCE3. Outputs `phase.tif`, `coherence.tif` (not bias-corrected), `power_ref.tif`, `power_sec.tif`, `report.json`.
+  No filtering or unwrapping yet.
+- `insar-compare` puts our phase on the GUNW 20 m wrapped grid: circular mean / std / R̄ / wrapped RMSE of the difference and
+  the coherence difference, in `compare_gunw.json`. "Agreement with NASA's GUNW of the same pair, not accuracy."
+- Checked only on synthetic files so far (`scripts/insar_synthetic/make_synthetic.py`, known bowl and ramp): LOS min
+  −357.69 mm vs truth −357.73 mm; ifg of a 2 × 686 MB pair in 11.9 s at 178 MB peak. Real NISAR checks come with real data.
+  `insar-qaoa` on the synthetic GUNW (2026-12-18): 3,048 usable patches; all answers equal NASA's; QAOA p 1–4 in 22.2 s at
+  13.7 MB peak, exact-answer probability 0.04 / 0.15 / 0.30 / 0.56 % (random: 0.0015 %); at the patch nearest Gangotri
+  (1.05 km away) the most likely QAOA answer at p = 3 was not the exact one (cost 4.25 vs 0).
+
+## Quantum check: `qaoa`
+
+    nisar_hydro qaoa BEFORE.h5 AFTER.h5 --center LAT,LON --km 4 [--rows 3 --cols 4 --p 4 --coupling 0.5 --at ROW,COL] --out DIR
+
+Reads a small area at 80 m (dB, 3 x 3 median, change = after − before, stable water left out, as the flood engine), builds the
+Ising / QUBO problem of `--method ising` on a rows x cols patch (at most 20 qubits; the gateway allows 16), and solves it by
+brute force, simulated bifurcation and QAOA (exact statevector simulation, depth 1..p). The patch is picked where the exact answer
+differs most from a plain threshold, unless `--at` is given. Writes `qaoa_summary.json` and `qaoa_p<k>.qasm` (OpenQASM 2.0 for IBM
+Quantum; bit 1 = water). Numbers and the honest reading: `Docs/quantum_flood.md`.
+`--model otsu` takes the fields from the Otsu threshold of the area (± 1 at the two class means) instead of the flood engine's
+seed/growth; `--looks 1 --km 1` reads a 1 km square at 10 m. Every run also writes `square` in the summary: Otsu/threshold alone,
+the exact optimum by minimum cut (`ising::solve_exact`, proven minimum for J >= 0) and simulated bifurcation on the whole area,
+each with its map, water km² and acres, energy above the minimum and pixels that differ. Gateway `/hydro` qaoa: `q_looks` 1/2/4/8,
+`q_model` engine/otsu, at most about 400 x 400 pixels.

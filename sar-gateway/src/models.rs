@@ -35,7 +35,7 @@ pub struct ProcessRequest {
     pub swath_edge_erosion: Option<usize>,
     pub polarization: Option<String>,
     /// Detection method: none for v1, "v2" (stable water must also be dark on the later date, L-band),
-    /// "ki", "tiled" or "vote" (research algorithms, see the engine --method help).
+    /// "ki", "tiled", "vote" or "ising" (research algorithms, see the engine --method help).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub method: Option<String>,
     /// Run again even if an identical finished run exists.

@@ -6,6 +6,7 @@ import { loadReference, testsForRun, SERIES, loadDswx, dswxForRun } from '../lib
 import { formatArea, formatNumber } from '../lib/units'
 import Icon from '../ui/Icon'
 import Compare from './Compare'
+import Quantum from './Quantum'
 
 const BAND_DEFAULTS = { L: { seed: -5, growth: -2.5, minChange: -3, floor: -13 }, S: { seed: -4.8, growth: -2.2, minChange: -2.7, floor: -12.5 } }
 
@@ -107,6 +108,7 @@ export default function Validation({ run }) {
           <p>Scores exist only for the study scenes (track 98, frame 14) on 31 Aug, 12 Sep and 18 Oct 2026.</p>
         </div>
         <Compare run={run} />
+        <Quantum run={run} />
         <PaperLink />
       </>
     )
@@ -133,6 +135,7 @@ export default function Validation({ run }) {
       </>}
       {dswx && <Dswx d={dswx} band={r.band} />}
       <Compare run={run} />
+      <Quantum run={run} />
       <PaperLink />
     </>
   )

@@ -220,6 +220,9 @@ pub struct H5 {
     pub path: PathBuf,
     file: MmapFile,
     f32_reader: Option<ChunkedF32Reader>,
+    /// Drop each chunk's file pages from this process after decoding (streaming reads of big
+    /// files: keeps resident memory to the decoded windows instead of every page touched).
+    release_pages: bool,
 }
 
 /// A node of the file tree, for `inspect`.
@@ -257,7 +260,12 @@ pub fn attr_to_string(v: &AttrValue) -> String {
 impl H5 {
     pub fn open(path: &Path) -> Result<H5> {
         let file = MmapFile::open(path).map_err(|e| anyhow!("cannot open {}: {e}", path.display()))?;
-        Ok(H5 { path: path.to_path_buf(), file, f32_reader: None })
+        Ok(H5 { path: path.to_path_buf(), file, f32_reader: None, release_pages: false })
+    }
+
+    /// See [`H5::release_pages`]. Off by default (the viewer re-reads the same chunks).
+    pub fn set_release_pages(&mut self, on: bool) {
+        self.release_pages = on;
     }
 
     pub fn exists(&self, path: &str) -> bool {
@@ -465,11 +473,41 @@ impl H5 {
     }
 
     fn read_generic(&self, ds: &Dataset2D, r0: u64, r1: u64, c0: u64, c1: u64, part: Part) -> Result<Vec<f32>> {
+        self.read_generic_with(ds, r0, r1, c0, c1, f32::NAN, |b: &[u8], k: usize| convert(b, k, ds.elem, part))
+    }
+
+    /// Read rows r0..r1, cols c0..c1 of a complex layer as (re, im) pairs in f32. Missing chunks
+    /// are NaN. Chunks of one chunk row decode in parallel; with [`H5::set_release_pages`] the
+    /// file pages are dropped after each chunk, so streaming a 20 GB file keeps a small footprint.
+    pub fn read_window_c32(&self, ds: &Dataset2D, r0: u64, r1: u64, c0: u64, c1: u64) -> Result<Vec<[f32; 2]>> {
+        if r1 > ds.rows || c1 > ds.cols || r0 >= r1 || c0 >= c1 {
+            bail!("window rows {r0}..{r1} cols {c0}..{c1} outside {}x{}", ds.rows, ds.cols);
+        }
+        let e = ds.elem;
+        if !e.is_complex() {
+            bail!("{} is {}, not complex", ds.path, e.name());
+        }
+        self.read_generic_with(ds, r0, r1, c0, c1, [f32::NAN, f32::NAN], move |b: &[u8], k: usize| {
+            let o = k * e.size();
+            if e == Elem::C64 {
+                [f32_at(b, o), f32_at(b, o + 4)]
+            } else {
+                [f64_at(b, o) as f32, f64_at(b, o + 8) as f32]
+            }
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn read_generic_with<T, F>(&self, ds: &Dataset2D, r0: u64, r1: u64, c0: u64, c1: u64, fill: T, conv: F) -> Result<Vec<T>>
+    where
+        T: Copy + Send + Sync,
+        F: Fn(&[u8], usize) -> T + Sync,
+    {
         let es = ds.elem.size();
         let wc = (c1 - c0) as usize;
         let n = (r1 - r0) as usize * wc;
-        let mut out = vec![f32::NAN; n];
-        let conv = |b: &[u8], k: usize| convert(b, k, ds.elem, part);
+        let mut out = vec![fill; n];
+        let release = self.release_pages;
         match &ds.layout {
             Layout::Contiguous { addr } => {
                 let data = self.file.as_bytes();
@@ -513,6 +551,9 @@ impl H5 {
                             }
                             let pl = crate::windowed::pipeline_for_chunk(pipeline, info.filter_mask);
                             let d = decompress_chunk(&data[s..e], &pl, expected, es as u32)?;
+                            if release {
+                                release_range(data, s, e);
+                            }
                             if d.len() < expected {
                                 bail!("short chunk at {}", info.address);
                             }
@@ -538,6 +579,27 @@ impl H5 {
         }
         Ok(out)
     }
+}
+
+/// Drop whole pages of `data[start..end]` (a read-only file mapping) from this process
+/// (`MADV_DONTNEED`); a later read faults them back from the page cache. No-op off Unix.
+fn release_range(data: &[u8], start: usize, end: usize) {
+    #[cfg(unix)]
+    {
+        // SAFETY: sysconf has no preconditions.
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        let page = if page > 0 { page as usize } else { 4096 };
+        let base = data.as_ptr() as usize;
+        let first = (base + start).div_ceil(page) * page;
+        let last = (base + end.min(data.len())) / page * page;
+        if last > first {
+            // SAFETY: [first, last) lies inside the live read-only file mapping `data`;
+            // MADV_DONTNEED there only drops this process's page references.
+            unsafe { libc::madvise(first as *mut libc::c_void, last - first, libc::MADV_DONTNEED) };
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = (data, start, end);
 }
 
 /// A NISAR product found in a file.

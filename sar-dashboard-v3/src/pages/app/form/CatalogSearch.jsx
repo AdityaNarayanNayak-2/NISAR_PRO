@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRunStore } from '../stores/useRunStore'
 import { useMapStore } from '../stores/useMapStore'
 import { gatewayBase } from '../lib/gateway'
+import { useAuth } from '../lib/earthdata'
 import { sceneInfo } from './validateRun'
 import { formatDate, formatNumber } from '../lib/units'
 import Icon from '../ui/Icon'
@@ -12,17 +13,10 @@ const fmtGB = (b) => (Number(b) > 0 ? `${(Number(b) / 1e9).toFixed(1)} GB` : 'â€
 const boxGeom = (b) => (b ? { type: 'Polygon', coordinates: [[[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south], [b.west, b.north]]] } : null)
 const fmtBox = (b) => `${b.west.toFixed(2)}, ${b.south.toFixed(2)} â†’ ${b.east.toFixed(2)}, ${b.north.toFixed(2)}`
 
-function useAuth() {
-  const [auth, setAuth] = useState(null)
-  const load = () => fetch(`${gatewayBase()}/asf/auth-status`).then((r) => r.json()).then(setAuth).catch(() => setAuth({ authenticated: false, offline: true }))
-  useEffect(() => { load() }, [])
-  return [auth, setAuth, load]
-}
-
 const EARTHDATA = 'https://urs.earthdata.nasa.gov'
 
 /** Step 1: connect a NASA Earthdata account (only needed to download). */
-function Connect({ auth, setAuth }) {
+export function Connect({ auth, setAuth }) {
   const [open, setOpen] = useState(false)
   const [token, setToken] = useState('')
   const [remember, setRemember] = useState(true)

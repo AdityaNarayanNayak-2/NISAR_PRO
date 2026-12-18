@@ -35,10 +35,17 @@ pub fn token_file() -> PathBuf {
     base.join("nisar-pro").join("earthdata_token")
 }
 
+/// A pasted token as NASA wants it: no spaces or line breaks, no quotes, no "Bearer" in front.
+fn clean(raw: &str) -> String {
+    let t: String = raw.split_whitespace().collect();
+    let t = t.trim_matches(|c| c == '"' || c == '\'' || c == '`');
+    t.strip_prefix("Bearer").unwrap_or(t).trim_matches(|c| c == '"' || c == '\'').to_string()
+}
+
 /// Load the saved token at startup.
 pub fn init() {
     if let Ok(t) = std::fs::read_to_string(token_file()) {
-        let t = t.trim().to_string();
+        let t = clean(&t);
         if !t.is_empty() {
             *SAVED.write().unwrap() = Some(t);
         }
@@ -145,8 +152,7 @@ fn err(code: StatusCode, msg: &str) -> axum::response::Response {
 
 /// POST /asf/token {token, remember}: check the token with NASA and keep it.
 pub async fn save_token(Json(body): Json<SaveToken>) -> axum::response::Response {
-    let t: String = body.token.split_whitespace().collect();
-    let t = t.strip_prefix("Bearer").unwrap_or(&t).to_string();
+    let t = clean(&body.token);
     let Some((uid, exp)) = token_info(&t) else {
         return err(StatusCode::BAD_REQUEST, "This does not look like an Earthdata token. It is a long text in three parts separated by dots (it starts with eyJ). Copy it again from urs.earthdata.nasa.gov > Generate Token.");
     };
@@ -162,7 +168,9 @@ pub async fn save_token(Json(body): Json<SaveToken>) -> axum::response::Response
         .send()
         .await
     {
-        Ok(r) if r.status() == reqwest::StatusCode::UNAUTHORIZED || r.status() == reqwest::StatusCode::FORBIDDEN => {
+        // 401 = NASA does not know this token. A 403 can come from the profile address itself (not from the
+        // token), so it only means "not checked": the download is the real test.
+        Ok(r) if r.status() == reqwest::StatusCode::UNAUTHORIZED => {
             return err(StatusCode::BAD_REQUEST, "NASA did not accept this token. Generate a new one at urs.earthdata.nasa.gov > Generate Token.");
         }
         Ok(r) => r.status().is_success(),
@@ -219,6 +227,8 @@ mod tests {
         // header {"alg":"none"} . payload {"uid":"tester","exp":1893456000} . signature
         let t = "eyJhbGciOiJub25lIn0.eyJ1aWQiOiJ0ZXN0ZXIiLCJleHAiOjE4OTM0NTYwMDB9.c2ln";
         let (uid, exp) = token_info(t).unwrap();
+        assert_eq!(clean(&format!(" \"Bearer {t}\"\n")), t);
+        assert_eq!(clean(&format!("'{}\n{}'", &t[..10], &t[10..])), t);
         assert_eq!(uid, "tester");
         assert_eq!(exp, Some(1893456000));
         assert_eq!(expiry_text(exp).as_deref(), Some("2030-01-01"));

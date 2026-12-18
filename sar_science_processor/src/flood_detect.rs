@@ -65,6 +65,9 @@ pub struct FloodDetectionOptions {
     /// How the seed threshold is chosen. Fixed (v1, the default) keeps the published method.
     #[serde(default)]
     pub seed_method: SeedMethod,
+    /// Ising / simulated-bifurcation settings, used only by `SeedMethod::Ising`.
+    #[serde(default)]
+    pub ising: crate::ising::IsingParams,
 }
 
 /// Seed-threshold algorithm for new water. Every option keeps the same stable-water rule,
@@ -84,6 +87,10 @@ pub enum SeedMethod {
     /// (dark on the later date, not on the earlier). New water if at least 2 of 3 agree;
     /// 3 of 3 = high confidence (class 2), 2 of 3 = medium (class 3).
     Vote,
+    /// Quantum-inspired: the new-water map is the low-energy state of an Ising model (field from the
+    /// change in dB between the seed and growth thresholds, neighbour coupling J), solved with
+    /// ballistic simulated bifurcation (`ising.rs`). Replaces region growing; cleanup and classes as v1.
+    Ising,
 }
 
 impl SeedMethod {
@@ -93,6 +100,7 @@ impl SeedMethod {
             SeedMethod::Ki => "ki",
             SeedMethod::Tiled => "tiled",
             SeedMethod::Vote => "vote",
+            SeedMethod::Ising => "ising",
         }
     }
 }
@@ -113,6 +121,7 @@ impl FloodDetectionOptions {
                 radar_band: RadarBand::LBand,
                 active_water_max_db: None,
                 seed_method: SeedMethod::Fixed,
+                ising: crate::ising::IsingParams::default(),
             },
             RadarBand::SBand => Self {
                 min_change_db: -2.7,
@@ -126,6 +135,7 @@ impl FloodDetectionOptions {
                 radar_band: RadarBand::SBand,
                 active_water_max_db: None,
                 seed_method: SeedMethod::Fixed,
+                ising: crate::ising::IsingParams::default(),
             },
             RadarBand::CBand => Self {
                 min_change_db: -2.5,
@@ -139,6 +149,7 @@ impl FloodDetectionOptions {
                 radar_band: RadarBand::CBand,
                 active_water_max_db: None,
                 seed_method: SeedMethod::Fixed,
+                ising: crate::ising::IsingParams::default(),
             },
             RadarBand::XBand => Self {
                 min_change_db: -2.0,
@@ -152,6 +163,7 @@ impl FloodDetectionOptions {
                 radar_band: RadarBand::XBand,
                 active_water_max_db: None,
                 seed_method: SeedMethod::Fixed,
+                ising: crate::ising::IsingParams::default(),
             },
         }
     }
@@ -193,6 +205,12 @@ pub struct FloodAnalysisResult {
     /// Seed threshold really applied (for Vote: the Fixed one; each voter is listed in the report).
     #[serde(default)]
     pub seed_applied_db: f32,
+    /// Ising method only: energy of its map and of the v1 (region-grown) map under the same model,
+    /// both before cleanup. Lower = better fit to the model.
+    #[serde(default)]
+    pub ising_energy: Option<f64>,
+    #[serde(default)]
+    pub ising_v1_energy: Option<f64>,
 }
 
 /// Stage 1: Validate metadata pair compatibility
@@ -962,6 +980,24 @@ pub fn run_flood_detection_pipeline(
         region_grow(&delta_db, seed, opts.growth_threshold_db, &valid_mask, &perm_water_mask)
     };
     let mut flood_mask = grow(seed_applied);
+    let mut ising_energies: Option<(f64, f64)> = None;
+    if opts.seed_method == SeedMethod::Ising {
+        // Same thresholds as v1; the map comes from the Ising model instead of region growing.
+        let eligible = Array2::from_shape_fn((rows, cols), |(r, c)| {
+            valid_mask[[r, c]] && !perm_water_mask[[r, c]] && delta_db[[r, c]].is_finite()
+        });
+        let h = crate::ising::fields(&delta_db, &eligible, seed_applied, opts.growth_threshold_db);
+        let map = crate::ising::solve_sb(&h, &eligible, &opts.ising);
+        let e_ising = crate::ising::energy(&map, &h, &eligible, opts.ising.coupling);
+        let e_v1 = crate::ising::energy(&flood_mask, &h, &eligible, opts.ising.coupling);
+        info!(
+            "[FLOOD_PIPELINE] Ising (simulated bifurcation, J={}, {} steps): energy {:.1} vs v1 map {:.1}",
+            opts.ising.coupling, opts.ising.steps, e_ising, e_v1
+        );
+        ising_energies = Some((e_ising, e_v1));
+        flood_mask = map;
+        crate::timing::lap("detect: ising");
+    }
     // Vote: the Fixed map is flood_mask; grow and clean the other two, then count.
     let mut votes: Option<Array2<u8>> = None;
     if opts.seed_method == SeedMethod::Vote {
@@ -1106,6 +1142,8 @@ pub fn run_flood_detection_pipeline(
         tiled_threshold_db: tiled.map(|t| t.0),
         tiles_used: tiled.map(|t| t.1),
         seed_applied_db: seed_applied,
+        ising_energy: ising_energies.map(|e| e.0),
+        ising_v1_energy: ising_energies.map(|e| e.1),
     };
 
     (class_map, delta_db, summary)

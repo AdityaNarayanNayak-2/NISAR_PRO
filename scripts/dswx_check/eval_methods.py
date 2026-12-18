@@ -5,6 +5,7 @@
   - water 12 Sep vs NASA OPERA DSWx-S1 (classes 1-4, open water, pixels of compare_dswx.py)
 v1 must reproduce the package L-band scores (water 12 Sep F1 0.859, gain F1 0.555) as a check of this script.
 Usage: eval_methods.py <class.tif> <label>   Writes $DSWX_DIR/eval_<label>.json.
+BAND=s scores an S-band run against the S-band v1 reference run (run-a3496444) instead; writes eval_s_<label>.json.
 Run the engine first with --method v2|ki|tiled|vote (same inputs as the reference run, see README).
 """
 import importlib.util, json, os, sys
@@ -18,7 +19,8 @@ HERE = os.environ.get('DSWX_DIR', os.path.expanduser('~/Desktop/nisar_data/dswx_
 sys.dont_write_bytecode = True  # do not leave __pycache__ in ingarss_2026/
 spec = importlib.util.spec_from_file_location('v2', f'{REPO}/ingarss_2026/scripts/validate_sentinel2.py')
 pk = importlib.util.module_from_spec(spec); spec.loader.exec_module(pk)
-V1 = f'{REPO}/sar-gateway/results/jobs/run-8fc6be56/run-8fc6be56_flood_class.tif'
+BAND = os.environ.get('BAND', 'l').lower(); assert BAND in ('l', 's')
+V1 = f'{REPO}/sar-gateway/results/jobs/' + ('run-8fc6be56/run-8fc6be56' if BAND == 'l' else 'run-a3496444/run-a3496444') + '_flood_class.tif'
 V2, LABEL = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'v2')
 with rasterio.open(V1) as s: c1 = s.read(1); grid = dict(shape=s.shape, transform=s.transform, crs=s.crs, bounds=array_bounds(*s.shape, s.transform))
 with rasterio.open(V2) as s: c2 = s.read(1); assert s.shape == c1.shape and s.transform == grid['transform']
@@ -27,9 +29,9 @@ with rasterio.open(f'{REPO}/ingarss_2026/results/LS_fused_aug31_sep12/valid_supp
     reproject(rasterio.band(s, 1), sup, dst_transform=grid['transform'], dst_crs=grid['crs'], resampling=Resampling.nearest)
 sup = sup > 0
 tok = requests.get(pk.TOKEN, timeout=60, headers={'User-Agent': 'NISAR-Pro'}).json()['token']
-n13, k13, _ = pk.build_reference('2026-09-13', grid, tok, Path(HERE) / 'context' / 's2_20260913_nisar_l_hh.npz')
-n29, k29, _ = pk.build_reference('2026-08-29', grid, tok, Path(HERE) / 'context' / 's2_20260829_nisar_l_hh.npz')
-m = np.load(f'{HERE}/masks_nisar_l_hh.npz'); ok, dswx = m['ok'], m['ref']
+n13, k13, _ = pk.build_reference('2026-09-13', grid, tok, Path(HERE) / 'context' / f's2_20260913_nisar_{BAND}_hh.npz')
+n29, k29, _ = pk.build_reference('2026-08-29', grid, tok, Path(HERE) / 'context' / f's2_20260829_nisar_{BAND}_hh.npz')
+m = np.load(f'{HERE}/masks_nisar_{BAND}_hh.npz'); ok, dswx = m['ok'], m['ref']
 T = pk.PRIMARY
 w13 = sup & k13 & np.isfinite(n13); both = sup & k13 & k29 & np.isfinite(n13) & np.isfinite(n29)
 gain_ref = (n29 < T) & (n13 >= T)
@@ -42,4 +44,4 @@ for name, c in (('v1', c1), (LABEL, c2)):
                  'flood_extent_km2': round(int(np.isin(c, (2, 3)).sum()) * 0.0064, 2)}
     o = out[name]; print(name, 'water/S2 F1', o['water_12sep_vs_s2']['f1'], '| gain/S2 F1', o['gain_vs_s2_change']['f1'],
                          'P', o['gain_vs_s2_change']['precision'], 'R', o['gain_vs_s2_change']['recall'], '| water/DSWx F1', o['water_12sep_vs_dswx']['f1'], '| extent km2', o['flood_extent_km2'])
-json.dump(out, open(f'{HERE}/eval_{LABEL}.json', 'w'), indent=2)
+json.dump(out, open(f'{HERE}/eval_' + ('' if BAND == 'l' else 's_') + f'{LABEL}.json', 'w'), indent=2)

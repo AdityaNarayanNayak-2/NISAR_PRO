@@ -23,10 +23,12 @@ const THR = [
 ]
 
 // Measured sensitivity (#10) and algorithm comparison (#9): reference files in public/reference.
-let sensCache, benchCache
+let sensCache
+const benchCache = {}
 const loadRef = (name) => fetch(site(`/reference/${name}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
 const loadSens = () => (sensCache ||= loadRef('threshold_sensitivity_L_aug31_sep12.json'))
-const loadBench = () => (benchCache ||= loadRef('method_bench.json'))
+// One bench per band: method_bench.json (L), method_bench_s.json (S).
+const loadBench = (name) => (benchCache[name] ||= loadRef(name))
 const pct = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(2)}%`
 
 /** "Seed −4 dB: +0.96% · −6 dB: −2.49%" from the runs that changed only this setting. */
@@ -44,7 +46,8 @@ function sensitivityLine(sens, k) {
 /** Does the algorithm choice matter? Numbers from method_bench.json (#9). */
 function MethodEvidence({ band }) {
   const [b, setB] = useState(null)
-  useEffect(() => { let on = true; loadBench().then((x) => on && setB(x)); return () => { on = false } }, [])
+  const file = band === 's' ? 'method_bench_s.json' : 'method_bench.json'
+  useEffect(() => { let on = true; loadBench(file).then((x) => on && setB(x)); return () => { on = false } }, [file])
   if (!b?.methods?.v1) return null
   const v1 = b.methods.v1
   const rows = METHODS.filter((m) => b.methods[m.id]).map((m) => {
@@ -60,7 +63,7 @@ function MethodEvidence({ band }) {
       On the Bihar {b.band}-band pair ({formatDate(b.baseline)} → {formatDate(b.active)}, full scene) the largest change from Standard is
       {' '}<b>{pct(most.d)}</b> ({most.m.name}). Agreement of the flood extent with Sentinel-2 change stays between F1 {Math.min(...f1s).toFixed(4)} and {Math.max(...f1s).toFixed(4)}.
       {v2?.water_12sep_vs_s2 && <> v2 keeps the same flood extent and raises water agreement on 12 Sep from F1 {v1.water_12sep_vs_s2.f1.toFixed(4)} to {v2.water_12sep_vs_s2.f1.toFixed(4)}.</>}
-      {' '}So keep Standard unless you are comparing methods.{band !== 'l' && ' (Measured on L-band only.)'}
+      {' '}So keep Standard unless you are comparing methods.{band !== b.band.toLowerCase() && ` (Measured on ${b.band}-band only.)`}
       <details>
         <summary>See the numbers</summary>
         <table className="ctable">
